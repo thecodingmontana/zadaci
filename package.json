@@ -55,7 +55,7 @@
 		"knip": "knip",
 		"boundaries": "turbo boundaries",
 		"audit": "pnpm audit --prod --audit-level high",
-		"logs:map": "pnpm --filter \"./apps/*\" exec evlog map --no-write --min-score 90"
+		"logs:map": "pnpm --filter @zadaci/api --filter @zadaci/web exec evlog map --no-write --min-score 90"
 	},
 	"devDependencies": {
 		"@commitlint/cli": "^21.3.0",
