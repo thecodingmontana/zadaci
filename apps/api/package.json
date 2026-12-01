@@ -20,7 +20,7 @@
 		"@react-email/components": "^1.0.12",
 		"@t3-oss/env-core": "catalog:",
 		"@tanstack/ai": "catalog:",
-		"@tanstack/ai-anthropic": "0.23.0",
+		"@tanstack/ai-anthropic": "1.2.1",
 		"@tanstack/ai-gemini": "0.38.2",
 		"@tanstack/ai-openai": "0.31.0",
 		"@tanstack/ai-openrouter": "^0.23.1",
