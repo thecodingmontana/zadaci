@@ -1,3 +1,4 @@
+import { expo } from "@better-auth/expo";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
@@ -9,7 +10,7 @@ import {
 } from "better-auth/api";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { generateRandomString } from "better-auth/crypto";
-import { jwt, magicLink, twoFactor } from "better-auth/plugins";
+import { emailOTP, jwt, magicLink, twoFactor } from "better-auth/plugins";
 import { and, eq, isNull } from "drizzle-orm";
 import { createElement } from "react";
 import { db, tables } from "@zadaci/db";
@@ -167,6 +168,8 @@ function confirmLinkFirst(
 
 export const auth = betterAuth({
 	appName: "Zadaci",
+	// the mobile app (apps/mobile): its requests and Google's return trip come from its scheme
+	trustedOrigins: ["zadaci://"],
 	secret: env.BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: "pg", schema: tables }),
 	advanced: { database: { generateId: () => generateNanoId() } },
@@ -232,6 +235,16 @@ export const auth = betterAuth({
 			if (ctx.path === "/oauth2/delete-consent") return endAgentTokens(ctx);
 			if (FRESH_ONLY.has(ctx.path)) return requireFreshSignIn(ctx);
 			if (ctx.path === "/magic-link/verify") return confirmLinkFirst(ctx);
+			// checked before sending: better-auth swallows errors thrown while it sends the code
+			if (ctx.path === "/email-otp/send-verification-otp") {
+				const body = ctx.body as { email?: string; type?: string } | undefined;
+				if (body?.type !== "sign-in")
+					throw new APIError("NOT_FOUND", {
+						message: "Codes are only for signing in from the Zadaci app.",
+					});
+				if (body.email) await limitSignInEmails(body.email);
+				return;
+			}
 			if (ctx.path !== "/oauth2/register") return;
 			const body = ctx.body as
 				| {
@@ -262,11 +275,13 @@ export const auth = betterAuth({
 				return { context: { body: { ...body, application_type: "native" } } };
 		}),
 		// better-auth only challenges 2FA after credential sign-in; mirror its hook for the Google
-		// callback and for signing in from an emailed link, so neither skips the second step.
+		// callback, signing in from an emailed link and the app's emailed code, so none skips the
+		// second step.
 		after: createAuthMiddleware(async (ctx) => {
 			if (
 				!ctx.path.startsWith("/callback/") &&
-				ctx.path !== "/magic-link/verify"
+				ctx.path !== "/magic-link/verify" &&
+				ctx.path !== "/sign-in/email-otp"
 			)
 				return;
 			const data = ctx.context.newSession;
@@ -300,6 +315,9 @@ export const auth = betterAuth({
 				ctx.context.secret,
 				twoFactorCookie.attributes,
 			);
+			// the app asked over the API (not a browser redirect): tell it, as better-auth's own does
+			if (ctx.path === "/sign-in/email-otp")
+				return ctx.json({ twoFactorRedirect: true, twoFactorMethods: methods });
 			throw ctx.redirect(`/auth/two-factor?methods=${methods.join(",")}`);
 		}),
 	},
@@ -343,19 +361,7 @@ export const auth = betterAuth({
 			expiresIn: MAGIC_LINK_MINUTES * 60,
 			storeToken: "hashed",
 			sendMagicLink: async ({ email, url }) => {
-				// per address too, not only per IP: nobody can flood one inbox (or our sending quota)
-				if (
-					!(await takeAllowance(
-						`magic-link:${email.toLowerCase()}`,
-						1,
-						MAGIC_LINKS_PER_HOUR,
-						60 * 60 * 1000,
-					))
-				)
-					throw new APIError("TOO_MANY_REQUESTS", {
-						message:
-							"Too many sign-in links for this email. Use the last one sent, or try again in an hour.",
-					});
+				await limitSignInEmails(email);
 				const sent = await sendEmail(
 					email,
 					"Your Zadaci sign-in link",
@@ -374,5 +380,51 @@ export const auth = betterAuth({
 				);
 			},
 		}),
+		// The mobile app signs in with a 6-digit code instead of a link (a link would open the
+		// browser, not the app). Same limits, stored hashed, 5 tries.
+		emailOTP({
+			otpLength: 6,
+			expiresIn: MAGIC_LINK_MINUTES * 60,
+			allowedAttempts: 5,
+			storeOTP: "hashed",
+			// type and per-address limit are checked in hooks.before
+			sendVerificationOTP: async ({ email, otp }) => {
+				const sent = await sendEmail(
+					email,
+					`${otp} is your Zadaci sign-in code`,
+					createElement((await import("../emails/sign-in-code")).default, {
+						code: otp,
+						baseUrl: SITE_URL,
+						minutes: MAGIC_LINK_MINUTES,
+					}),
+				);
+				if (sent) return;
+				if (!env.RESEND_API_KEY && env.NODE_ENV !== "production")
+					return void log.info({ auth: { signInCode: otp } });
+				throw new Error(
+					"Couldn't send the sign-in email. Try again in a moment.",
+				);
+			},
+		}),
+		// the mobile app keeps its session in the phone's secure storage and comes back from Google
+		// through its zadaci:// scheme
+		expo(),
 	],
 });
+
+/** Per address too, not only per IP: nobody can flood one inbox (or our sending quota). Links
+ * and app codes share the count. */
+async function limitSignInEmails(email: string) {
+	if (
+		!(await takeAllowance(
+			`magic-link:${email.toLowerCase()}`,
+			1,
+			MAGIC_LINKS_PER_HOUR,
+			60 * 60 * 1000,
+		))
+	)
+		throw new APIError("TOO_MANY_REQUESTS", {
+			message:
+				"Too many sign-in emails for this address. Use the last one sent, or try again in an hour.",
+		});
+}
