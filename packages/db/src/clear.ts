@@ -1,17 +1,28 @@
 import fs from "node:fs";
 import path from "node:path";
 import { sql } from "drizzle-orm";
+import { createError, createRequestLogger, initLogger } from "evlog";
 import { db, driver as pool } from ".";
+
+initLogger({ env: { service: "zadaci-db" } });
+
+// one event for the whole reset: what it found, what it granted, what it cleared
+const log = createRequestLogger({ operation: "db.clear" });
 
 async function main() {
 	if (!db.query || Object.keys(db.query).length === 0) {
-		throw new Error("Schema not loaded");
+		throw createError({
+			message: "Schema not loaded",
+			status: 500,
+			why: "The Drizzle client has no tables",
+			fix: "Check packages/db/src/index.ts passes the schema and relations",
+		});
 	}
 
 	// Get current database role
 	const result = await db.execute(sql.raw("SELECT current_user;"));
 	const currentRole = (result[0] as { current_user: string }).current_user;
-	console.log(`🔑 Current database role: ${currentRole}`);
+	log.set({ database: { role: currentRole } });
 
 	// Drop drizzle schema (if it exists)
 	await db.execute(sql.raw(`DROP SCHEMA IF EXISTS "drizzle" CASCADE;`));
@@ -25,8 +36,8 @@ async function main() {
 		new Set([currentRole, "anon", "authenticated", "service_role"]),
 	);
 
+	log.set({ database: { grantedTo: rolesToGrant } });
 	for (const role of rolesToGrant) {
-		console.log(`🔐 Granting privileges to role: ${role}`);
 		await db.execute(sql.raw(`GRANT USAGE ON SCHEMA public TO "${role}";`));
 		await db.execute(
 			sql.raw(
@@ -61,7 +72,6 @@ async function main() {
 	}
 
 	const migrationsDir = path.join(import.meta.dirname, "migrations");
-	console.log("migrationsDir", migrationsDir);
 
 	if (fs.existsSync(migrationsDir)) {
 		for (const entry of fs.readdirSync(migrationsDir)) {
@@ -70,21 +80,20 @@ async function main() {
 				force: true,
 			});
 		}
-		console.log(`🗑️  Cleared all contents inside: ${migrationsDir}`);
+		log.set({ migrations: { folder: migrationsDir, cleared: true } });
 	} else {
-		console.log(`⚠️  No migrations directory found at: ${migrationsDir}`);
+		log.set({ migrations: { folder: migrationsDir, cleared: false } });
 	}
 
-	console.log(
-		"✅ Database schemas dropped, privileges restored, and migrations folder cleared",
-	);
+	log.set({ outcome: "schemas dropped, privileges restored" });
 }
 
 main()
-	.catch((err) => {
-		console.error("❌ Error clearing database and migrations folder:", err);
+	.catch((error) => {
+		log.error(error as Error);
 		process.exitCode = 1;
 	})
 	.finally(async () => {
+		log.emit();
 		await pool.end();
 	});

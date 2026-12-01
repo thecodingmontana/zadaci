@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createError } from "evlog";
 import {
 	getCookie,
 	getRequestHeaders,
@@ -31,7 +32,12 @@ async function gql<T>(query: string, variables?: object): Promise<T> {
 		errors?: { message: string; extensions?: { code?: string } }[];
 	};
 	if (!data)
-		throw new Error(errors?.[0]?.message ?? `API answered ${res.status}`);
+		throw createError({
+			message: errors?.[0]?.message ?? "The API didn't answer",
+			status: res.status >= 400 ? res.status : 502,
+			why: `A GraphQL request got no data from the API (status ${res.status})`,
+			fix: "Check that the API is up and API_URL points at it",
+		});
 	return Object.values(data)[0] as T;
 }
 

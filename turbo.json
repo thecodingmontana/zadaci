@@ -4,7 +4,6 @@
 	"globalPassThroughEnv": ["*"],
 	"tasks": {
 		"build": {
-			"dependsOn": ["^build"],
 			"outputs": [".output/**", ".vercel/output/**", "dist/**", "index.js"]
 		},
 		"typecheck": {},
