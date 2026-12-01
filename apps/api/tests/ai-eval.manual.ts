@@ -81,6 +81,7 @@ for (const [prompt, expected] of PROMPTS.slice(0, count)) {
 			chat({
 				adapter: adapterFor(model, fallbacks),
 				messages: [{ role: "user", content: prompt }],
+				threadId: crypto.randomUUID(),
 				systemPrompts: [
 					systemPrompt({ name: "Eval", workspace: ws.name, timeZone: "UTC" }),
 				],

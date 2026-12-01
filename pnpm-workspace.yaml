@@ -8,7 +8,7 @@ catalog:
   "@apollo/client": "^4.3.7"
   "@better-auth/passkey": "1.7.18"
   "@t3-oss/env-core": "^0.13.11"
-  "@tanstack/ai": "^0.71.0"
+  "@tanstack/ai": "^1.10.1"
   "@types/node": "^24.19.2"
   "@types/react": "^19.2.0"
   "better-auth": "1.7.18"
@@ -54,9 +54,6 @@ skills:
   dirs:
     - .claude/skills
 minimumReleaseAgeExclude:
-  - "@tanstack/ai-anthropic@0.23.0"
-  - "@tanstack/ai-gemini@0.38.2"
-  - "@tanstack/ai-openai@0.31.0"
   - "@tanstack/db-ivm@0.2.0"
   - "@tanstack/db@0.14.0"
   - "@tanstack/query-db-collection@1.4.4"
