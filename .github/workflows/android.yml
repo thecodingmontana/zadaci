@@ -1,0 +1,121 @@
+name: Android app
+
+# Builds the Zadaci app's APK (apps/mobile). Every run keeps it as a build artifact. Each change
+# to the app merged into main is also published as a GitHub Release (mobile-v0.1.<run>), which
+# becomes "latest": releases/latest/download/zadaci.apk always gets the newest.
+on:
+  push:
+    branches: [main]
+    tags: ["mobile-v*"]
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch replaces a build still running
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        env:
+          CI: 1
+        run: npx expo prebuild --platform android --no-install
+
+      # each build counts up, so a newer APK installs over an older one
+      - name: Version
+        working-directory: apps/mobile/android/app
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/mobile-v*) name="${GITHUB_REF_NAME#mobile-v}" ;;
+            refs/heads/main) name="0.1.${GITHUB_RUN_NUMBER}" ;;
+            *) name="0.0.${GITHUB_RUN_NUMBER}-dev" ;;
+          esac
+          sed -i "s/versionCode [0-9]*/versionCode ${GITHUB_RUN_NUMBER}/" build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${name}\"/" build.gradle
+          grep -E "versionCode|versionName" build.gradle
+
+      # without these secrets the APK is signed with Expo's debug key: it installs, but can't be
+      # updated by a properly signed one later
+      - name: Signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then echo "No signing key: debug-signed build"; exit 0; fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/zadaci-upload.keystore"
+          mkdir -p ~/.gradle
+          {
+            echo "ZADACI_UPLOAD_STORE_FILE=$RUNNER_TEMP/zadaci-upload.keystore"
+            echo "ZADACI_UPLOAD_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "ZADACI_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+            echo "ZADACI_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> ~/.gradle/gradle.properties
+
+      - name: Build the APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk zadaci.apk
+      - uses: actions/upload-artifact@v5
+        with:
+          name: zadaci-apk
+          path: zadaci.apk
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/mobile-v') || github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # publish the release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the history since the last app release, for its notes
+      - uses: actions/download-artifact@v5
+        with:
+          name: zadaci-apk
+
+      # "What's new", from the feat and fix commits that touched the app since the last release
+      - name: Release notes
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'mobile-v*' HEAD^ 2>/dev/null || true)
+          python3 .github/scripts/release-notes.py "$previous" > notes.md
+          echo "<!-- build: ${{ github.run_number }} -->" >> notes.md
+          cat notes.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: zadaci.apk
+          # main: a new tag per build; a pushed tag: that tag
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('mobile-v0.1.{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          name: Zadaci ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('mobile-v0.1.{0}', github.run_number) }}
+          make_latest: true
+          body_path: notes.md
