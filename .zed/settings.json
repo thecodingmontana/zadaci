@@ -1,0 +1,51 @@
+// Zed settings for this repo (VS Code's are in .vscode/). oxfmt formats and oxlint lints,
+// with the repo's own .oxfmtrc.json and .oxlintrc.json; Prettier and ESLint stay off.
+{
+	"hard_tabs": true,
+	"ensure_final_newline_on_save": true,
+	"remove_trailing_whitespace_on_save": true,
+	"format_on_save": "on",
+	"formatter": {
+		"external": {
+			"command": "node_modules/.bin/oxfmt",
+			"arguments": ["--stdin-filepath", "{buffer_path}"]
+		}
+	},
+	"auto_install_extensions": {
+		"oxc": true,
+		"graphql": true,
+		"tailwindcss": true
+	},
+	"languages": {
+		"TypeScript": {
+			"language_servers": ["vtsls", "oxc", "!eslint", "..."],
+			"code_actions_on_format": { "source.fixAll.oxc": true }
+		},
+		"TSX": {
+			"language_servers": [
+				"vtsls",
+				"oxc",
+				"tailwindcss-language-server",
+				"!eslint",
+				"..."
+			],
+			"code_actions_on_format": { "source.fixAll.oxc": true }
+		},
+		"JavaScript": {
+			"language_servers": ["vtsls", "oxc", "!eslint", "..."]
+		},
+		"YAML": { "hard_tabs": false, "tab_size": 2 },
+		"Markdown": { "hard_tabs": false, "tab_size": 2, "format_on_save": "off" }
+	},
+	"file_scan_exclusions": [
+		"**/.git",
+		"**/node_modules",
+		"**/.turbo",
+		"**/.output",
+		"**/.vercel",
+		"apps/api/index.js"
+	],
+	"file_types": {
+		"JSONC": [".oxlintrc.json", ".oxfmtrc.json", "tsconfig*.json", "turbo.json"]
+	}
+}
