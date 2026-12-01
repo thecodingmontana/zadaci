@@ -8,7 +8,7 @@ catalog:
   "@apollo/client": "^4.3.7"
   "@better-auth/passkey": "1.7.18"
   "@t3-oss/env-core": "^0.13.11"
-  "@tanstack/ai": "^0.71.0"
+  "@tanstack/ai": "^1.8.0"
   "@types/node": "^24.19.2"
   "@types/react": "^19.2.0"
   "better-auth": "1.7.18"
