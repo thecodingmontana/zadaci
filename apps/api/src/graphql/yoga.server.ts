@@ -7,6 +7,7 @@ import {
 } from "graphql-yoga";
 import { requestLimits } from "./limits";
 import { auth } from "../lib/auth";
+import { log, requestLog } from "../lib/log";
 import { announceChange, mutationSlugs } from "../lib/realtime.server";
 import { tabFrom } from "@zadaci/shared/lib/tab";
 import { activityResolvers, activityTypeDefs } from "./activity.server";
@@ -99,6 +100,15 @@ const limitRequests: Plugin = {
 	},
 };
 
+// which operation a request ran, on its log event (every request is POST /api/graphql)
+const logOperation: Plugin = {
+	onExecute({ args }) {
+		requestLog()?.set({
+			graphql: { operation: args.operationName ?? "anonymous" },
+		});
+	},
+};
+
 // a change that went through: tell everyone with that workspace open to refresh
 const announceChanges: Plugin = {
 	onExecute({ args }) {
@@ -142,14 +152,22 @@ export const yoga = createYoga<object, GraphQLContext>({
 		// oxlint-disable-next-line react/rules-of-hooks -- a Yoga plugin factory, not a React hook
 		useErrorHandler(({ errors }) => {
 			for (const error of errors)
-				if (error instanceof GraphQLError && isUnexpected(error))
-					console.error(
-						`[graphql] ${error.path?.join(".") ?? "request"}:`,
-						error.originalError?.stack ?? error.message,
-					);
+				if (error instanceof GraphQLError && isUnexpected(error)) {
+					const path = error.path?.join(".") ?? "request";
+					const crash = error.originalError ?? error;
+					// on the request's own event when there is one, so it carries the user and query
+					const event = requestLog();
+					if (event) event.error(crash, { graphql: { path } });
+					else
+						log.error({
+							graphql: { path },
+							error: crash.stack ?? crash.message,
+						});
+				}
 		}),
 		announceChanges,
 		passCookies,
+		logOperation,
 	],
 	graphqlEndpoint: "/api/graphql",
 	graphiql: env.NODE_ENV !== "production",
@@ -160,6 +178,8 @@ export const yoga = createYoga<object, GraphQLContext>({
 			returnHeaders: true,
 		});
 		refreshedCookies.set(request, headers.getSetCookie());
+		// who asked, on this request's event (the id only: no names or emails in logs)
+		if (session) requestLog()?.set({ user: { id: session.user.id } });
 		return {
 			user: session?.user ?? null,
 			signedInAt: session ? new Date(session.session.createdAt) : undefined,

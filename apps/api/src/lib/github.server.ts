@@ -8,6 +8,7 @@ import { applyCommentEvent, type CommentEvent } from "./github-comments.server";
 import { applyIssueEvent, type IssueEvent } from "./github-sync.server";
 import { announceChange } from "./realtime.server";
 import { env } from "../env";
+import { log } from "./log";
 
 // GitHub → Zadaci: a repo's webhook tells us about its pull requests. A PR that mentions a task's
 // key (PSA-4) in its title, branch or description shows on that task; merging it completes the task.
@@ -230,9 +231,10 @@ async function applyPullRequest(
 			.where(eq(tables.user.id, link.connectedBy ?? ""));
 		// the window shows this too (projectGitHub.mergesAs); here it's for whoever reads the logs
 		if (!who)
-			console.error(
-				`[github] project ${projectId}: merged #${pr.number}, but whoever linked the repo is gone`,
-			);
+			log.error({
+				github: { projectId, pr: pr.number },
+				error: "merged, but whoever linked the repo is gone",
+			});
 		if (who) {
 			const ctx = {
 				user: who,
@@ -251,9 +253,10 @@ async function applyPullRequest(
 				);
 				if ("data" in res) completed++;
 				else
-					console.error(
-						`[github] project ${projectId}: couldn't complete task ${t.id} for #${pr.number}: ${res.error}`,
-					);
+					log.error({
+						github: { projectId, pr: pr.number, task: t.id },
+						error: `couldn't complete the task: ${res.error}`,
+					});
 			}
 		}
 	}

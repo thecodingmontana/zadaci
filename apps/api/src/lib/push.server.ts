@@ -2,6 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import webpush from "web-push";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
+import { log } from "./log";
 
 // Web push to the browsers and phones people turned on in Settings → Push. The service
 // worker (public/sw.js) shows each message and opens its link when tapped.
@@ -61,9 +62,13 @@ export async function sendPushes(messages: PushMessage[]) {
 							statusCode?: number;
 							body?: string;
 						};
-						console.error(
-							`[push] ${new URL(s.endpoint).host} answered ${statusCode ?? (error as Error).message}: ${String(body ?? "").slice(0, 200)}`,
-						);
+						log.error({
+							push: {
+								host: new URL(s.endpoint).host,
+								status: statusCode ?? (error as Error).message,
+								body: String(body ?? "").slice(0, 200),
+							},
+						});
 						// 404/410: the person unsubscribed or reinstalled; the endpoint is gone for good
 						if (statusCode === 404 || statusCode === 410)
 							await db

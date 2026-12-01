@@ -10,6 +10,7 @@ import {
 	rankModels,
 } from "./rotation";
 import { env } from "../../env";
+import { log } from "../log";
 
 // Which free models the assistant tries, and in what order. The ranking and every cooldown live
 // in Postgres (app_ai_model), because each serverless instance starts with empty memory.
@@ -132,7 +133,7 @@ export async function candidates(ownKey = false): Promise<string[] | null> {
 			ids = await discover();
 		} catch (error) {
 			discoveryFailedAt = now;
-			console.error("[ai] model discovery failed:", String(error));
+			log.error({ ai: { discovery: "failed" }, error: String(error) });
 		}
 	}
 	// no ranking yet: the preferred ids (if set)
@@ -151,10 +152,7 @@ export async function recordFailure(
 	if (ownKey && failure.kind === "account_limit") return;
 	if (failure.kind === "auth" || failure.kind === "billing") {
 		// a key or credit problem: never retried; the message stays in the logs only
-		console.error(
-			`[ai] ${failure.kind} error from OpenRouter (${model}):`,
-			failure.message,
-		);
+		log.error({ ai: { model, failure: failure.kind }, error: failure.message });
 		return;
 	}
 	const account = failure.kind === "account_limit";
@@ -169,9 +167,9 @@ export async function recordFailure(
 							? (COOLDOWN_MS.rate_limit ?? 0)
 							: (COOLDOWN_MS[failure.kind] ?? COOLDOWN_MS.server ?? 0)),
 				);
-	console.warn(
-		`[ai] ${model} failed (${failure.kind}); skipped until ${until.toISOString()}`,
-	);
+	log.warn({
+		ai: { model, failure: failure.kind, skippedUntil: until.toISOString() },
+	});
 	const set = {
 		cooldown_until: until,
 		last_error: `${failure.kind}: ${failure.message}`.slice(0, 500),
@@ -190,9 +188,13 @@ export async function recordSuccess(
 	model: string,
 	info: { ms: number; fallback: boolean; answeredBy?: string },
 ) {
-	console.info(
-		`[ai] answered by ${info.answeredBy ?? model} in ${info.ms}ms${info.fallback ? " (fallback)" : ""}`,
-	);
+	log.info({
+		ai: {
+			model: info.answeredBy ?? model,
+			ms: info.ms,
+			fallback: info.fallback,
+		},
+	});
 	await db
 		.insert(tables.ai_model)
 		.values({ id: model, successes: 1, last_ms: info.ms })

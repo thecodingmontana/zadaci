@@ -3,6 +3,7 @@ import { isUnexpected, schema } from "../../graphql/yoga.server";
 import { withEmails } from "../email.server";
 import { announceChange, mutationSlugs } from "../realtime.server";
 import { asAssistant } from "./assistant-scope.server";
+import { log } from "../log";
 
 // The assistant's tools read and write through the app's own GraphQL schema, as the signed-in
 // person, so every existing permission check applies exactly as it does in the app.
@@ -26,10 +27,10 @@ export const errorText = (errors: readonly GraphQLError[]) =>
 	errors
 		.map((e) => {
 			if (!isUnexpected(e)) return e.message;
-			console.error(
-				`[run] ${e.path?.join(".") ?? "request"}:`,
-				e.originalError,
-			);
+			log.error({
+				ai: { tool: e.path?.join(".") ?? "request" },
+				error: e.originalError?.stack ?? e.message,
+			});
 			return "Something went wrong. Try again in a moment.";
 		})
 		.join("; ");

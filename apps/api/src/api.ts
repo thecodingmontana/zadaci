@@ -1,6 +1,8 @@
 // tsyringe (under the passkey library) needs this polyfill loaded before anything imports it
 import "reflect-metadata";
+import { evlog } from "evlog/hono";
 import { Hono } from "hono";
+import "./lib/log";
 import { auth } from "./lib/auth";
 import type { Handlers } from "./routes/handler";
 import { handlers as accountExport } from "./routes/api/account/export";
@@ -50,9 +52,9 @@ const ROUTES: [string, Handlers][] = [
  * GraphQL Yoga answers /api/graphql, Better Auth /api/auth/*. Every handler reads the raw
  * request itself (Yoga, Better Auth, signed GitHub webhooks, uploads), which Hono leaves unread.
  */
-export const app = new Hono().on(["GET", "POST"], "/api/auth/*", (c) =>
-	auth.handler(c.req.raw),
-);
+export const app = new Hono()
+	.use(evlog())
+	.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 for (const [path, handlers] of ROUTES)
 	for (const [method, handle] of Object.entries(handlers))

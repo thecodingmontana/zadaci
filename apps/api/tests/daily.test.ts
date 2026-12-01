@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { DUE_REMINDER, localClock, runDaily } from "../src/lib/daily.server";
 import { authorized } from "../src/routes/api/cron/daily";
-import { cleanup, gql, makeUser, makeWorkspace } from "./helpers";
+import { cleanup, gql, makeUser, makeWorkspace, captureLogs } from "./helpers";
 
 after(cleanup);
 
@@ -223,12 +223,12 @@ test("if one person's reminders fail, the next hourly run tries them again", asy
 		if (table === tables.notification) throw new Error("database hiccup");
 		return real(table as never);
 	}) as typeof db.insert);
-	const error = mock.method(console, "error", () => {});
+	const error = captureLogs();
 	try {
 		await runDaily(now);
 	} finally {
 		insert.mock.restore();
-		error.mock.restore();
+		error.restore();
 	}
 	assert.equal((await claimed()).length, 0, "the day is handed back");
 	assert.equal((await mine()).length, 0);

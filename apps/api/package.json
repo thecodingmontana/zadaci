@@ -31,6 +31,7 @@
 		"@zadaci/shared": "workspace:*",
 		"better-auth": "catalog:",
 		"drizzle-orm": "catalog:",
+		"evlog": "catalog:",
 		"graphql": "^17.1.0",
 		"graphql-yoga": "^6.0.1",
 		"hono": "^4.13.19",

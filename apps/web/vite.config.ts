@@ -2,6 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
+import evlog from "evlog/nitro/v3";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
@@ -31,6 +32,8 @@ const config = defineConfig({
 	plugins: [
 		devtools(),
 		nitro({
+			// one structured log event per server-rendered request (evlog, like the API)
+			modules: [evlog({ env: { service: "zadaci-web" } })],
 			rollupConfig: { external: [/^@sentry\//] },
 			routeRules: {
 				"/api/**": { proxy: `${API_URL}/api/**` },

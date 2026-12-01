@@ -1,9 +1,9 @@
 import "./env/resend-refused";
 import assert from "node:assert/strict";
-import { after, mock, test } from "node:test";
+import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
-import { cleanup, gql, makeUser, makeWorkspace } from "./helpers";
+import { cleanup, gql, makeUser, makeWorkspace, captureLogs } from "./helpers";
 
 after(cleanup);
 
@@ -64,18 +64,13 @@ test("a digest the email service refuses is logged and isn't counted as sent", a
 		created_at: new Date("2026-12-09T08:00:00Z"),
 	});
 
-	const quiet = mock.method(console, "error", () => {});
+	const quiet = captureLogs();
 	let result: Awaited<ReturnType<typeof runDaily>>;
 	try {
 		result = await runDaily(new Date("2026-12-09T09:30:00Z")); // a Wednesday
 	} finally {
-		quiet.mock.restore();
+		quiet.restore();
 	}
 	assert.equal(result.digests, 0, "not counted as sent");
-	assert.ok(
-		quiet.mock.calls.some((c) =>
-			String(c.arguments[0]).startsWith("[cron] digest failed"),
-		),
-		"logged",
-	);
+	assert.ok(quiet.text().includes("digest failed"), "logged");
 });

@@ -3,6 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, driver, tables } from "@zadaci/db";
 import { yoga } from "../src/graphql/yoga.server";
 import { auth } from "../src/lib/auth";
+import { onLog } from "../src/lib/log";
 
 // Integration helpers: run GraphQL and better-auth in-process against a test database.
 
@@ -105,4 +106,14 @@ export async function cleanup() {
 			await db.delete(tables.user).where(eq(tables.user.id, id));
 	}
 	await driver.end();
+}
+
+/**
+ * Starts collecting what the server logs (evlog events, as JSON) until `restore()`. Without
+ * RESEND_API_KEY, each email is logged instead of sent.
+ */
+export function captureLogs() {
+	const events: string[] = [];
+	const stop = onLog((event) => events.push(JSON.stringify(event)));
+	return { text: () => events.join("\n"), restore: stop };
 }

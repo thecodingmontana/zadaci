@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { after, mock, test } from "node:test";
+import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { notify } from "../src/graphql/activity.server";
 import { withEmails } from "../src/lib/email.server";
-import { cleanup, makeUser, makeWorkspace } from "./helpers";
+import { cleanup, makeUser, makeWorkspace, captureLogs } from "./helpers";
 
 after(cleanup);
 
@@ -24,9 +24,8 @@ test("a notification's email goes out at the end, and only if its change was sav
 		text,
 	});
 	// with no email key set, each send logs a line instead
-	const log = mock.method(console, "info", () => {});
-	const sent = (text: string) =>
-		log.mock.calls.some((c) => String(c.arguments[0]).includes(text));
+	const log = captureLogs();
+	const sent = (text: string) => log.text().includes(text);
 	try {
 		await withEmails(async () => {
 			await db
@@ -45,6 +44,6 @@ test("a notification's email goes out at the end, and only if its change was sav
 		assert.equal(sent("kept"), true, "the saved one is emailed");
 		assert.equal(sent("rolled back"), false, "the rolled-back one isn't");
 	} finally {
-		log.mock.restore();
+		log.restore();
 	}
 });

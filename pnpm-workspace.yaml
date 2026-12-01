@@ -14,6 +14,7 @@ catalog:
   "better-auth": "1.7.18"
   "date-fns": "^4.4.0"
   "drizzle-orm": "1.0.0-rc.5"
+  "evlog": "^2.38.0"
   "nanoid": "^6.0.2"
   "postgres": "^3.4.9"
   "react": "^19.3.1"
@@ -68,6 +69,7 @@ minimumReleaseAgeExclude:
   - "@tanstack/router-utils@1.162.4"
   - "@tanstack/start-plugin-core@1.171.53"
   - "@tanstack/start-server-core@1.169.43"
+  - evlog@2.38.0
 permissions:
   "@apollo/client":
     skills: true

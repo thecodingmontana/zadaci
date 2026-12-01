@@ -1,7 +1,7 @@
 import "./env/github-app";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { after, mock, test } from "node:test";
+import { after, test } from "node:test";
 import { and, eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { sealKey } from "../src/lib/ai/keys.server";
@@ -20,6 +20,7 @@ import {
 	makeUser,
 	makeWorkspace,
 	type TestUser,
+	captureLogs,
 } from "./helpers";
 
 after(cleanup);
@@ -551,7 +552,7 @@ test("github sync: a write GitHub refuses is logged with its reason, the rest st
 	next = 500;
 	const firstNew = 500 + 6; // the sample project's 6 open tasks get 500–505 first
 	failOnce.add(`PATCH /repos/octo/board/issues/${firstNew}`);
-	const log = mock.method(console, "error", () => {});
+	const log = captureLogs();
 	try {
 		calls.length = 0;
 		await act(
@@ -560,13 +561,11 @@ test("github sync: a write GitHub refuses is logged with its reason, the rest st
 			{ s: slug, p: project.id },
 		);
 		assert.ok(
-			log.mock.calls.some((c) =>
-				c.arguments.join(" ").includes("secondary rate limit"),
-			),
+			log.text().includes("secondary rate limit"),
 			"GitHub's reason is logged",
 		);
 	} finally {
-		log.mock.restore();
+		log.restore();
 	}
 	assert.ok(
 		writes().filter((c) => c.method === "POST").length >= 7,
@@ -896,7 +895,7 @@ test("github sync: a deleted task whose close GitHub refused gets its issue clos
 
 	// GitHub refuses the close once (a rate limit)
 	failOnce.add(`PATCH /repos/octo/board/issues/${number}`);
-	const log = mock.method(console, "error", () => {});
+	const log = captureLogs();
 	try {
 		await act(
 			owner,
@@ -904,7 +903,7 @@ test("github sync: a deleted task whose close GitHub refused gets its issue clos
 			{ s: slug, ids: [task] },
 		);
 	} finally {
-		log.mock.restore();
+		log.restore();
 	}
 	calls.length = 0;
 	await syncLinkedProject(project.id);

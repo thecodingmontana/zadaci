@@ -12,6 +12,7 @@ import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
 import { type PushMessage, sendPushes } from "./push.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { env } from "../env";
+import { log } from "./log";
 
 const FROM = "Team Zadaci <noreply@thegoodslab.tech>";
 
@@ -29,9 +30,7 @@ export async function sendEmail(
 	replyTo = SUPPORT_EMAIL,
 ) {
 	if (!resend) {
-		console.info(
-			`[email] RESEND_API_KEY not set, skipped "${subject}" to ${to}`,
-		);
+		log.info({ email: { skipped: "RESEND_API_KEY not set", subject, to } });
 		return false;
 	}
 	try {
@@ -54,10 +53,7 @@ export async function sendEmail(
 		if (error) throw new Error(error.message);
 		return true;
 	} catch (error) {
-		console.error(
-			`[email] "${subject}" to ${to} failed:`,
-			(error as Error).message,
-		);
+		log.error({ email: { subject, to, error: (error as Error).message } });
 		return false;
 	}
 }

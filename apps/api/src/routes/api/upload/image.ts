@@ -8,6 +8,7 @@ import {
 import { auth } from "../../../lib/auth";
 import { takeAllowance } from "../../../lib/rate-limit.server";
 import { crossSite, forbidden } from "../../../lib/same-origin";
+import { log } from "../../../lib/log";
 
 // Profile and workspace pictures: the image comes here first, sharp turns it into a small square
 // WebP, and only that goes to Cloudinary, so pictures load fast and never store a 5 MB original.
@@ -94,7 +95,7 @@ export const handlers = {
 			secure_url?: string;
 		} | null;
 		if (!res.ok || !out?.secure_url) {
-			console.error("[upload] cloudinary answered", res.status);
+			log.error({ upload: { cloudinary: res.status } });
 			return fail(502, "Couldn't save the image. Try again.");
 		}
 		return Response.json({ url: out.secure_url });

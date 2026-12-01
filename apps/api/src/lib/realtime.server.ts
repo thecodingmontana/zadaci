@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { type DocumentNode, getOperationAST, Kind } from "graphql";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
+import { log } from "./log";
 
 // Live updates: after anything changes in a workspace, everyone who has it open is told "something
 // changed" over Supabase Realtime, and their browser refreshes what's on screen through the app's
@@ -65,7 +66,7 @@ export function announceChange(slug: string, from?: string | null) {
 		// a refused send (a wrong or missing key) would otherwise fail without a trace
 		if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
 	})().catch((error) =>
-		console.warn("[realtime] couldn't announce a change:", String(error)),
+		log.warn({ realtime: "couldn't announce a change", error: String(error) }),
 	);
 	waitUntil(send);
 }
@@ -110,10 +111,10 @@ export function announceChat(
 			if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
 		})
 		.catch((error) =>
-			console.warn(
-				"[realtime] couldn't announce a chat change:",
-				String(error),
-			),
+			log.warn({
+				realtime: "couldn't announce a chat change",
+				error: String(error),
+			}),
 		);
 	waitUntil(send);
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { after, mock, test } from "node:test";
+import { after, test } from "node:test";
 import { SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
-import { cleanup, gql, makeUser } from "./helpers";
+import { cleanup, gql, makeUser, captureLogs } from "./helpers";
 
 after(cleanup);
 
@@ -11,7 +11,7 @@ const SEND = `mutation($k: String!, $m: String!) { sendFeedback(kind: $k, messag
 
 test("feedback: checked, sent to the support inbox, and limited to 5 an hour", async () => {
 	const me = await makeUser("feedback-sender", false);
-	const log = mock.method(console, "info", () => {});
+	const log = captureLogs();
 	try {
 		assert.match(
 			(await gql(me, SEND, { k: "rant", m: "hi" })).errors?.[0].message ?? "",
@@ -31,7 +31,7 @@ test("feedback: checked, sent to the support inbox, and limited to 5 an hour", a
 			).data?.sendFeedback,
 			true,
 		);
-		const line = String(log.mock.calls.at(-1)?.arguments[0]);
+		const line = log.text();
 		assert.match(
 			line,
 			/\[Bug report\] Calendar skips a day/,
@@ -47,6 +47,6 @@ test("feedback: checked, sent to the support inbox, and limited to 5 an hour", a
 			/5 this hour/,
 		);
 	} finally {
-		log.mock.restore();
+		log.restore();
 	}
 });

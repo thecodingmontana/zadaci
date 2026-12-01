@@ -1,6 +1,7 @@
 import type { Handlers } from "../handler";
 import { recordError } from "../../lib/ops.server";
 import { takeAllowance } from "../../lib/rate-limit.server";
+import { log } from "../../lib/log";
 
 // Crashes reported by the browser's error page (lib/report-error), logged and kept for /admin.
 // Only the message, a short stack and the path are kept: no note text, emails or user data.
@@ -31,7 +32,7 @@ export const handlers = {
 		const str = (v: unknown, n: number) =>
 			typeof v === "string" ? v.slice(0, n).replace(/[\r\n]+/g, " ⏎ ") : "";
 		// the stack goes to the logs only; the admin page keeps where and what
-		console.error(`[client] stack: ${str(report.stack, 2000)}`);
+		log.error({ client: { stack: str(report.stack, 2000) } });
 		await recordError(
 			"client",
 			`${str(report.path, 200)}: ${str(report.message, 500)}`,
