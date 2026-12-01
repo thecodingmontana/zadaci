@@ -10,7 +10,7 @@
 	"scripts": {
 		"dev": "bun --watch --env-file=../../.env.local src/dev.ts",
 		"start": "bun src/dev.ts",
-		"build": "bun src/check-region.ts",
+		"build": "bun src/predeploy.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "RESEND_API_KEY= bun test --isolate --timeout=30000 tests src",
 		"email": "email dev --dir src/emails --port 3002"

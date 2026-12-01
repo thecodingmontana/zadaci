@@ -148,10 +148,10 @@ packages/
 
 Two Vercel projects deploy from this repository:
 
-- **API** (root directory `apps/api`): Elysia on Vercel's Bun runtime in `fra1`, next to the Supabase database (`eu-central-1`). Its build stops if they don't match (`apps/api/src/lib/deploy-region.ts`). It gets every server environment variable above.
+- **API** (root directory `apps/api`): Elysia on Vercel's Bun runtime in `fra1`, next to the Supabase database (`eu-central-1`). Its build stops if they don't match (`apps/api/src/lib/deploy-region.ts`), and a production build applies any new database migrations before the new API goes live (`apps/api/src/predeploy.ts`; previews share the database, so they don't). It gets every server environment variable above.
 - **Web** (root directory `apps/web`): needs `API_URL` set to the API's address, and `VITE_SITE_URL`. It rewrites `/api/*` and `/.well-known/*` to the API, so cookies, OAuth and the MCP address stay on the site's own address.
 
-Run `bun run db:migrate` against the production database when a change adds a migration. A GitHub Actions workflow calls the API's `/api/cron/daily` every hour with the `CRON_SECRET` (set the `API_URL` repository variable) for reminders, digests and GitHub repair.
+A GitHub Actions workflow calls the API's `/api/cron/daily` every hour with the `CRON_SECRET` (set the `API_URL` repository variable) for reminders, digests and GitHub repair.
 
 ## Support and credits
 
