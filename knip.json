@@ -16,10 +16,15 @@
 		},
 		"packages/shared": {
 			"entry": ["src/**/*.test.ts"]
+		},
+		"apps/mobile": {
+			"entry": ["src/app/**/*.tsx", "plugins/*.js"],
+			"ignoreDependencies": ["expo-updates"]
 		}
 	},
 	"ignoreExportsUsedInFile": true,
 	"ignoreIssues": {
 		"apps/web/src/components/ui/**": ["exports", "types"]
-	}
+	},
+	"ignore": [".agents/**"]
 }

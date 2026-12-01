@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "uniwind";
+@import "heroui-native/styles";
+
+/* Zadaci's palette (the website's apps/web/src/ui.css) on HeroUI's tokens */
+@layer theme {
+	/* inside :root like heroui-native's own, or native builds drop them */
+	:root {
+		@variant light {
+			--background: #fbfaf8;
+			--foreground: #1d1c1a;
+			--muted: #6b6760;
+			--surface: #ffffff;
+			--surface-foreground: #1d1c1a;
+			--surface-secondary: #f6f5f2;
+			--surface-secondary-foreground: #1d1c1a;
+			--surface-tertiary: #eeede9;
+			--surface-tertiary-foreground: #1d1c1a;
+			--overlay: #ffffff;
+			--overlay-foreground: #1d1c1a;
+			--default: #f6f5f2;
+			--default-foreground: #1d1c1a;
+			--accent: #ea5a32;
+			--accent-foreground: #ffffff;
+			--field-background: #ffffff;
+			--field-foreground: #1d1c1a;
+			--field-placeholder: #6b6760;
+			--segment: #ffffff;
+			--segment-foreground: #1d1c1a;
+			--danger: #b23c30;
+			--danger-foreground: #ffffff;
+			--border: #e9e7e2;
+			--link: #ea5a32;
+		}
+
+		@variant dark {
+			--background: #1a1a19;
+			--foreground: #eceae5;
+			--muted: #9a968f;
+			--surface: #1d1d1c;
+			--surface-foreground: #eceae5;
+			--surface-secondary: #252524;
+			--surface-secondary-foreground: #eceae5;
+			--surface-tertiary: #2d2d2b;
+			--surface-tertiary-foreground: #eceae5;
+			--overlay: #252524;
+			--overlay-foreground: #eceae5;
+			--default: #252524;
+			--default-foreground: #eceae5;
+			--accent: #f9845f;
+			--accent-foreground: #151514;
+			--field-background: #1d1d1c;
+			--field-foreground: #eceae5;
+			--field-placeholder: #9a968f;
+			--segment: #2d2d2b;
+			--segment-foreground: #eceae5;
+			--danger: #e57d70;
+			--danger-foreground: #151514;
+			--border: #2c2b29;
+			--link: #f9845f;
+		}
+	}
+}
+
+/* The website's typeface, Bricolage Grotesque (OFL, assets/fonts), loaded in app/_layout.tsx.
+   HeroUI's components read the four weights; font-display is the condensed headline cut. */
+@theme {
+	--font-normal: "Bricolage-Regular";
+	--font-medium: "Bricolage-Medium";
+	--font-semibold: "Bricolage-SemiBold";
+	--font-bold: "Bricolage-Bold";
+	--font-display: "BricolageCondensed-ExtraBold";
+}

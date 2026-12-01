@@ -18,3 +18,10 @@ todos.json
 .mcp.json
 .turbo
 .evlog
+
+# the mobile app's generated native projects and build output (CI makes them with expo prebuild)
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/dist/
+apps/mobile/.expo/
+apps/mobile/expo-env.d.ts

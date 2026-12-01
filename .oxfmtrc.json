@@ -6,7 +6,9 @@
 		"**/migrations/**",
 		"apps/web/src/styles.css",
 		"apps/web/src/ui.css",
-		"*.md"
+		"*.md",
+		".agents/**",
+		"apps/mobile/src/uniwind-types.d.ts"
 	],
 	"printWidth": 80
 }

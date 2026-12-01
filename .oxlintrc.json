@@ -50,7 +50,9 @@
 		"**/routeTree.gen.ts",
 		"**/migrations/**",
 		"**/.output/**",
-		"**/.vercel/**"
+		"**/.vercel/**",
+		".agents/**",
+		"apps/mobile/src/uniwind-types.d.ts"
 	],
 	"overrides": [
 		{

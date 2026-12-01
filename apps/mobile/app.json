@@ -1,0 +1,41 @@
+{
+	"expo": {
+		"name": "Zadaci",
+		"slug": "zadaci",
+		"scheme": "zadaci",
+		"version": "0.1.0",
+		"orientation": "portrait",
+		"icon": "./assets/icon.png",
+		"userInterfaceStyle": "automatic",
+		"splash": {
+			"image": "./assets/icon.png",
+			"resizeMode": "contain",
+			"backgroundColor": "#fbfaf8"
+		},
+		"android": {
+			"package": "zadaci.thecodingmontana.app",
+			"versionCode": 1,
+			"adaptiveIcon": {
+				"backgroundColor": "#fbfaf8",
+				"foregroundImage": "./assets/icon.png"
+			},
+			"predictiveBackGestureEnabled": false
+		},
+		"ios": {
+			"bundleIdentifier": "zadaci.thecodingmontana.app"
+		},
+		"plugins": [
+			"expo-router",
+			"expo-web-browser",
+			"expo-secure-store",
+			"expo-font",
+			"./plugins/with-release-signing"
+		],
+		"experiments": {
+			"typedRoutes": true
+		},
+		"extra": {
+			"siteUrl": "https://zadaci.vercel.app"
+		}
+	}
+}
