@@ -9,6 +9,7 @@ import { afterRequest } from "./email.server";
 import { ensureBoard, syncCard } from "./github-board.server";
 import { github, githubAccount } from "./github-connect.server";
 import { recordError } from "./ops.server";
+import { env } from "../env";
 
 // Tasks ↔ GitHub issues, for projects linked through the Zadaci GitHub App. Zadaci → GitHub: every
 // task change queues its issue to be written (after the request's changes are saved), as whoever
@@ -286,7 +287,7 @@ const LEASE = sql`now() + interval '10 minutes'`;
 /** How long a sync may run: Vercel stops a function at 300 s, so stop starting new work at 240 s
  * and let the next run carry on from where this one stopped (tests set GITHUB_SYNC_BUDGET_MS). */
 export const syncDeadline = () =>
-	Date.now() + Number(process.env.GITHUB_SYNC_BUDGET_MS ?? 240_000);
+	Date.now() + Number(env.GITHUB_SYNC_BUDGET_MS ?? 240_000);
 
 /** One sync of a project at a time (linking, Sync now and the hourly run can overlap, and two at
  * once would import the same issues twice): claim the project, and skip it if another sync has. */
@@ -388,9 +389,7 @@ async function syncLinkedProjectNow(projectId: string, deadline: number) {
 // secondary rate limit). shortcut: a project with hundreds of tasks takes minutes; queue it if so
 // (tests set GITHUB_SYNC_PAUSE_MS=0)
 export const pause = () =>
-	new Promise((r) =>
-		setTimeout(r, Number(process.env.GITHUB_SYNC_PAUSE_MS ?? 1000)),
-	);
+	new Promise((r) => setTimeout(r, Number(env.GITHUB_SYNC_PAUSE_MS ?? 1000)));
 
 /** The hourly job's repair pass: finishes whatever a refused or interrupted write left behind,
  * so nobody has to press Sync now. Unchanged tasks cost no GitHub calls. */

@@ -1,3 +1,4 @@
+import "./env/github-app";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, test } from "node:test";
@@ -11,11 +12,6 @@ after(cleanup);
 
 // The Zadaci GitHub App: installed on the repos people choose (private too); its one webhook brings
 // their pull requests. GitHub is faked here: no request leaves the machine.
-process.env.GITHUB_CLIENT_ID = "app-client";
-process.env.GITHUB_CLIENT_SECRET = "app-secret";
-process.env.GITHUB_APP_SLUG = "zadaci-test";
-process.env.GITHUB_APP_WEBHOOK_SECRET = "app-webhook-secret";
-process.env.GITHUB_SYNC_PAUSE_MS = "0";
 
 const calls: { url: string; method: string }[] = [];
 const realFetch = globalThis.fetch;

@@ -1,3 +1,4 @@
+import "./env/github-connect";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
@@ -19,8 +20,6 @@ after(cleanup);
 
 // "Connect GitHub": connect your account once, then pick a repo in a project and we add its
 // webhook. GitHub itself is faked here: no request leaves the machine.
-process.env.GITHUB_CLIENT_ID = "test-client";
-process.env.GITHUB_CLIENT_SECRET = "test-secret";
 
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 const calls: Call[] = [];

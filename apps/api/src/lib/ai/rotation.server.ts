@@ -9,6 +9,7 @@ import {
 	type ModelInfo,
 	rankModels,
 } from "./rotation";
+import { env } from "../../env";
 
 // Which free models the assistant tries, and in what order. The ranking and every cooldown live
 // in Postgres (app_ai_model), because each serverless instance starts with empty memory.
@@ -24,7 +25,7 @@ let discoveryFailedAt = 0;
 const PROBE_PASSES = 2;
 
 const preferred = () =>
-	(process.env.AI_MODEL_PREFERRED ?? "")
+	(env.AI_MODEL_PREFERRED ?? "")
 		.split(",")
 		.map((s) => s.trim())
 		.filter(Boolean);
@@ -40,7 +41,7 @@ async function discover() {
 	const { data } = (await res.json()) as { data: ModelInfo[] };
 	const all = new Map(data.map((m) => [m.id, m]));
 	let ranked = rankModels(data, preferred());
-	if (process.env.AI_ROTATION_PROBE === "true") ranked = await probe(ranked);
+	if (env.AI_ROTATION_PROBE === "true") ranked = await probe(ranked);
 	const now = new Date();
 	await db.transaction(async (tx) => {
 		await tx

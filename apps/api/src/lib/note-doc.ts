@@ -6,6 +6,7 @@ import {
 	isImageSrc,
 	isYoutubeSrc,
 } from "@zadaci/shared/lib/note-embeds";
+import { env } from "../env";
 
 export const MAX_DOC_BYTES = 500_000;
 
@@ -54,9 +55,9 @@ const SOURCES: Record<string, (src: unknown) => boolean> = {
 	noteFile: (src) =>
 		typeof src === "string" &&
 		src.length <= 2000 &&
-		!!process.env.CLOUDINARY_CLOUD_NAME &&
+		!!env.CLOUDINARY_CLOUD_NAME &&
 		src.startsWith(
-			`https://res.cloudinary.com/${process.env.CLOUDINARY_CLOUD_NAME}/`,
+			`https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/`,
 		) &&
 		/^https:\/\/res\.cloudinary\.com\/[^/\s]+\/(image|video|raw)\/upload\/(v\d+\/)?zadaci\/notes\/[^\s"'<>\\?#]+$/.test(
 			src,

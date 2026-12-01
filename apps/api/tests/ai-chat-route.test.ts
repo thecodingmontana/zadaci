@@ -1,3 +1,4 @@
+import "./env/openrouter";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
@@ -9,7 +10,6 @@ import { cleanup, makeUser, makeWorkspace } from "./helpers";
 after(cleanup);
 
 // the route only needs a shared key to exist; these requests are refused before any model call
-process.env.OPENROUTER_API_KEY ||= "sk-or-test";
 
 // through the real Elysia app, so the route wiring is tested too
 const post = async ({ request }: { request: Request }) => app.fetch(request);

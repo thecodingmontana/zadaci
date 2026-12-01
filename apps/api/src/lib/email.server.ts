@@ -11,13 +11,12 @@ import WorkspaceInvite from "../emails/workspace-invite";
 import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
 import { type PushMessage, sendPushes } from "./push.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
+import { env } from "../env";
 
 const FROM = "Team Zadaci <noreply@thegoodslab.tech>";
 
 // No key (local setups, tests): emails are logged and skipped instead of sent.
-const resend = process.env.RESEND_API_KEY
-	? new Resend(process.env.RESEND_API_KEY)
-	: null;
+const resend = env.RESEND_API_KEY ? new Resend(env.RESEND_API_KEY) : null;
 
 /** Sends one email; returns false instead of throwing so a mail outage never fails the action. */
 export async function sendEmail(
@@ -70,7 +69,7 @@ export function sendInviteEmails(
 ) {
 	// Each email links to its own invite, which only works for that address, never the
 	// shared workspace code (anyone holding that joins as a member).
-	const appUrl = (process.env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
+	const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
 	return Promise.all(
 		invites.map((invite) =>
 			sendEmail(
@@ -226,7 +225,7 @@ export async function queueNotifications(rows: NotificationRow[]) {
 	const person = new Map(people.map((p) => [p.id, p]));
 	const space = new Map(workspaces.map((w) => [w.id, w]));
 	const taskName = new Map(tasks.map((t) => [t.id, t.name]));
-	const appUrl = (process.env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
+	const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
 	const queue = requestQueue.getStore();
 	const pending = queue ?? [];
 	const pushes: PushMessage[] = [];

@@ -19,6 +19,7 @@
 		"@better-auth/passkey": "1.7.18",
 		"@modelcontextprotocol/sdk": "~1.32.2",
 		"@react-email/components": "^1.0.12",
+		"@t3-oss/env-core": "^0.13.11",
 		"@tanstack/ai": "^0.71.0",
 		"@tanstack/ai-anthropic": "0.23.0",
 		"@tanstack/ai-gemini": "0.38.2",

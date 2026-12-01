@@ -2,4 +2,4 @@ $ tsx src/predeploy.ts && esbuild src/api.ts --bundle --platform=node --target=n
 
   index.js  18.4mb ⚠️
 
-⚡ Done in 861ms
+⚡ Done in 832ms

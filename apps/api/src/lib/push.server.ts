@@ -1,12 +1,13 @@
 import { eq, inArray } from "drizzle-orm";
 import webpush from "web-push";
 import { db, tables } from "@zadaci/db";
+import { env } from "../env";
 
 // Web push to the browsers and phones people turned on in Settings → Push. The service
 // worker (public/sw.js) shows each message and opens its link when tapped.
 
-const publicKey = process.env.VAPID_PUBLIC_KEY;
-const privateKey = process.env.VAPID_PRIVATE_KEY;
+const publicKey = env.VAPID_PUBLIC_KEY;
+const privateKey = env.VAPID_PRIVATE_KEY;
 // No keys (local setups, tests): pushes are skipped, like emails without a Resend key.
 const ready = !!(publicKey && privateKey);
 // push services want a contact; an http://localhost site URL would be refused, so use the mail sender

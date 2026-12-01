@@ -1,3 +1,4 @@
+import "./env/resend-refused";
 import assert from "node:assert/strict";
 import { after, mock, test } from "node:test";
 import { eq } from "drizzle-orm";
@@ -8,7 +9,6 @@ after(cleanup);
 
 // The digest email, when the email service refuses it: it's logged, not counted as sent.
 // The key is set before the email module loads (it reads it once); Resend is faked: nothing leaves.
-process.env.RESEND_API_KEY = "re_test_refused";
 const realFetch = globalThis.fetch;
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
 	String(input).startsWith("https://api.resend.com")
@@ -19,7 +19,6 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
 		: realFetch(input, init)) as typeof fetch;
 after(() => {
 	globalThis.fetch = realFetch;
-	process.env.RESEND_API_KEY = "";
 });
 
 test("a digest the email service refuses is logged and isn't counted as sent", async () => {

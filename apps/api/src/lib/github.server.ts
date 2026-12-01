@@ -4,10 +4,10 @@ import { db, tables } from "@zadaci/db";
 import { STATUS } from "@zadaci/db/enums";
 import { userClock } from "./ai/limits.server";
 import { MCP_RESOURCE } from "./auth";
-import { requireEnv } from "@zadaci/db/env";
 import { applyCommentEvent, type CommentEvent } from "./github-comments.server";
 import { applyIssueEvent, type IssueEvent } from "./github-sync.server";
 import { announceChange } from "./realtime.server";
+import { env } from "../env";
 
 // GitHub → Zadaci: a repo's webhook tells us about its pull requests. A PR that mentions a task's
 // key (PSA-4) in its title, branch or description shows on that task; merging it completes the task.
@@ -18,7 +18,7 @@ export const webhookUrl = (projectId: string) =>
 
 /** The webhook secret for a link: derived, never stored, and new whenever the link is remade. */
 export const githubSecret = (projectId: string, nonce: string) =>
-	createHmac("sha256", requireEnv("BETTER_AUTH_SECRET"))
+	createHmac("sha256", env.BETTER_AUTH_SECRET)
 		.update(`github:${projectId}:${nonce}`)
 		.digest("hex");
 
@@ -133,7 +133,7 @@ export async function githubWebhook(projectId: string, request: Request) {
 /** POST /api/github/app: one delivery from the Zadaci GitHub App, for every project that linked
  * that repo through it (a link is only made by someone the app lets see the repo). */
 export async function githubAppWebhook(request: Request) {
-	const secret = process.env.GITHUB_APP_WEBHOOK_SECRET;
+	const secret = env.GITHUB_APP_WEBHOOK_SECRET;
 	if (!secret) return new Response("Not set up", { status: 404 });
 	const body = await request.text();
 	if (!signedByGitHub(body, request.headers.get("x-hub-signature-256"), secret))

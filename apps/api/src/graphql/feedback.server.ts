@@ -4,6 +4,7 @@ import FeedbackEmail from "../emails/feedback";
 import { sendEmail } from "../lib/email.server";
 import { takeAllowance } from "../lib/rate-limit.server";
 import { badInput, type GraphQLContext, requireUser } from "./schema.server";
+import { env } from "../env";
 
 // Send feedback (sidebar and command menu): a bug report, an idea or anything else, emailed to the
 // support inbox with the person as the reply-to. Nothing is stored.
@@ -78,7 +79,7 @@ export const feedbackResolvers = {
 				user.email,
 			);
 			// no email key (a local setup): it was logged instead, which is fine
-			if (!sent && process.env.RESEND_API_KEY)
+			if (!sent && env.RESEND_API_KEY)
 				badInput(
 					`Couldn't send it right now. Try again, or email ${SUPPORT_EMAIL}.`,
 				);

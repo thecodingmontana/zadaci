@@ -1,12 +1,13 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { localClock } from "../daily.server";
+import { env } from "../../env";
 
 // Per-person limits on the shared key, so one person can't use up the account's free requests
 // for everyone. People who add their own OpenRouter key aren't limited here.
 
 export const dailyLimit = () => {
-	const n = Number.parseInt(process.env.AI_DAILY_LIMIT ?? "", 10);
+	const n = Number.parseInt(env.AI_DAILY_LIMIT ?? "", 10);
 	return Number.isFinite(n) && n > 0 ? n : 2;
 };
 

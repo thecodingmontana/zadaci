@@ -1,5 +1,6 @@
 import { GraphQLError } from "graphql";
 import { badInput, type GraphQLContext, requireUser } from "./schema.server";
+import { env } from "../env";
 
 // Unsplash photos for covers and note images. Searches go through the server so the access
 // key stays private; picking a photo pings Unsplash's download link, as their API asks.
@@ -49,7 +50,7 @@ type Photo = {
 };
 
 function accessKey() {
-	const key = process.env.UNSPLASH_ACCESS_KEY;
+	const key = env.UNSPLASH_ACCESS_KEY;
 	if (!key)
 		throw new GraphQLError("Unsplash isn't set up yet", {
 			extensions: { code: "UNSPLASH_OFF" },
@@ -86,7 +87,7 @@ export const unsplashResolvers = {
 	Query: {
 		unsplashEnabled: (_: unknown, __: unknown, ctx: GraphQLContext) => {
 			requireUser(ctx);
-			return !!process.env.UNSPLASH_ACCESS_KEY;
+			return !!env.UNSPLASH_ACCESS_KEY;
 		},
 		unsplash: async (
 			_: unknown,

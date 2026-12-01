@@ -1,9 +1,9 @@
+import "../../tests/env/cloudinary-acme";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkDoc } from "./note-doc";
 
 // the account note files are uploaded to
-process.env.CLOUDINARY_CLOUD_NAME = "acme";
 
 const doc = (...content: unknown[]) => ({ type: "doc", content });
 const p = (...content: unknown[]) => ({ type: "paragraph", content });

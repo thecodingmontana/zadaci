@@ -1,3 +1,4 @@
+import { env } from "../env";
 /**
  * A browser request sent by another site (CSRF): the session cookie would ride along, so routes
  * that change things refuse it. Same-origin requests, typed-in navigations and non-browser callers
@@ -17,7 +18,7 @@ export function crossSite(request: Request) {
 
 const publicOrigin = () => {
 	try {
-		return new URL(process.env.BETTER_AUTH_URL ?? "").origin;
+		return new URL(env.BETTER_AUTH_URL ?? "").origin;
 	} catch {
 		return null;
 	}

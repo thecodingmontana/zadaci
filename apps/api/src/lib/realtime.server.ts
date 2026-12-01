@@ -2,6 +2,7 @@ import { waitUntil } from "@vercel/functions";
 import { eq } from "drizzle-orm";
 import { type DocumentNode, getOperationAST, Kind } from "graphql";
 import { db, tables } from "@zadaci/db";
+import { env } from "../env";
 
 // Live updates: after anything changes in a workspace, everyone who has it open is told "something
 // changed" over Supabase Realtime, and their browser refreshes what's on screen through the app's
@@ -9,18 +10,18 @@ import { db, tables } from "@zadaci/db";
 
 // only a real project address counts (a pulled "Sensitive" Vercel variable comes back as a placeholder)
 const url = () => {
-	const value = process.env.SUPABASE_URL?.trim().replace(/\/$/, "");
+	const value = env.SUPABASE_URL?.trim().replace(/\/$/, "");
 	return value?.startsWith("https://") ? value : undefined;
 };
-const key = () => process.env.SUPABASE_ANON_KEY;
+const key = () => env.SUPABASE_ANON_KEY;
 /**
  * Private channels: browsers join with a signed-in token and Supabase checks membership
  * (migration realtime_private_channels). Turned on with REALTIME_PRIVATE=1 once Supabase trusts
  * Zadaci's tokens; the server then sends with the secret key, which never leaves the server.
  */
 const secretKey = () =>
-	process.env.REALTIME_PRIVATE === "1"
-		? process.env.SUPABASE_SECRET_KEY?.trim() || undefined
+	env.REALTIME_PRIVATE === "1"
+		? env.SUPABASE_SECRET_KEY?.trim() || undefined
 		: undefined;
 
 /** The settings the browser needs to listen (null when Supabase isn't set up). */

@@ -5,11 +5,11 @@ import {
 	setResponseHeader,
 } from "@tanstack/react-start/server";
 import type { Session } from "@zadaci/api/types";
+import { env } from "#/env";
 
 /** Where the server reaches the API (the browser uses /api, proxied to the same place). Read at
- * call time: this file is also bundled for the browser, which has no `process`. */
-export const apiUrl = () =>
-	(process.env.API_URL ?? "http://localhost:3001").replace(/\/$/, "");
+ * call time: this file is also bundled for the browser, where server settings can't be read. */
+export const apiUrl = () => env.API_URL.replace(/\/$/, "");
 
 /** Asks the GraphQL API as the visitor (their cookies go along); refreshed cookies come back. */
 async function gql<T>(query: string, variables?: object): Promise<T> {

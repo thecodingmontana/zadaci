@@ -17,9 +17,9 @@ import { generateNanoId } from "@zadaci/db/utils";
 import MagicLinkEmail from "../emails/magic-link";
 import { isDicebearUrl } from "@zadaci/shared/lib/dicebear";
 import { sendEmail } from "./email.server";
-import { requireEnv } from "@zadaci/db/env";
 import { takeAllowance } from "./rate-limit.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
+import { env } from "../env";
 
 const TWO_FACTOR_COOKIE_MAX_AGE = 600;
 
@@ -32,7 +32,7 @@ export function isAllowedPicture(value: string) {
 		return (
 			(url.hostname === "res.cloudinary.com" &&
 				url.pathname.startsWith(
-					`/${process.env.CLOUDINARY_CLOUD_NAME}/image/upload/`,
+					`/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`,
 				)) ||
 			url.hostname === "images.unsplash.com" ||
 			url.hostname.endsWith(".googleusercontent.com")
@@ -66,13 +66,13 @@ export async function secondFactors(user: {
  * a local server sharing its database signs with the same keys.
  */
 export const AUTH_ISSUER = (
-	process.env.AUTH_JWT_ISSUER ||
-	process.env.BETTER_AUTH_URL ||
+	env.AUTH_JWT_ISSUER ||
+	env.BETTER_AUTH_URL ||
 	SITE_URL
 ).replace(/\/$/, "");
 
 /** AI agents (MCP clients) get access tokens for this address, and use them only there. */
-export const MCP_RESOURCE = `${(process.env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "")}/api/mcp`;
+export const MCP_RESOURCE = `${(env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "")}/api/mcp`;
 /** What an agent can ask for: to act as you (offline_access: it stays connected between sessions). */
 export const MCP_SCOPES = ["profile", "email", "offline_access"];
 
@@ -167,7 +167,7 @@ function confirmLinkFirst(
 
 export const auth = betterAuth({
 	appName: "Zadaci",
-	secret: requireEnv("BETTER_AUTH_SECRET"),
+	secret: env.BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: "pg", schema: tables }),
 	advanced: { database: { generateId: () => generateNanoId() } },
 	// counted in Postgres, not each server's memory, so limits hold across Vercel instances
@@ -217,8 +217,8 @@ export const auth = betterAuth({
 	},
 	socialProviders: {
 		google: {
-			clientId: requireEnv("GOOGLE_CLIENT_ID"),
-			clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
+			clientId: env.GOOGLE_CLIENT_ID,
+			clientSecret: env.GOOGLE_CLIENT_SECRET,
 			// ID-token sign-in creates a session without the /callback hook below, which would skip 2FA.
 			disableIdTokenSignIn: true,
 		},
@@ -367,10 +367,7 @@ export const auth = betterAuth({
 				);
 				if (sent) return;
 				// local development without Resend: the link goes to the terminal instead
-				if (
-					!process.env.RESEND_API_KEY &&
-					process.env.NODE_ENV !== "production"
-				)
+				if (!env.RESEND_API_KEY && env.NODE_ENV !== "production")
 					return console.info(`[auth] sign-in link for ${email}: ${url}`);
 				throw new Error(
 					"Couldn't send the sign-in email. Try again in a moment.",

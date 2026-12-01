@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
 import { app } from "./api";
+import { env } from "./env";
 
 // Local only: Node's http server in front of the Hono app (Vercel runs it itself).
-const port = Number(process.env.API_PORT ?? 3001);
+const port = Number(env.API_PORT ?? 3001);
 createServer(async (req, res) => {
 	const body = ["GET", "HEAD"].includes(req.method ?? "")
 		? undefined

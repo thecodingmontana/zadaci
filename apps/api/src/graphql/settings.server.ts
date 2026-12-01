@@ -7,7 +7,6 @@ import { USER_ROLE } from "@zadaci/db/enums";
 import { deleteAccount, deletionPreview } from "../lib/account.server";
 import { isDicebearUrl } from "@zadaci/shared/lib/dicebear";
 import { sendInviteEmails } from "../lib/email.server";
-import { requireEnv } from "@zadaci/db/env";
 import { EMAIL_RE } from "@zadaci/shared/lib/onboarding";
 import {
 	can,
@@ -35,6 +34,7 @@ import {
 	requireUser,
 	SLUG_RE,
 } from "./schema.server";
+import { env } from "../env";
 
 type Workspace = typeof tables.workspace.$inferSelect & { role?: string };
 
@@ -207,9 +207,9 @@ export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 
 export function cloudinary() {
 	return {
-		cloud: requireEnv("CLOUDINARY_CLOUD_NAME"),
-		key: requireEnv("CLOUDINARY_API_KEY"),
-		secret: requireEnv("CLOUDINARY_API_SECRET"),
+		cloud: env.CLOUDINARY_CLOUD_NAME,
+		key: env.CLOUDINARY_API_KEY,
+		secret: env.CLOUDINARY_API_SECRET,
 	};
 }
 

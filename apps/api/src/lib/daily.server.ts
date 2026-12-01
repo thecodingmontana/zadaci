@@ -9,6 +9,7 @@ import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
 import { fromDay } from "@zadaci/shared/lib/projects";
 import { sendPushes } from "./push.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
+import { env } from "../env";
 
 // The morning job behind /api/cron/daily, run hourly by a GitHub Action: once a person's
 // local clock passes their digest hour (8:00 by default) it adds "due tomorrow" reminders
@@ -186,7 +187,7 @@ async function remindDue(
 		})),
 	);
 	if (on.push) {
-		const appUrl = (process.env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
+		const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
 		await sendPushes(
 			due.map((t) => ({
 				userId,
@@ -230,7 +231,7 @@ async function sendDigest(person: Person, since: Date, hour: number) {
 		.orderBy(desc(tables.notification.created_at))
 		.limit(30);
 	if (!rows.length) return false;
-	const appUrl = (process.env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
+	const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
 	const items = rows.map((r) => {
 		const about = r.task ? `“${r.task}”` : "";
 		return {
@@ -257,7 +258,7 @@ async function sendDigest(person: Person, since: Date, hour: number) {
 	);
 	// sendEmail answers false when it failed (or isn't set up): a lost digest goes to the error
 	// log instead of being counted as sent
-	if (!sent && process.env.RESEND_API_KEY)
+	if (!sent && env.RESEND_API_KEY)
 		throw new Error("the email service didn't send it");
 	return sent;
 }

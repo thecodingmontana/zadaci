@@ -1,3 +1,4 @@
+import "./env/ai-limit";
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import {
@@ -10,7 +11,6 @@ import { cleanup, makeUser } from "./helpers";
 after(cleanup);
 
 test("each person gets AI_DAILY_LIMIT messages a day, counted per day", async () => {
-	process.env.AI_DAILY_LIMIT = "3";
 	const amina = await makeUser("amina");
 	const brian = await makeUser("brian");
 	const sent = await Promise.all(

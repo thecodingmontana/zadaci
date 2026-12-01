@@ -66,6 +66,8 @@ Open the site on port 3000: it forwards `/api/*` and `/.well-known/*` to the API
 
 ### Environment variables
 
+Each app checks its settings with [t3-env](https://env.t3.gg) when it starts, and the API again on every deploy: a missing or malformed value stops it with a message naming the variable. The schemas are `apps/api/src/env.ts`, `apps/web/src/env.ts` and `packages/db/src/env.ts`.
+
 | Name | Required | What it is |
 |---|---|---|
 | `DATABASE_URL` | yes | Postgres connection string. On Supabase, use the pooler (port 6543). |

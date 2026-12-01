@@ -3,6 +3,7 @@ import { createGeminiChat } from "@tanstack/ai-gemini";
 import { createOpenaiChat } from "@tanstack/ai-openai";
 import { createOpenRouterText } from "@tanstack/ai-openrouter";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
+import { env } from "../../env";
 
 // Every model choice for the assistant goes through this file. The key is read here, on the
 // server only (".server" files can't be imported by browser code).
@@ -10,10 +11,10 @@ import { SITE_URL } from "@zadaci/shared/lib/seo";
 /** OpenRouter's Free Models Router: picks a free model that supports what the request needs. */
 export const FREE_ROUTER = "openrouter/free";
 
-export const aiKey = () => process.env.OPENROUTER_API_KEY?.trim() || null;
+export const aiKey = () => env.OPENROUTER_API_KEY?.trim() || null;
 
 /** A model pinned with AI_MODEL turns rotation off. */
-export const pinnedModel = () => process.env.AI_MODEL?.trim() || null;
+export const pinnedModel = () => env.AI_MODEL?.trim() || null;
 
 type ModelId = Parameters<typeof createOpenRouterText>[0];
 
@@ -32,7 +33,7 @@ export function adapterFor(
 			"The assistant isn't set up: OPENROUTER_API_KEY is missing",
 		);
 	return createOpenRouterText(model as ModelId, key, {
-		httpReferer: (process.env.APP_URL || SITE_URL).replace(/\/$/, ""),
+		httpReferer: (env.APP_URL || SITE_URL).replace(/\/$/, ""),
 		appTitle: "Zadaci",
 		// OpenRouter's own fallback list: it tries these when the first model fails
 		...(fallbacks.length && {

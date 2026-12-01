@@ -11,6 +11,7 @@ import {
 	type ProviderId,
 	providerOf,
 } from "@zadaci/shared/lib/ai/providers";
+import { env } from "../../env";
 
 // People's own AI keys (bring your own key). How they're kept safe:
 // - encrypted with AES-256-GCM under AI_KEYS_SECRET, a secret that lives in the server's
@@ -21,7 +22,7 @@ import {
 // If the secret changes, saved keys can't be read and people add theirs again.
 
 const secret = () => {
-	const base = process.env.AI_KEYS_SECRET || process.env.BETTER_AUTH_SECRET;
+	const base = env.AI_KEYS_SECRET || env.BETTER_AUTH_SECRET;
 	if (!base) throw new Error("AI_KEYS_SECRET is missing");
 	return Buffer.from(hkdfSync("sha256", base, "zadaci", "ai-user-keys", 32));
 };

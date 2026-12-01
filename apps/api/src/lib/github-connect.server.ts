@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { openKey, sealKey } from "./ai/keys.server";
 import { auth, MCP_RESOURCE } from "./auth";
-import { requireEnv } from "@zadaci/db/env";
 import { webhookUrl } from "./github.server";
 import { safePath } from "@zadaci/shared/lib/next-path";
+import { env } from "../env";
 
 // "Connect GitHub": someone connects their GitHub account once (Settings → Connected apps, or
 // from a project). We keep the token sealed like AI keys and use it only to list the repos they
@@ -24,19 +24,27 @@ const SCOPE = "admin:repo_hook";
  * Without it, the OAuth app adds a webhook to each linked repo instead (public repos in the list).
  */
 export const githubApp = () => {
-	const slug = process.env.GITHUB_APP_SLUG;
-	return slug && process.env.GITHUB_APP_WEBHOOK_SECRET
+	const slug = env.GITHUB_APP_SLUG;
+	return slug && env.GITHUB_APP_WEBHOOK_SECRET
 		? { installUrl: `https://github.com/apps/${slug}/installations/new` }
 		: null;
 };
 
 /** Both GitHub OAuth app settings are present (self-hosters may leave them out). */
 export const githubConnectReady = () =>
-	!!(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
+	!!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
+
+/** The GitHub app's OAuth client (only reached once githubConnectReady says it's set). */
+function githubClient() {
+	const { GITHUB_CLIENT_ID: id, GITHUB_CLIENT_SECRET: secret } = env;
+	if (!id || !secret)
+		throw new Error("Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET");
+	return { id, secret };
+}
 
 type State = { u: string; b: string; e: number };
 const sign = (data: string) =>
-	createHmac("sha256", requireEnv("BETTER_AUTH_SECRET"))
+	createHmac("sha256", env.BETTER_AUTH_SECRET)
 		.update(`github-state:${data}`)
 		.digest("base64url");
 const pack = (state: State) => {
@@ -69,7 +77,7 @@ export async function githubConnect(request: Request) {
 	const b = safePath(new URL(request.url).searchParams.get("back")) ?? "/";
 	const url = new URL("https://github.com/login/oauth/authorize");
 	url.search = new URLSearchParams({
-		client_id: requireEnv("GITHUB_CLIENT_ID"),
+		client_id: githubClient().id,
 		redirect_uri: CALLBACK,
 		scope: SCOPE,
 		state: pack({ u: session.user.id, b, e: Date.now() + STATE_TTL }),
@@ -121,8 +129,8 @@ async function exchange(params: Record<string, string>): Promise<Grant> {
 		method: "POST",
 		headers: { accept: "application/json", "content-type": "application/json" },
 		body: JSON.stringify({
-			client_id: requireEnv("GITHUB_CLIENT_ID"),
-			client_secret: requireEnv("GITHUB_CLIENT_SECRET"),
+			client_id: githubClient().id,
+			client_secret: githubClient().secret,
 			...params,
 		}),
 	});
@@ -312,10 +320,10 @@ export async function disconnectGitHubAccount(userId: string) {
 		.where(eq(tables.github_account.user_id, userId));
 	if (!account || !githubConnectReady()) return;
 	const basic = Buffer.from(
-		`${requireEnv("GITHUB_CLIENT_ID")}:${requireEnv("GITHUB_CLIENT_SECRET")}`,
+		`${githubClient().id}:${githubClient().secret}`,
 	).toString("base64");
 	await fetch(
-		`https://api.github.com/applications/${requireEnv("GITHUB_CLIENT_ID")}/grant`,
+		`https://api.github.com/applications/${githubClient().id}/grant`,
 		{
 			method: "DELETE",
 			headers: {

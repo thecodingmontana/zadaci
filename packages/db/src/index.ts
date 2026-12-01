@@ -1,12 +1,12 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { requireEnv } from "./env";
+import { env } from "./env";
 import { relations } from "./relations";
 import * as schema from "./schema";
 
 // Serverless instances share Supabase's pooler: keep few connections, close idle ones
 // before the pooler drops them, and fail fast instead of hanging on a dead connect.
-const queryClient = postgres(requireEnv("DATABASE_URL"), {
+const queryClient = postgres(env.DATABASE_URL, {
 	prepare: false,
 	max: 3,
 	idle_timeout: 20,

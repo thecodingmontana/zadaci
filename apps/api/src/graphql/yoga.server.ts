@@ -32,6 +32,7 @@ import { taskExtrasResolvers, taskExtrasTypeDefs } from "./task-extras.server";
 import { tasksResolvers, tasksTypeDefs } from "./tasks.server";
 import { teamsResolvers, teamsTypeDefs } from "./teams.server";
 import { unsplashResolvers, unsplashTypeDefs } from "./unsplash.server";
+import { env } from "../env";
 
 /**
  * How much one request may ask for, so a single query can't flood the database (e.g. the
@@ -151,7 +152,7 @@ export const yoga = createYoga<object, GraphQLContext>({
 		passCookies,
 	],
 	graphqlEndpoint: "/api/graphql",
-	graphiql: process.env.NODE_ENV !== "production",
+	graphiql: env.NODE_ENV !== "production",
 	fetchAPI: { Response },
 	context: async ({ request }) => {
 		const { headers, response: session } = await auth.api.getSession({
