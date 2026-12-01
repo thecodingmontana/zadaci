@@ -27,7 +27,7 @@
 	"devDependencies": {
 		"@types/node": "catalog:",
 		"dotenv": "^18.0.9",
-		"drizzle-kit": "1.0.0-rc.5",
+		"drizzle-kit": "1.0.0-rc.6",
 		"tsx": "catalog:"
 	}
 }
