@@ -1,7 +1,7 @@
 import { expoClient } from "@better-auth/expo/client";
 import { emailOTPClient, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 import { SITE_URL } from "./config";
 
 /**

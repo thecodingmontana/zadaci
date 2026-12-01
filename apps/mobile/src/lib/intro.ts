@@ -1,4 +1,4 @@
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 
 const SEEN = "zadaci.intro-seen";
 

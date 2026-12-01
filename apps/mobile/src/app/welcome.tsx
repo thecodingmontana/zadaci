@@ -16,6 +16,7 @@ import Animated, {
 	interpolate,
 	interpolateColor,
 	type SharedValue,
+	useAnimatedReaction,
 	useAnimatedScrollHandler,
 	useAnimatedStyle,
 	useReducedMotion,
@@ -26,6 +27,7 @@ import Animated, {
 	withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { GoogleLogo, Icon } from "@/icons";
 import { refreshSession, signInWithGoogle } from "@/lib/auth";
 import { markIntroSeen } from "@/lib/intro";
@@ -78,19 +80,23 @@ export default function Welcome() {
 	const [error, setError] = useState<string | null>(null);
 	const onAccent = useThemeColor("accent-foreground");
 	const last = page === SLIDES.length - 1;
-	const artHeight = Math.min(height * 0.46, 420);
+	const artHeight = Math.min(height * 0.44, 400);
 
 	const onScroll = useAnimatedScrollHandler((e) => {
 		progress.value = e.contentOffset.x / width;
 	});
 
-	function settle(x: number) {
-		const next = Math.round(x / width);
-		if (next !== page) {
-			setPage(next);
-			void Haptics.selectionAsync();
-		}
+	// the slide in view, from the scroll itself: swipes and the Next button alike
+	function arrive(next: number) {
+		setPage(next);
+		void Haptics.selectionAsync();
 	}
+	useAnimatedReaction(
+		() => Math.round(progress.value),
+		(next, before) => {
+			if (before !== null && next !== before) scheduleOnRN(arrive, next);
+		},
+	);
 
 	async function toSignIn(email: boolean) {
 		await markIntroSeen();
@@ -139,7 +145,6 @@ export default function Welcome() {
 				showsHorizontalScrollIndicator={false}
 				onScroll={onScroll}
 				scrollEventThrottle={16}
-				onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}
 				className="flex-1"
 			>
 				{SLIDES.map(({ title, lead, Art }, i) => (
@@ -530,13 +535,19 @@ function TeamArt({ index, progress, width }: Art) {
 			<Float {...s} x={width * 0.5} y={8} depth={0.6} delay={250}>
 				<Bubble face={PHOTO.faces[2]} text="Shipped it 🎉" />
 			</Float>
-			<Float {...s} x={width * 0.1} y={tile + 64} depth={0.5} delay={700}>
+			<Float
+				{...s}
+				x={width * 0.06}
+				y={tile * 1.55 + 60}
+				depth={0.5}
+				delay={700}
+			>
 				<Bubble face={PHOTO.faces[3]} text="Looks great, merging now" />
 			</Float>
 			<Float
 				{...s}
-				x={width * 0.62}
-				y={tile * 1.6 + 30}
+				x={width * 0.7}
+				y={tile * 1.55 + 46}
 				rotate={-8}
 				depth={0.7}
 				delay={1000}
