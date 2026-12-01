@@ -11,25 +11,25 @@ Thanks for wanting to help. Bug reports, ideas, docs fixes and code are all welc
 ## Set up the project
 
 1. Fork the repository and clone your fork.
-2. Follow **Getting started** in the [README](README.md): Bun 1.4+, a Postgres database and a `.env.local` (at the repository root) copied from `.env.example`.
-3. Run `bun run db:migrate`, then `bun run dev`.
+2. Follow **Getting started** in the [README](README.md): Node 22+, pnpm 12, a Postgres database and a `.env.local` (at the repository root) copied from `.env.example`.
+3. Run `pnpm db:migrate`, then `pnpm dev`.
 
 ## Making a change
 
 1. Create a branch from `main`, for example `fix/board-drag` or `feat/note-templates`.
 2. Keep the change focused: one fix or feature per pull request.
 3. Follow the code around you. Small components, plain names, and a short comment only when the reason isn't obvious.
-4. **Database changes:** edit the schema in `packages/db/src`, run `bun run db:generate`, and commit the generated migration.
+4. **Database changes:** edit the schema in `packages/db/src`, run `pnpm db:generate`, and commit the generated migration.
 5. **New GraphQL fields:** check the user's workspace and permissions in the resolver (see `packages/shared/src/lib/permissions.ts`), and validate input with Zod.
 6. Add or update a test in `tests/` when you change behaviour, especially permissions, data writes or anything security-related.
 
 ## Checks to run
 
 ```bash
-bun run check             # oxlint and oxfmt
-bun run typecheck         # types
-DATABASE_URL=postgres://…/zadaci_test bun run db:migrate
-DATABASE_URL=postgres://…/zadaci_test bun run test
+pnpm check             # oxlint and oxfmt
+pnpm typecheck         # types
+DATABASE_URL=postgres://…/zadaci_test pnpm db:migrate
+DATABASE_URL=postgres://…/zadaci_test pnpm test
 ```
 
 Use a separate test database: the tests create and delete their own users and workspaces.
@@ -40,7 +40,7 @@ Use a separate test database: the tests create and delete their own users and wo
   - Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`, and `copy` for wording-only changes in the UI. Add `!` after the scope for a breaking change.
   - Scopes are lowercase and name the area: an app or package (`api`, `web`, `db`, `shared`) or a feature (`github`, `tasks`, `notes`, …).
   - `commitlint.config.ts` holds the rules.
-- Git hooks ([lefthook](https://lefthook.dev), `lefthook.yml`) install with `bun install`:
+- Git hooks ([lefthook](https://lefthook.dev), `lefthook.yml`) install with `pnpm install`:
   - **pre-commit**: formats (oxfmt) and lints (oxlint) the staged files, and re-stages what the formatter fixed.
   - **commit-msg**: checks the message with commitlint.
   - **pre-push**: type-checks every package.

@@ -3,7 +3,7 @@
 # can change behaviour. Security fixes are opened straight away, outside this schedule.
 version: 2
 updates:
-  - package-ecosystem: bun # every workspace (apps/*, packages/*) and bun.lock
+  - package-ecosystem: npm # every workspace (apps/*, packages/*) and pnpm-lock.yaml
     directory: /
     schedule:
       interval: weekly

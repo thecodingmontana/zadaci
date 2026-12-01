@@ -1,8 +1,8 @@
 {
 	"extends": "../../tsconfig.base.json",
-	"include": ["src", "tests"],
+	"include": ["src", "tests", "../../packages/shared/src/import-meta.d.ts"],
 	"compilerOptions": {
-		"lib": ["ES2022", "DOM", "DOM.Iterable"]
-	},
-	"exclude": ["src/index.ts"]
+		"lib": ["ES2022", "DOM", "DOM.Iterable"],
+		"types": ["node"]
+	}
 }

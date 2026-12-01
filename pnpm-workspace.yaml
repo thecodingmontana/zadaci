@@ -1,0 +1,50 @@
+# apps/* are what people run (the API, the web app; mobile and desktop later),
+# packages/* is code they share.
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  # optional setup scripts the app doesn't need
+  "@google/genai": false
+  esbuild: true
+  # its install script would set up git hooks; the root prepare script does that instead
+  lefthook: false
+  lightningcss: true
+  protobufjs: false
+skills:
+  dirs:
+    - .claude/skills
+minimumReleaseAgeExclude:
+  - "@tanstack/ai-anthropic@0.23.0"
+  - "@tanstack/ai-gemini@0.38.2"
+  - "@tanstack/ai-openai@0.31.0"
+  - "@tanstack/db-ivm@0.2.0"
+  - "@tanstack/db@0.14.0"
+  - "@tanstack/query-db-collection@1.4.4"
+  - "@tanstack/react-db@0.5.9"
+  - "@tanstack/react-start-rsc@0.1.63"
+  - "@tanstack/react-start-server@1.167.50"
+  - "@tanstack/react-start@1.169.2"
+  - "@tanstack/router-generator@1.167.44"
+  - "@tanstack/router-plugin@1.168.46"
+  - "@tanstack/router-utils@1.162.4"
+  - "@tanstack/start-plugin-core@1.171.53"
+  - "@tanstack/start-server-core@1.169.43"
+permissions:
+  "@apollo/client":
+    skills: true
+  "@openrouter/sdk":
+    build: true
+  "@tanstack/devtools-event-client":
+    skills: true
+  "@tanstack/devtools-vite":
+    skills: true
+  "@tanstack/react-start":
+    skills: true
+  dotenv:
+    skills: true
+  drizzle-kit:
+    skills: true
+overrides:
+  # better-auth and its plugins must share one exact core version
+  "@better-auth/core": 1.7.18

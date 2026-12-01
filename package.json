@@ -5,11 +5,10 @@
 	"description": "Zadaci is a collaborative project and task manager for teams: projects with board, list, table, calendar and timeline views, Notion-style notes, comments, files and role-based sharing.",
 	"keywords": [
 		"apollo-client",
-		"bun",
 		"collaboration",
 		"drizzle",
-		"elysia",
 		"graphql",
+		"hono",
 		"kanban",
 		"monorepo",
 		"notes",
@@ -36,21 +35,21 @@
 	],
 	"type": "module",
 	"scripts": {
-		"dev": "turbo run dev",
-		"build": "turbo run build",
-		"typecheck": "turbo run typecheck",
-		"test": "turbo run test",
+		"dev": "pnpm --parallel --filter \"./apps/*\" dev",
+		"build": "pnpm -r --if-present build",
+		"typecheck": "pnpm -r --if-present typecheck",
+		"test": "pnpm -r --if-present test",
 		"lint": "oxlint",
 		"format": "oxfmt",
 		"check": "oxlint && oxfmt --check",
-		"db:generate": "bun --filter @zadaci/db db:generate",
-		"db:migrate": "bun --filter @zadaci/db db:migrate",
-		"db:push": "bun --filter @zadaci/db db:push",
-		"db:pull": "bun --filter @zadaci/db db:pull",
-		"db:studio": "bun --filter @zadaci/db db:studio",
-		"db:clear": "bun --filter @zadaci/db db:clear",
-		"db:reset": "bun run db:clear && bun run db:generate && bun run db:migrate",
-		"email": "bun --filter @zadaci/api email",
+		"db:generate": "pnpm --filter @zadaci/db db:generate",
+		"db:migrate": "pnpm --filter @zadaci/db db:migrate",
+		"db:push": "pnpm --filter @zadaci/db db:push",
+		"db:pull": "pnpm --filter @zadaci/db db:pull",
+		"db:studio": "pnpm --filter @zadaci/db db:studio",
+		"db:clear": "pnpm --filter @zadaci/db db:clear",
+		"db:reset": "pnpm run db:clear && pnpm run db:generate && pnpm run db:migrate",
+		"email": "pnpm --filter @zadaci/api email",
 		"prepare": "[ -n \"$CI\" ] || lefthook install",
 		"commitlint": "commitlint"
 	},
@@ -58,16 +57,14 @@
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@commitlint/types": "^21.3.0",
-		"@types/bun": "^1.4.5",
 		"@types/node": "^24.19.2",
 		"lefthook": "^2.2.4",
 		"oxfmt": "^0.80.0",
 		"oxlint": "^1.95.0",
-		"turbo": "^2.11.13",
 		"typescript": "^7.0.2"
 	},
-	"overrides": {
-		"@better-auth/core": "1.7.18"
+	"engines": {
+		"node": ">=22"
 	},
-	"packageManager": "bun@1.4.4"
+	"packageManager": "pnpm@12.11.2"
 }

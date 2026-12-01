@@ -12,7 +12,7 @@ after(cleanup);
 process.env.OPENROUTER_API_KEY ||= "sk-or-test";
 
 // through the real Elysia app, so the route wiring is tested too
-const post = ({ request }: { request: Request }) => app.handle(request);
+const post = async ({ request }: { request: Request }) => app.fetch(request);
 
 const ask = (
 	cookie: string,

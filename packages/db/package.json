@@ -13,7 +13,7 @@
 		"db:push": "drizzle-kit push",
 		"db:pull": "drizzle-kit pull",
 		"db:studio": "drizzle-kit studio",
-		"db:clear": "bun --env-file=../../.env.local src/clear.ts",
+		"db:clear": "tsx --env-file-if-exists=../../.env.local src/clear.ts",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
@@ -22,7 +22,7 @@
 		"postgres": "^3.4.9"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.5",
+		"@types/node": "^24.19.2",
 		"dotenv": "^18.0.9",
 		"drizzle-kit": "1.0.0-rc.5"
 	}

@@ -40,26 +40,26 @@ Live at [zadaci.vercel.app](https://zadaci.vercel.app).
 
 | Area | Tools |
 |---|---|
-| Monorepo | [Bun](https://bun.sh) workspaces, [Turborepo](https://turborepo.com) |
+| Monorepo | [pnpm](https://pnpm.io) workspaces |
 | Web | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router), Vite, Nitro |
-| API | [Elysia](https://elysiajs.com) on Bun; GraphQL 17 with GraphQL Yoga, Apollo Client 4; request limits (aliases, depth, cost) in `apps/api/src/graphql/limits.ts` |
+| API | [Hono](https://hono.dev) on Node; GraphQL 17 with GraphQL Yoga, Apollo Client 4; request limits (aliases, depth, cost) in `apps/api/src/graphql/limits.ts` |
 | Data | PostgreSQL (Supabase), Drizzle ORM and drizzle-kit migrations |
 | Auth | Better Auth (Google, email sign-in links, passkeys, TOTP two-step) |
 | Editor | Tiptap 3, Shiki, Novel-style global drag handle |
 | UI | Tailwind CSS 4, Radix UI, Motion, Iconify icons (Solar, Hugeicons, Logos) |
 | Files and email | Cloudinary (signed uploads), Resend with React Email, Web Push |
 | AI | TanStack AI with OpenRouter free models, or people's own Claude, OpenAI, Gemini or OpenRouter keys; AI persistence in Postgres |
-| Quality | oxlint, oxfmt, TypeScript, `bun test` |
+| Quality | oxlint, oxfmt, TypeScript, Node's test runner, lefthook and commitlint |
 
 ## Getting started
 
-You need [Bun](https://bun.sh) 1.4 or newer and a Postgres database.
+You need Node 22 or newer, [pnpm](https://pnpm.io) 12 and a Postgres database.
 
 ```bash
-bun install
+pnpm install
 cp .env.example .env.local   # then fill it in (one file at the root, for every app)
-bun run db:migrate           # create the tables
-bun run dev                  # API on http://localhost:3001, site on http://localhost:3000
+pnpm db:migrate           # create the tables
+pnpm dev                  # API on http://localhost:3001, site on http://localhost:3000
 ```
 
 Open the site on port 3000: it forwards `/api/*` and `/.well-known/*` to the API, so the browser only ever talks to one address.
@@ -79,7 +79,7 @@ Open the site on port 3000: it forwards `/api/*` and `/.well-known/*` to the API
 | `RESEND_API_KEY` | no | Sends invite, notification and sign-in-link emails. Leave empty to skip sending; in development the sign-in link is printed in the terminal instead. |
 | `VITE_SITE_URL` | no | Public address for canonical links, the sitemap and emails. Defaults to `https://zadaci.vercel.app`. |
 | `UNSPLASH_ACCESS_KEY` | no | Turns on the Unsplash tab in image pickers. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | no | Web push notifications. Generate with `bunx web-push generate-vapid-keys`. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | no | Web push notifications. Generate with `pnpm dlx web-push generate-vapid-keys`. |
 | `CRON_SECRET` | no | Protects `/api/cron/daily` (hourly reminders and digests) and `/api/ai/models`. Any long random string. |
 | `OPENROUTER_API_KEY` | no | Turns on the assistant. Server only; get one at [openrouter.ai/keys](https://openrouter.ai/keys). Without it the rest of the app works and the assistant says it isn't set up. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | no | Live updates, live chat and who's online, through Supabase Realtime (Project Settings → API). Without them, pages still refresh when you open them. |
@@ -98,39 +98,39 @@ Run from the repository root:
 
 | Command | What it does |
 |---|---|
-| `bun run dev` | Run the API (port 3001) and the site (port 3000) |
-| `bun run build` | Build every app |
-| `bun run check` | Lint (oxlint) and check formatting (oxfmt) |
-| `bun run lint` / `bun run format` | Lint, or format everything |
-| `bun run typecheck` | Type-check every package |
-| `bun run test` | Run every package's tests (see below) |
-| `bun run db:generate` | Create a migration from schema changes in `packages/db/src` |
-| `bun run db:migrate` | Apply migrations to `DATABASE_URL` |
-| `bun run db:studio` | Browse the database with Drizzle Studio |
-| `bun run email` | Preview the email templates on port 3002 |
+| `pnpm dev` | Run the API (port 3001) and the site (port 3000) |
+| `pnpm build` | Build every app |
+| `pnpm check` | Lint (oxlint) and check formatting (oxfmt) |
+| `pnpm lint` / `pnpm format` | Lint, or format everything |
+| `pnpm typecheck` | Type-check every package |
+| `pnpm test` | Run every package's tests (see below) |
+| `pnpm db:generate` | Create a migration from schema changes in `packages/db/src` |
+| `pnpm db:migrate` | Apply migrations to `DATABASE_URL` |
+| `pnpm db:studio` | Browse the database with Drizzle Studio |
+| `pnpm email` | Preview the email templates on port 3002 |
 
 ## Tests
 
 The API tests call the GraphQL API against a real database, so point them at a separate one (its name must contain "test"):
 
 ```bash
-DATABASE_URL=postgres://…/zadaci_test bun run db:migrate
-DATABASE_URL=postgres://…/zadaci_test bun run test
+DATABASE_URL=postgres://…/zadaci_test pnpm db:migrate
+DATABASE_URL=postgres://…/zadaci_test pnpm test
 ```
 
 They cover permissions and sharing, tasks, projects, members and invites, notes, bookmarks and safe link previews, the note document sanitizer, embeds and covers, reminders and digests, push, time tracking, share links, import, team chat (access, mentions, shares, pins, project and task chats), workspace setup, AI agent sign-in and the MCP server (roles, forged and revoked tokens), GitHub links (signed deliveries, task keys, merges, connecting your GitHub account, adding and removing webhooks, with GitHub faked), the assistant's tools, chat storage, limits and model rotation, and a check that every query the app sends fits the API's request limits.
 
-`apps/api/tests/ai-eval.manual.ts` sends real prompts to the free models and prints which model answered and which tools it picked. It's not part of `bun run test` because each prompt uses the account's free daily requests:
+`apps/api/tests/ai-eval.manual.ts` sends real prompts to the free models and prints which model answered and which tools it picked. It's not part of `pnpm test` because each prompt uses the account's free daily requests:
 
 ```bash
-cd apps/api && DATABASE_URL=postgres://…/zadaci_test bun --env-file=../../.env.local tests/ai-eval.manual.ts
+cd apps/api && DATABASE_URL=postgres://…/zadaci_test pnpm exec tsx --env-file=../../.env.local tests/ai-eval.manual.ts
 ```
 
 ## Project structure
 
 ```text
 apps/
-  api/           Elysia on Bun: the one server every client talks to (only it touches the database)
+  api/           Hono on Node: the one server every client talks to (only it touches the database)
     src/api.ts   every route: /api/graphql, /api/auth/*, /api/mcp, /api/chat, /api/cron, uploads, GitHub, /.well-known/*
     src/graphql/ schema and resolvers (*.server.ts)
     src/lib/     auth, the note sanitizer, email, push, realtime, GitHub, the MCP server
@@ -148,7 +148,7 @@ packages/
 
 Two Vercel projects deploy from this repository:
 
-- **API** (root directory `apps/api`): Elysia on Vercel's Bun runtime in `fra1`, next to the Supabase database (`eu-central-1`). Its build stops if they don't match (`apps/api/src/lib/deploy-region.ts`), and a production build applies any new database migrations before the new API goes live (`apps/api/src/predeploy.ts`; previews share the database, so they don't). It gets every server environment variable above.
+- **API** (root directory `apps/api`): Hono on Node in `fra1` (the build bundles it into `index.js`), next to the Supabase database (`eu-central-1`). Its build stops if they don't match (`apps/api/src/lib/deploy-region.ts`), and a production build applies any new database migrations before the new API goes live (`apps/api/src/predeploy.ts`; previews share the database, so they don't). It gets every server environment variable above.
 - **Web** (root directory `apps/web`): needs `API_URL` set to the API's address, and `VITE_SITE_URL`. It rewrites `/api/*` and `/.well-known/*` to the API, so cookies, OAuth and the MCP address stay on the site's own address.
 
 A GitHub Actions workflow calls the API's `/api/cron/daily` every hour with the `CRON_SECRET` (set the `API_URL` repository variable) for reminders, digests and GitHub repair.

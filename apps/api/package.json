@@ -8,11 +8,10 @@
 		"./types": "./src/types.ts"
 	},
 	"scripts": {
-		"dev": "bun --watch --env-file=../../.env.local src/dev.ts",
-		"start": "bun src/dev.ts",
-		"build": "bun src/predeploy.ts && bun src/bundle.ts",
+		"dev": "tsx watch --env-file-if-exists=../../.env.local src/dev.ts",
+		"build": "tsx src/predeploy.ts && esbuild src/api.ts --bundle --platform=node --target=node22 --format=esm --external:sharp --outfile=index.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
 		"typecheck": "tsc --noEmit",
-		"test": "RESEND_API_KEY= bun test --isolate --timeout=30000 tests src",
+		"test": "RESEND_API_KEY= node --env-file-if-exists=../../.env.local --import tsx --test --test-concurrency=1 'tests/**/*.test.ts' 'src/**/*.test.ts'",
 		"email": "email dev --dir src/emails --port 3002"
 	},
 	"dependencies": {
@@ -32,9 +31,9 @@
 		"better-auth": "1.7.18",
 		"date-fns": "^4.4.0",
 		"drizzle-orm": "1.0.0-rc.5",
-		"elysia": "^1.4.32",
 		"graphql": "^17.1.0",
 		"graphql-yoga": "^6.0.1",
+		"hono": "^4.13.19",
 		"nanoid": "^6.0.2",
 		"postgres": "^3.4.9",
 		"react": "^19.3.1",
@@ -45,9 +44,11 @@
 		"zod": "^4.3.6"
 	},
 	"devDependencies": {
-		"@types/bun": "^1.4.5",
+		"@types/node": "^24.19.2",
 		"@types/react": "^19.2.0",
 		"@types/web-push": "^3.6.4",
-		"react-email": "^6.11.8"
+		"esbuild": "^0.28.2",
+		"react-email": "^6.11.8",
+		"tsx": "^4.21.0"
 	}
 }

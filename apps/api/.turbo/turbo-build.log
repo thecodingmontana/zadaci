@@ -1,0 +1,2 @@
+$ bun src/predeploy.ts && bun src/bundle.ts
+[bundle] /home/user/zadaci/apps/api/dist/api.js

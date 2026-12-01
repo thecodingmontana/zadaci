@@ -1,6 +1,6 @@
 // tsyringe (under the passkey library) needs this polyfill loaded before anything imports it
 import "reflect-metadata";
-import { Elysia } from "elysia";
+import { Hono } from "hono";
 import { auth } from "./lib/auth";
 import type { Handlers } from "./routes/handler";
 import { handlers as accountExport } from "./routes/api/account/export";
@@ -22,10 +22,6 @@ import { handlers as authServerSuffixed } from "./routes/well-known/oauth-author
 import { handlers as protectedResource } from "./routes/well-known/oauth-protected-resource";
 import { handlers as protectedResourceSuffixed } from "./routes/well-known/oauth-protected-resource.$";
 import { handlers as openidConfiguration } from "./routes/well-known/openid-configuration";
-
-// Every handler reads the raw request itself (GraphQL Yoga, Better Auth, signed GitHub webhooks,
-// uploads): Elysia must leave the body unread.
-const RAW = { parse: "none" } as const;
 
 const ROUTES: [string, Handlers][] = [
 	["/api/graphql", graphql],
@@ -49,12 +45,19 @@ const ROUTES: [string, Handlers][] = [
 	["/.well-known/openid-configuration", openidConfiguration],
 ];
 
-/** The Zadaci API: the one server every client (web, mobile, desktop, AI agents) talks to. */
-export const app = ROUTES.reduce(
-	(server, [path, { GET, POST }]) => {
-		if (GET) server.get(path, GET, RAW);
-		if (POST) server.post(path, POST, RAW);
-		return server;
-	},
-	new Elysia().all("/api/auth/*", ({ request }) => auth.handler(request), RAW),
+/**
+ * The Zadaci API: the one server every client (web, mobile, desktop, AI agents) talks to.
+ * GraphQL Yoga answers /api/graphql, Better Auth /api/auth/*. Every handler reads the raw
+ * request itself (Yoga, Better Auth, signed GitHub webhooks, uploads), which Hono leaves unread.
+ */
+export const app = new Hono().on(["GET", "POST"], "/api/auth/*", (c) =>
+	auth.handler(c.req.raw),
 );
+
+for (const [path, handlers] of ROUTES)
+	for (const [method, handle] of Object.entries(handlers))
+		app.on(method, path, (c) =>
+			handle({ request: c.req.raw, params: c.req.param() }),
+		);
+
+export default app;

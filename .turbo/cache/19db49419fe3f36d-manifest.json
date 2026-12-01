@@ -1,0 +1,12 @@
+{
+	"version": 1,
+	"files": {
+		"apps/api/.turbo/turbo-build.log": {
+			"size": 26,
+			"mtime_nanos": 1796110192174217452,
+			"mode": 420,
+			"is_dir": false
+		}
+	},
+	"order": ["apps/api/.turbo/turbo-build.log"]
+}

@@ -1,0 +1,12 @@
+{
+	"version": 1,
+	"files": {
+		"apps/api/.turbo/turbo-typecheck.log": {
+			"size": 15,
+			"mtime_nanos": 1796122009982732646,
+			"mode": 420,
+			"is_dir": false
+		}
+	},
+	"order": ["apps/api/.turbo/turbo-typecheck.log"]
+}
