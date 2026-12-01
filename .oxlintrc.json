@@ -1,0 +1,63 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "import"],
+	"categories": {
+		"correctness": "error"
+	},
+	"env": {
+		"browser": true,
+		"node": true,
+		"es2024": true
+	},
+	"rules": {
+		"react/no-array-index-key": "warn",
+		"react/set-state-in-effect": "off",
+		"react/refs": "off",
+		"react/purity": "off",
+		"react/immutability": "off",
+		"react/globals": "off",
+		"jsx-a11y/prefer-tag-over-role": "off",
+		"jsx-a11y/no-autofocus": "off",
+		"jsx-a11y/click-events-have-key-events": "off",
+		"jsx-a11y/no-static-element-interactions": "off",
+		"jsx-a11y/no-noninteractive-element-interactions": "off",
+		"eslint/no-unused-vars": [
+			"error",
+			{
+				"ignoreRestSiblings": true,
+				"argsIgnorePattern": "^_",
+				"varsIgnorePattern": "^_"
+			}
+		],
+		"eslint/no-unused-expressions": [
+			"error",
+			{
+				"allowShortCircuit": true,
+				"allowTernary": true
+			}
+		],
+		"react-hooks/exhaustive-deps": "warn",
+		"jsx-a11y/anchor-is-valid": "warn",
+		"jsx-a11y/control-has-associated-label": "warn",
+		"jsx-a11y/role-has-required-aria-props": "warn",
+		"jsx-a11y/media-has-caption": "warn",
+		"unicorn/no-useless-spread": "warn",
+		"unicorn/no-useless-length-check": "warn",
+		"unicorn/no-useless-fallback-in-spread": "warn",
+		"unicorn/prefer-string-starts-ends-with": "warn"
+	},
+	"ignorePatterns": [
+		"**/routeTree.gen.ts",
+		"**/migrations/**",
+		"**/.output/**",
+		"**/.vercel/**"
+	],
+	"overrides": [
+		{
+			"files": ["**/tests/**", "**/*.test.ts"],
+			"rules": {
+				"eslint/no-unsafe-optional-chaining": "off"
+			}
+		}
+	]
+}

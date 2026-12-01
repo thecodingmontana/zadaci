@@ -1,0 +1,14 @@
+{
+	"$schema": "https://turborepo.com/schema.json",
+	"globalEnv": ["NODE_ENV", "VERCEL_GIT_COMMIT_SHA"],
+	"globalPassThroughEnv": ["*"],
+	"tasks": {
+		"build": {
+			"dependsOn": ["^build"],
+			"outputs": [".output/**", ".vercel/output/**", "dist/**"]
+		},
+		"typecheck": {},
+		"test": { "cache": false },
+		"dev": { "cache": false, "persistent": true }
+	}
+}

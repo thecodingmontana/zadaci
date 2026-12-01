@@ -1,0 +1,50 @@
+{
+	"name": "@zadaci/api",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/app.ts",
+		"./types": "./src/types.ts"
+	},
+	"scripts": {
+		"dev": "bun --watch --env-file=../../.env.local src/dev.ts",
+		"start": "bun src/dev.ts",
+		"build": "bun src/check-region.ts",
+		"typecheck": "tsc --noEmit",
+		"test": "RESEND_API_KEY= bun test --isolate --timeout=30000 tests src",
+		"email": "email dev --dir src/emails --port 3002"
+	},
+	"dependencies": {
+		"@better-auth/oauth-provider": "1.7.18",
+		"@better-auth/passkey": "1.7.18",
+		"@modelcontextprotocol/sdk": "~1.32.2",
+		"@react-email/components": "^1.0.12",
+		"@tanstack/ai": "^0.71.0",
+		"@tanstack/ai-anthropic": "0.23.0",
+		"@tanstack/ai-gemini": "0.38.2",
+		"@tanstack/ai-openai": "0.31.0",
+		"@tanstack/ai-openrouter": "^0.23.1",
+		"@tanstack/ai-persistence": "^0.10.1",
+		"@vercel/functions": "3.11.0",
+		"@zadaci/db": "workspace:*",
+		"@zadaci/shared": "workspace:*",
+		"better-auth": "1.7.18",
+		"drizzle-orm": "1.0.0-rc.5",
+		"elysia": "^1.4.32",
+		"graphql": "^17.1.0",
+		"graphql-yoga": "^6.0.1",
+		"nanoid": "^6.0.2",
+		"react": "^19.3.1",
+		"resend": "^6.37.0",
+		"sharp": "0.35.5",
+		"web-push": "3.6.7",
+		"zod": "^4.3.6"
+	},
+	"devDependencies": {
+		"@types/bun": "^1.4.5",
+		"@types/react": "^19.2.0",
+		"@types/web-push": "^3.6.4",
+		"react-email": "^6.11.8"
+	}
+}

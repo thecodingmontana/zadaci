@@ -1,0 +1,12 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"useTabs": true,
+	"ignorePatterns": [
+		"**/routeTree.gen.ts",
+		"**/migrations/**",
+		"apps/web/src/styles.css",
+		"apps/web/src/ui.css",
+		"*.md"
+	],
+	"printWidth": 80
+}

@@ -18,7 +18,7 @@ Only the latest version on the `main` branch, deployed at [zadaci.vercel.app](ht
 
 ## Good to know
 
-- Workspace data is scoped on the server: every GraphQL resolver checks the signed-in user's workspace role and project access (`src/lib/permissions.ts`).
-- Note content is checked against an allow-list of blocks and safe link, image and embed addresses before it's stored (`src/lib/note-doc.ts`, `src/lib/note-embeds.ts`).
-- Each API request is capped in size and cost (`src/graphql/yoga.server.ts`).
+- Workspace data is scoped on the server: every GraphQL resolver checks the signed-in user's workspace role and project access (`packages/shared/src/lib/permissions.ts`).
+- Note content is checked against an allow-list of blocks and safe link, image and embed addresses before it's stored (`apps/api/src/lib/note-doc.ts`, `packages/shared/src/lib/note-embeds.ts`).
+- Each API request is capped in size and cost (`apps/api/src/graphql/yoga.server.ts`).
 - Never commit secrets: keep them in `.env.local` (git-ignored) or your host's environment settings.

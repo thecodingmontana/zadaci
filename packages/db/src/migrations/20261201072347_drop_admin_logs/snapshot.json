@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "4f7e1c7a-a733-4386-ab78-d533e1fadc92",
+  "prevIds": [
+    "bce0a9d5-2b23-4e8f-a0d2-608817d288ff"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_error_log"
+      ],
+      "writes": [
+        "s|tbl|public.app_error_log",
+        "n|tbl|public.app_error_log",
+        "e|tbl|public.app_error_log",
+        "n|rel|public.app_error_log",
+        "n|type|public.app_error_log"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_job_run"
+      ],
+      "writes": [
+        "s|tbl|public.app_job_run",
+        "n|tbl|public.app_job_run",
+        "e|tbl|public.app_job_run",
+        "n|rel|public.app_job_run",
+        "n|type|public.app_job_run"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"app_error_log\"]"
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"app_job_run\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_error_log\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_error_log\",\"source\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_error_log\",\"message\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_error_log\",\"at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_job_run\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_job_run\",\"at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_job_run\",\"ok\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"app_job_run\",\"result\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"error_log_at_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"app_error_log\",\"app_error_log_pkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"app_job_run\",\"app_job_run_pkey\"]"
+    }
+  ]
+}
