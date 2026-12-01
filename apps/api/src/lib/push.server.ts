@@ -1,5 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
 import { log } from "../evlog";
