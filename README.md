@@ -142,7 +142,8 @@ apps/
       ai/        the assistant: tools, model rotation, limits, chat storage (the MCP server reuses its tools)
     src/emails/  React Email templates
     tests/       API tests
-  web/           TanStack Start: pages and components only; asks the API over HTTP
+  web/           TanStack Start: pages and components only; asks the API over HTTP for all data
+                 (turbo boundaries fail the build if it imports the database package)
     src/routes/  pages (file-based); _authed/ is everything behind sign-in
 packages/
   db/            Drizzle schema, migrations and client (@zadaci/db)

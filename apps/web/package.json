@@ -85,7 +85,6 @@
 		"@types/react": "catalog:",
 		"@types/react-dom": "^19.2.0",
 		"@vitejs/plugin-react": "^6.2.1",
-		"@zadaci/api": "workspace:*",
 		"tsx": "catalog:",
 		"vite": "^8.3.6"
 	}

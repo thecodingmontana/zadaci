@@ -5,7 +5,7 @@ import {
 	getRequestHeaders,
 	setResponseHeader,
 } from "@tanstack/react-start/server";
-import type { Session } from "@zadaci/api/types";
+import type { Session } from "@zadaci/shared/lib/session";
 import { env } from "#/env";
 
 /** Where the server reaches the API (the browser uses /api, proxied to the same place). Read at

@@ -14,5 +14,14 @@
 			"cache": false,
 			"persistent": true
 		}
+	},
+	"boundaries": {
+		"tags": {
+			"client": {
+				"dependencies": {
+					"deny": ["database"]
+				}
+			}
+		}
 	}
 }
