@@ -1,6 +1,5 @@
 import { createElement } from "react";
 import { SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
-import FeedbackEmail from "../emails/feedback";
 import { sendEmail } from "../lib/email.server";
 import { takeAllowance } from "../lib/rate-limit.server";
 import { badInput, type GraphQLContext, requireUser } from "./schema.server";
@@ -65,7 +64,7 @@ export const feedbackResolvers = {
 			const sent = await sendEmail(
 				SUPPORT_EMAIL,
 				`[${kind}] ${message.split("\n")[0].slice(0, 70)}`,
-				createElement(FeedbackEmail, {
+				createElement((await import("../emails/feedback")).default, {
 					kind,
 					message,
 					name: user.name,

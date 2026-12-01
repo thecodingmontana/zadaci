@@ -14,7 +14,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { createElement } from "react";
 import { db, tables } from "@zadaci/db";
 import { generateNanoId } from "@zadaci/db/utils";
-import MagicLinkEmail from "../emails/magic-link";
 import { isDicebearUrl } from "@zadaci/shared/lib/dicebear";
 import { sendEmail } from "./email.server";
 import { takeAllowance } from "./rate-limit.server";
@@ -360,7 +359,7 @@ export const auth = betterAuth({
 				const sent = await sendEmail(
 					email,
 					"Your Zadaci sign-in link",
-					createElement(MagicLinkEmail, {
+					createElement((await import("../emails/magic-link")).default, {
 						link: url,
 						baseUrl: SITE_URL,
 						minutes: MAGIC_LINK_MINUTES,

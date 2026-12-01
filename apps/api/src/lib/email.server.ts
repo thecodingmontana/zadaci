@@ -1,13 +1,10 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { render } from "@react-email/components";
 import { waitUntil } from "@vercel/functions";
 import { inArray } from "drizzle-orm";
 import { createElement, type ReactElement } from "react";
 import { Resend } from "resend";
 import { SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
 import { db, tables } from "@zadaci/db";
-import NotificationEmail from "../emails/notification";
-import WorkspaceInvite from "../emails/workspace-invite";
 import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
 import { type PushMessage, sendPushes } from "./push.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
@@ -34,6 +31,8 @@ export async function sendEmail(
 		return false;
 	}
 	try {
+		// loaded on the first email, not at cold start: @react-email is the slowest import we have
+		const { render } = await import("@react-email/components");
 		const [html, text] = await Promise.all([
 			render(react),
 			render(react, { plainText: true }),
@@ -67,11 +66,11 @@ export function sendInviteEmails(
 	// shared workspace code (anyone holding that joins as a member).
 	const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
 	return Promise.all(
-		invites.map((invite) =>
+		invites.map(async (invite) =>
 			sendEmail(
 				invite.email,
 				`${sender} invited you to ${workspace.name} on Zadaci`,
-				createElement(WorkspaceInvite, {
+				createElement((await import("../emails/workspace-invite")).default, {
 					sender,
 					workspace: workspace.name,
 					role: invite.role,
@@ -250,11 +249,11 @@ export async function queueNotifications(rows: NotificationRow[]) {
 		if (notifKey("email", row, to.prefs))
 			pending.push({
 				notificationIds: [row.id],
-				start: () =>
+				start: async () =>
 					sendEmail(
 						to.email,
 						headline,
-						createElement(NotificationEmail, {
+						createElement((await import("../emails/notification")).default, {
 							headline,
 							snippet: row.snippet,
 							workspace: ws.name,

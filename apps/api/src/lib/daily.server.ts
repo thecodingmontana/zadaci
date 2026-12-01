@@ -2,7 +2,6 @@ import { and, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { createElement } from "react";
 import { db, tables } from "@zadaci/db";
-import DailyDigest from "../emails/daily-digest";
 import { sendEmail } from "./email.server";
 import { recordError } from "./ops.server";
 import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
@@ -248,7 +247,7 @@ async function sendDigest(person: Person, since: Date, hour: number) {
 	const sent = await sendEmail(
 		person.email,
 		`Your Zadaci summary: ${items.length} ${items.length === 1 ? "update" : "updates"}`,
-		createElement(DailyDigest, {
+		createElement((await import("../emails/daily-digest")).default, {
 			items,
 			hour,
 			settingsLink: `${appUrl}/w/${rows[0].slug}/settings?sec=notif-email`,

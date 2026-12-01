@@ -7,7 +7,6 @@ import { auth } from "./lib/auth";
 import type { Handlers } from "./routes/handler";
 import { handlers as accountExport } from "./routes/api/account/export";
 import { handlers as aiModels } from "./routes/api/ai/models";
-import { handlers as chat } from "./routes/api/chat";
 import { handlers as clientError } from "./routes/api/client-error";
 import { handlers as cronDaily } from "./routes/api/cron/daily";
 import { handlers as githubWebhook } from "./routes/api/github/$projectId";
@@ -24,6 +23,16 @@ import { handlers as authServerSuffixed } from "./routes/well-known/oauth-author
 import { handlers as protectedResource } from "./routes/well-known/oauth-protected-resource";
 import { handlers as protectedResourceSuffixed } from "./routes/well-known/oauth-protected-resource.$";
 import { handlers as openidConfiguration } from "./routes/well-known/openid-configuration";
+
+/** The assistant's chat pulls in every AI provider's SDK: load it on its first request, not at cold start. */
+const chat: Handlers = {
+	GET: async (ctx) =>
+		(await import("./routes/api/chat")).handlers.GET?.(ctx) ??
+		new Response(null, { status: 405 }),
+	POST: async (ctx) =>
+		(await import("./routes/api/chat")).handlers.POST?.(ctx) ??
+		new Response(null, { status: 405 }),
+};
 
 const ROUTES: [string, Handlers][] = [
 	["/api/graphql", graphql],
