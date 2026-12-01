@@ -34,6 +34,7 @@ export const ai_conversation = pgTable(
 			table.workspace_id,
 			table.updated_at,
 		),
+		index("ai_conversation_workspace_idx").on(table.workspace_id),
 	],
 );
 

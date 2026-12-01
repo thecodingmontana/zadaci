@@ -21,48 +21,52 @@ const userRef = (name: string) =>
 		onDelete: "cascade",
 	});
 
-export const oauthClient = pgTable("oauth_client", {
-	id: text("id").primaryKey(),
-	clientId: text("client_id").notNull().unique(),
-	clientSecret: text("client_secret"),
-	clientDiscoveryId: text("client_discovery_id"),
-	disabled: boolean("disabled").default(false),
-	skipConsent: boolean("skip_consent"),
-	enableEndSession: boolean("enable_end_session"),
-	subjectType: text("subject_type"),
-	scopes: text("scopes").array(),
-	clientCredentialsScopes: text("client_credentials_scopes")
-		.array()
-		.default([]),
-	userId: userRef("user_id"),
-	createdAt: when("created_at"),
-	updatedAt: when("updated_at"),
-	name: text("name"),
-	uri: text("uri"),
-	icon: text("icon"),
-	contacts: text("contacts").array(),
-	tos: text("tos"),
-	policy: text("policy"),
-	softwareId: text("software_id"),
-	softwareVersion: text("software_version"),
-	softwareStatement: text("software_statement"),
-	redirectUris: text("redirect_uris").array().notNull(),
-	postLogoutRedirectUris: text("post_logout_redirect_uris").array(),
-	backchannelLogoutUri: text("backchannel_logout_uri"),
-	backchannelLogoutSessionRequired: boolean(
-		"backchannel_logout_session_required",
-	),
-	tokenEndpointAuthMethod: text("token_endpoint_auth_method"),
-	applicationType: text("application_type"),
-	jwks: text("jwks"),
-	jwksUri: text("jwks_uri"),
-	grantTypes: text("grant_types").array(),
-	responseTypes: text("response_types").array(),
-	requirePKCE: boolean("require_pkce"),
-	dpopBoundAccessTokens: boolean("dpop_bound_access_tokens").default(false),
-	referenceId: text("reference_id"),
-	metadata: jsonb("metadata"),
-});
+export const oauthClient = pgTable(
+	"oauth_client",
+	{
+		id: text("id").primaryKey(),
+		clientId: text("client_id").notNull().unique(),
+		clientSecret: text("client_secret"),
+		clientDiscoveryId: text("client_discovery_id"),
+		disabled: boolean("disabled").default(false),
+		skipConsent: boolean("skip_consent"),
+		enableEndSession: boolean("enable_end_session"),
+		subjectType: text("subject_type"),
+		scopes: text("scopes").array(),
+		clientCredentialsScopes: text("client_credentials_scopes")
+			.array()
+			.default([]),
+		userId: userRef("user_id"),
+		createdAt: when("created_at"),
+		updatedAt: when("updated_at"),
+		name: text("name"),
+		uri: text("uri"),
+		icon: text("icon"),
+		contacts: text("contacts").array(),
+		tos: text("tos"),
+		policy: text("policy"),
+		softwareId: text("software_id"),
+		softwareVersion: text("software_version"),
+		softwareStatement: text("software_statement"),
+		redirectUris: text("redirect_uris").array().notNull(),
+		postLogoutRedirectUris: text("post_logout_redirect_uris").array(),
+		backchannelLogoutUri: text("backchannel_logout_uri"),
+		backchannelLogoutSessionRequired: boolean(
+			"backchannel_logout_session_required",
+		),
+		tokenEndpointAuthMethod: text("token_endpoint_auth_method"),
+		applicationType: text("application_type"),
+		jwks: text("jwks"),
+		jwksUri: text("jwks_uri"),
+		grantTypes: text("grant_types").array(),
+		responseTypes: text("response_types").array(),
+		requirePKCE: boolean("require_pkce"),
+		dpopBoundAccessTokens: boolean("dpop_bound_access_tokens").default(false),
+		referenceId: text("reference_id"),
+		metadata: jsonb("metadata"),
+	},
+	(t) => [index("oauth_client_user_idx").on(t.userId)],
+);
 
 export const oauthResource = pgTable("oauth_resource", {
 	id: text("id").primaryKey(),
@@ -97,7 +101,10 @@ export const oauthClientResource = pgTable(
 		metadata: jsonb("metadata"),
 		createdAt: when("created_at"),
 	},
-	(t) => [index("oauth_client_resource_client_idx").on(t.clientId)],
+	(t) => [
+		index("oauth_client_resource_client_idx").on(t.clientId),
+		index("oauth_client_resource_resource_idx").on(t.resourceId),
+	],
 );
 
 export const oauthRefreshToken = pgTable(
@@ -126,7 +133,11 @@ export const oauthRefreshToken = pgTable(
 		confirmation: jsonb("confirmation"),
 		scopes: text("scopes").array().notNull(),
 	},
-	(t) => [index("oauth_refresh_token_user_idx").on(t.userId)],
+	(t) => [
+		index("oauth_refresh_token_user_idx").on(t.userId),
+		index("oauth_refresh_token_client_idx").on(t.clientId),
+		index("oauth_refresh_token_session_idx").on(t.sessionId),
+	],
 );
 
 export const oauthAccessToken = pgTable(
@@ -154,7 +165,12 @@ export const oauthAccessToken = pgTable(
 		confirmation: jsonb("confirmation"),
 		scopes: text("scopes").array().notNull(),
 	},
-	(t) => [index("oauth_access_token_user_idx").on(t.userId)],
+	(t) => [
+		index("oauth_access_token_user_idx").on(t.userId),
+		index("oauth_access_token_client_idx").on(t.clientId),
+		index("oauth_access_token_session_idx").on(t.sessionId),
+		index("oauth_access_token_refresh_idx").on(t.refreshId),
+	],
 );
 
 export const oauthConsent = pgTable(
@@ -172,7 +188,10 @@ export const oauthConsent = pgTable(
 		createdAt: when("created_at"),
 		updatedAt: when("updated_at"),
 	},
-	(t) => [index("oauth_consent_user_idx").on(t.userId, t.clientId)],
+	(t) => [
+		index("oauth_consent_user_idx").on(t.userId, t.clientId),
+		index("oauth_consent_client_idx").on(t.clientId),
+	],
 );
 
 export const oauthClientAssertion = pgTable("oauth_client_assertion", {

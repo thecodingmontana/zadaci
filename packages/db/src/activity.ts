@@ -103,6 +103,9 @@ export const notification = pgTable(
 		index("notification_actor_id_idx").on(table.actor_id),
 		index("notification_task_id_idx").on(table.task_id),
 		index("notification_project_id_idx").on(table.project_id),
+		index("notification_workspace_id_idx").on(table.workspace_id),
+		index("notification_chat_channel_id_idx").on(table.chat_channel_id),
+		index("notification_chat_message_id_idx").on(table.chat_message_id),
 	],
 );
 

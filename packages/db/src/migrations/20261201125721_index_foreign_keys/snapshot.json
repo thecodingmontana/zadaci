@@ -1,0 +1,937 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d777c832-0267-4485-ab4d-4693852507de",
+  "prevIds": [
+    "4f7e1c7a-a733-4386-ab78-d533e1fadc92"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_notification",
+        "notification_workspace_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.notification_workspace_id_idx",
+        "n|idx|public.notification_workspace_id_idx",
+        "e|idx|public.notification_workspace_id_idx",
+        "n|rel|public.notification_workspace_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_notification",
+        "n|sch|public",
+        "n|col|public.app_notification.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_notification",
+        "notification_chat_channel_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.notification_chat_channel_id_idx",
+        "n|idx|public.notification_chat_channel_id_idx",
+        "e|idx|public.notification_chat_channel_id_idx",
+        "n|rel|public.notification_chat_channel_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_notification",
+        "n|sch|public",
+        "n|col|public.app_notification.chat_channel_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_notification",
+        "notification_chat_message_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.notification_chat_message_id_idx",
+        "n|idx|public.notification_chat_message_id_idx",
+        "e|idx|public.notification_chat_message_id_idx",
+        "n|rel|public.notification_chat_message_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_notification",
+        "n|sch|public",
+        "n|col|public.app_notification.chat_message_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_ai_conversation",
+        "ai_conversation_workspace_idx"
+      ],
+      "writes": [
+        "s|idx|public.ai_conversation_workspace_idx",
+        "n|idx|public.ai_conversation_workspace_idx",
+        "e|idx|public.ai_conversation_workspace_idx",
+        "n|rel|public.ai_conversation_workspace_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_ai_conversation",
+        "n|sch|public",
+        "n|col|public.app_ai_conversation.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_chat_channel",
+        "chat_channel_created_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.chat_channel_created_by_idx",
+        "n|idx|public.chat_channel_created_by_idx",
+        "e|idx|public.chat_channel_created_by_idx",
+        "n|rel|public.chat_channel_created_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_chat_channel",
+        "n|sch|public",
+        "n|col|public.app_chat_channel.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_chat_message",
+        "chat_message_pinned_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.chat_message_pinned_by_idx",
+        "n|idx|public.chat_message_pinned_by_idx",
+        "e|idx|public.chat_message_pinned_by_idx",
+        "n|rel|public.chat_message_pinned_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_chat_message",
+        "n|sch|public",
+        "n|col|public.app_chat_message.pinned_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_project_github",
+        "project_github_connected_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.project_github_connected_by_idx",
+        "n|idx|public.project_github_connected_by_idx",
+        "e|idx|public.project_github_connected_by_idx",
+        "n|rel|public.project_github_connected_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_github",
+        "n|sch|public",
+        "n|col|public.app_project_github.connected_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_access_token",
+        "oauth_access_token_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_access_token_client_idx",
+        "n|idx|public.oauth_access_token_client_idx",
+        "e|idx|public.oauth_access_token_client_idx",
+        "n|rel|public.oauth_access_token_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_access_token",
+        "n|sch|public",
+        "n|col|public.app_oauth_access_token.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_access_token",
+        "oauth_access_token_session_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_access_token_session_idx",
+        "n|idx|public.oauth_access_token_session_idx",
+        "e|idx|public.oauth_access_token_session_idx",
+        "n|rel|public.oauth_access_token_session_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_access_token",
+        "n|sch|public",
+        "n|col|public.app_oauth_access_token.session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_access_token",
+        "oauth_access_token_refresh_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_access_token_refresh_idx",
+        "n|idx|public.oauth_access_token_refresh_idx",
+        "e|idx|public.oauth_access_token_refresh_idx",
+        "n|rel|public.oauth_access_token_refresh_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_access_token",
+        "n|sch|public",
+        "n|col|public.app_oauth_access_token.refresh_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_client",
+        "oauth_client_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_client_user_idx",
+        "n|idx|public.oauth_client_user_idx",
+        "e|idx|public.oauth_client_user_idx",
+        "n|rel|public.oauth_client_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_client",
+        "n|sch|public",
+        "n|col|public.app_oauth_client.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_client_resource",
+        "oauth_client_resource_resource_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_client_resource_resource_idx",
+        "n|idx|public.oauth_client_resource_resource_idx",
+        "e|idx|public.oauth_client_resource_resource_idx",
+        "n|rel|public.oauth_client_resource_resource_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_client_resource",
+        "n|sch|public",
+        "n|col|public.app_oauth_client_resource.resource_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_consent",
+        "oauth_consent_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_consent_client_idx",
+        "n|idx|public.oauth_consent_client_idx",
+        "e|idx|public.oauth_consent_client_idx",
+        "n|rel|public.oauth_consent_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_consent",
+        "n|sch|public",
+        "n|col|public.app_oauth_consent.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_refresh_token",
+        "oauth_refresh_token_client_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_refresh_token_client_idx",
+        "n|idx|public.oauth_refresh_token_client_idx",
+        "e|idx|public.oauth_refresh_token_client_idx",
+        "n|rel|public.oauth_refresh_token_client_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_refresh_token",
+        "n|sch|public",
+        "n|col|public.app_oauth_refresh_token.client_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_oauth_refresh_token",
+        "oauth_refresh_token_session_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_refresh_token_session_idx",
+        "n|idx|public.oauth_refresh_token_session_idx",
+        "e|idx|public.oauth_refresh_token_session_idx",
+        "n|rel|public.oauth_refresh_token_session_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_oauth_refresh_token",
+        "n|sch|public",
+        "n|col|public.app_oauth_refresh_token.session_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_project",
+        "project_lead_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.project_lead_id_idx",
+        "n|idx|public.project_lead_id_idx",
+        "e|idx|public.project_lead_id_idx",
+        "n|rel|public.project_lead_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_project",
+        "n|sch|public",
+        "n|col|public.app_project.lead_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_saved_view",
+        "saved_view_created_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.saved_view_created_by_idx",
+        "n|idx|public.saved_view_created_by_idx",
+        "e|idx|public.saved_view_created_by_idx",
+        "n|rel|public.saved_view_created_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_saved_view",
+        "n|sch|public",
+        "n|col|public.app_saved_view.created_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_task_attachment",
+        "task_attachment_uploaded_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_attachment_uploaded_by_idx",
+        "n|idx|public.task_attachment_uploaded_by_idx",
+        "e|idx|public.task_attachment_uploaded_by_idx",
+        "n|rel|public.task_attachment_uploaded_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_attachment",
+        "n|sch|public",
+        "n|col|public.app_task_attachment.uploaded_by"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_share_link",
+        "share_link_workspace_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.share_link_workspace_id_idx",
+        "n|idx|public.share_link_workspace_id_idx",
+        "e|idx|public.share_link_workspace_id_idx",
+        "n|rel|public.share_link_workspace_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_share_link",
+        "n|sch|public",
+        "n|col|public.app_share_link.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_workspace_invite_request",
+        "workspace_invite_team_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.workspace_invite_team_id_idx",
+        "n|idx|public.workspace_invite_team_id_idx",
+        "e|idx|public.workspace_invite_team_id_idx",
+        "n|rel|public.workspace_invite_team_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_workspace_invite_request",
+        "n|sch|public",
+        "n|col|public.app_workspace_invite_request.team_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_workspace_invite_request",
+        "workspace_invite_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.workspace_invite_project_id_idx",
+        "n|idx|public.workspace_invite_project_id_idx",
+        "e|idx|public.workspace_invite_project_id_idx",
+        "n|rel|public.workspace_invite_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_workspace_invite_request",
+        "n|sch|public",
+        "n|col|public.app_workspace_invite_request.project_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_notification",
+        "name": "notification_workspace_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_notification",
+        "name": "notification_chat_channel_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "chat_channel_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_notification",
+        "name": "notification_chat_message_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "chat_message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_ai_conversation",
+        "name": "ai_conversation_workspace_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_chat_channel",
+        "name": "chat_channel_created_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_chat_message",
+        "name": "chat_message_pinned_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "pinned_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_github",
+        "name": "project_github_connected_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "connected_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_access_token",
+        "name": "oauth_access_token_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_access_token",
+        "name": "oauth_access_token_session_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_access_token",
+        "name": "oauth_access_token_refresh_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "refresh_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_client",
+        "name": "oauth_client_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_client_resource",
+        "name": "oauth_client_resource_resource_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "resource_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_consent",
+        "name": "oauth_consent_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_refresh_token",
+        "name": "oauth_refresh_token_client_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "client_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_oauth_refresh_token",
+        "name": "oauth_refresh_token_session_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "session_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project",
+        "name": "project_lead_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lead_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_saved_view",
+        "name": "saved_view_created_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_attachment",
+        "name": "task_attachment_uploaded_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "uploaded_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_share_link",
+        "name": "share_link_workspace_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_workspace_invite_request",
+        "name": "workspace_invite_team_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "team_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_workspace_invite_request",
+        "name": "workspace_invite_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

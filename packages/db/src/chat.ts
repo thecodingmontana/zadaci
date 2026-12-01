@@ -72,6 +72,7 @@ export const chat_channel = pgTable(
 	},
 	(t) => [
 		index("chat_channel_workspace_idx").on(t.workspace_id),
+		index("chat_channel_created_by_idx").on(t.created_by),
 		// every workspace has exactly one #general, which everyone joins
 		uniqueIndex("chat_channel_general_unique")
 			.on(t.workspace_id)
@@ -170,6 +171,7 @@ export const chat_message = pgTable(
 	(t) => [
 		index("chat_message_channel_idx").on(t.channel_id, t.created_at),
 		index("chat_message_parent_idx").on(t.parent_id, t.created_at),
+		index("chat_message_pinned_by_idx").on(t.pinned_by),
 		uniqueIndex("chat_message_client_unique")
 			.on(t.author_id, t.client_id)
 			.where(sql`client_id is not null`),

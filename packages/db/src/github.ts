@@ -67,7 +67,10 @@ export const project_github = pgTable(
 		sync_until: when("sync_until"),
 		created_at: when("created_at").notNull().defaultNow(),
 	},
-	(t) => [uniqueIndex("project_github_project_unique").on(t.project_id)],
+	(t) => [
+		uniqueIndex("project_github_project_unique").on(t.project_id),
+		index("project_github_connected_by_idx").on(t.connected_by),
+	],
 );
 
 export const task_github_pr = pgTable(

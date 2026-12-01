@@ -1,0 +1,21 @@
+CREATE INDEX "notification_workspace_id_idx" ON "app_notification" ("workspace_id");--> statement-breakpoint
+CREATE INDEX "notification_chat_channel_id_idx" ON "app_notification" ("chat_channel_id");--> statement-breakpoint
+CREATE INDEX "notification_chat_message_id_idx" ON "app_notification" ("chat_message_id");--> statement-breakpoint
+CREATE INDEX "ai_conversation_workspace_idx" ON "app_ai_conversation" ("workspace_id");--> statement-breakpoint
+CREATE INDEX "chat_channel_created_by_idx" ON "app_chat_channel" ("created_by");--> statement-breakpoint
+CREATE INDEX "chat_message_pinned_by_idx" ON "app_chat_message" ("pinned_by");--> statement-breakpoint
+CREATE INDEX "project_github_connected_by_idx" ON "app_project_github" ("connected_by");--> statement-breakpoint
+CREATE INDEX "oauth_access_token_client_idx" ON "app_oauth_access_token" ("client_id");--> statement-breakpoint
+CREATE INDEX "oauth_access_token_session_idx" ON "app_oauth_access_token" ("session_id");--> statement-breakpoint
+CREATE INDEX "oauth_access_token_refresh_idx" ON "app_oauth_access_token" ("refresh_id");--> statement-breakpoint
+CREATE INDEX "oauth_client_user_idx" ON "app_oauth_client" ("user_id");--> statement-breakpoint
+CREATE INDEX "oauth_client_resource_resource_idx" ON "app_oauth_client_resource" ("resource_id");--> statement-breakpoint
+CREATE INDEX "oauth_consent_client_idx" ON "app_oauth_consent" ("client_id");--> statement-breakpoint
+CREATE INDEX "oauth_refresh_token_client_idx" ON "app_oauth_refresh_token" ("client_id");--> statement-breakpoint
+CREATE INDEX "oauth_refresh_token_session_idx" ON "app_oauth_refresh_token" ("session_id");--> statement-breakpoint
+CREATE INDEX "project_lead_id_idx" ON "app_project" ("lead_id");--> statement-breakpoint
+CREATE INDEX "saved_view_created_by_idx" ON "app_saved_view" ("created_by");--> statement-breakpoint
+CREATE INDEX "task_attachment_uploaded_by_idx" ON "app_task_attachment" ("uploaded_by");--> statement-breakpoint
+CREATE INDEX "share_link_workspace_id_idx" ON "app_share_link" ("workspace_id");--> statement-breakpoint
+CREATE INDEX "workspace_invite_team_id_idx" ON "app_workspace_invite_request" ("team_id");--> statement-breakpoint
+CREATE INDEX "workspace_invite_project_id_idx" ON "app_workspace_invite_request" ("project_id");

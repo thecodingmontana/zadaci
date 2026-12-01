@@ -67,6 +67,7 @@ export const project = pgTable(
 	(table) => [
 		index("project_workspace_id_idx").on(table.workspace_id),
 		index("project_team_id_idx").on(table.team_id),
+		index("project_lead_id_idx").on(table.lead_id),
 	],
 );
 
@@ -194,6 +195,7 @@ export const task_attachment = pgTable(
 	(table) => [
 		index("task_attachment_task_id_idx").on(table.task_id),
 		index("task_attachment_project_id_idx").on(table.project_id),
+		index("task_attachment_uploaded_by_idx").on(table.uploaded_by),
 	],
 );
 
@@ -219,7 +221,10 @@ export const saved_view = pgTable(
 		),
 		...syncable,
 	},
-	(table) => [index("saved_view_project_id_idx").on(table.project_id)],
+	(table) => [
+		index("saved_view_project_id_idx").on(table.project_id),
+		index("saved_view_created_by_idx").on(table.created_by),
+	],
 );
 
 export const task_assignees = pgTable(

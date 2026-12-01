@@ -107,6 +107,8 @@ export const workspace_invite_request = pgTable(
 	(table) => [
 		index("workspace_invite_workspace_id_idx").on(table.workspace_id),
 		index("workspace_invite_invited_by_idx").on(table.invited_by),
+		index("workspace_invite_team_id_idx").on(table.team_id),
+		index("workspace_invite_project_id_idx").on(table.project_id),
 	],
 );
 
@@ -142,5 +144,6 @@ export const share_link = pgTable(
 	(table) => [
 		uniqueIndex("share_link_token_idx").on(table.token),
 		index("share_link_entity_idx").on(table.entity_type, table.entity_id),
+		index("share_link_workspace_id_idx").on(table.workspace_id),
 	],
 );
