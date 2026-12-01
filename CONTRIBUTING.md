@@ -19,15 +19,18 @@ Thanks for wanting to help. Bug reports, ideas, docs fixes and code are all welc
 1. Create a branch from `main`, for example `fix/board-drag` or `feat/note-templates`.
 2. Keep the change focused: one fix or feature per pull request.
 3. Follow the code around you. Small components, plain names, and a short comment only when the reason isn't obvious.
-4. **Database changes:** edit the schema in `packages/db/src`, run `pnpm db:generate`, and commit the generated migration.
-5. **New GraphQL fields:** check the user's workspace and permissions in the resolver (see `packages/shared/src/lib/permissions.ts`), and validate input with Zod.
-6. Add or update a test in `tests/` when you change behaviour, especially permissions, data writes or anything security-related.
+4. **Dependencies:** one used by more than one package goes in the `catalog` in `pnpm-workspace.yaml` and is added as `catalog:`, so every package gets the same version.
+5. **Database changes:** edit the schema in `packages/db/src`, run `pnpm db:generate`, and commit the generated migration.
+6. **New GraphQL fields:** check the user's workspace and permissions in the resolver (see `packages/shared/src/lib/permissions.ts`), and validate input with Zod.
+7. Add or update a test in `tests/` when you change behaviour, especially permissions, data writes or anything security-related.
 
 ## Checks to run
 
 ```bash
 pnpm check             # oxlint and oxfmt
 pnpm typecheck         # types
+pnpm knip              # unused files, exports and dependencies
+pnpm boundaries        # packages import only what they declare
 DATABASE_URL=postgres://…/zadaci_test pnpm db:migrate
 DATABASE_URL=postgres://…/zadaci_test pnpm test
 ```

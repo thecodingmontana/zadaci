@@ -105,6 +105,9 @@ Run from the repository root:
 | `pnpm check` | Lint (oxlint) and check formatting (oxfmt) |
 | `pnpm lint` / `pnpm format` | Lint, or format everything |
 | `pnpm typecheck` | Type-check every package |
+| `pnpm knip` | Find unused files, exports and dependencies |
+| `pnpm boundaries` | Check that packages import only what they declare |
+| `pnpm audit` | Check production dependencies for known vulnerabilities |
 | `pnpm test` | Run every package's tests (see below) |
 | `pnpm db:generate` | Create a migration from schema changes in `packages/db/src` |
 | `pnpm db:migrate` | Apply migrations to `DATABASE_URL` |

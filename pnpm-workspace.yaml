@@ -3,6 +3,44 @@
 packages:
   - apps/*
   - packages/*
+# one version of each dependency more than one package uses: packages refer to it as `catalog:`
+catalog:
+  "@apollo/client": "^4.3.7"
+  "@better-auth/passkey": "1.7.18"
+  "@t3-oss/env-core": "^0.13.11"
+  "@tanstack/ai": "^0.71.0"
+  "@types/node": "^24.19.2"
+  "@types/react": "^19.2.0"
+  "better-auth": "1.7.18"
+  "date-fns": "^4.4.0"
+  "drizzle-orm": "1.0.0-rc.5"
+  "nanoid": "^6.0.2"
+  "postgres": "^3.4.9"
+  "react": "^19.3.1"
+  "rxjs": "^7.8.2"
+  "tsx": "^4.23.15"
+  "zod": "^4.6.7"
+catalogs:
+  # the editor's packages move together, at the version production runs
+  tiptap:
+    "@tiptap/extension-details": "3.33.0"
+    "@tiptap/extension-emoji": "3.33.0"
+    "@tiptap/extension-file-handler": "3.33.0"
+    "@tiptap/extension-highlight": "3.33.0"
+    "@tiptap/extension-image": "3.33.0"
+    "@tiptap/extension-list": "3.33.0"
+    "@tiptap/extension-mathematics": "3.33.0"
+    "@tiptap/extension-mention": "3.33.0"
+    "@tiptap/extension-table": "3.33.0"
+    "@tiptap/extension-text-align": "3.33.0"
+    "@tiptap/extension-text-style": "3.33.0"
+    "@tiptap/extension-typography": "3.33.0"
+    "@tiptap/extension-youtube": "3.33.0"
+    "@tiptap/extensions": "3.33.0"
+    "@tiptap/pm": "3.33.0"
+    "@tiptap/react": "3.33.0"
+    "@tiptap/starter-kit": "3.33.0"
+    "@tiptap/suggestion": "3.33.0"
 allowBuilds:
   # optional setup scripts the app doesn't need
   "@google/genai": false
@@ -48,3 +86,7 @@ permissions:
 overrides:
   # better-auth and its plugins must share one exact core version
   "@better-auth/core": 1.7.18
+peerDependencyRules:
+  allowedVersions:
+    # production already runs KaTeX 0.19 with the math extension (it lists up to 0.18)
+    "@tiptap/extension-mathematics>katex": "0.19"

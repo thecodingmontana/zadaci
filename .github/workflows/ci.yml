@@ -48,13 +48,19 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Commit messages follow Conventional Commits
         if: github.event_name == 'pull_request'
         run: pnpm run commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
       - run: pnpm run check
+      - name: No unused files, exports or dependencies
+        run: pnpm run knip
+      - name: Packages import only what they declare
+        run: pnpm run boundaries
+      - name: No known high-severity vulnerabilities
+        run: pnpm run audit
       - run: pnpm run typecheck
       - run: pnpm run db:migrate
       - run: pnpm run test

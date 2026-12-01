@@ -1,0 +1,8 @@
+{
+	"recommendations": [
+		"oxc.oxc-vscode",
+		"editorconfig.editorconfig",
+		"bradlc.vscode-tailwindcss",
+		"graphql.vscode-graphql-syntax"
+	]
+}

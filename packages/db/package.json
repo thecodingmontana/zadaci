@@ -17,15 +17,16 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@t3-oss/env-core": "^0.13.11",
-		"drizzle-orm": "1.0.0-rc.5",
-		"nanoid": "^6.0.2",
-		"postgres": "^3.4.9",
-		"zod": "^4.6.7"
+		"@t3-oss/env-core": "catalog:",
+		"drizzle-orm": "catalog:",
+		"nanoid": "catalog:",
+		"postgres": "catalog:",
+		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@types/node": "^24.19.2",
+		"@types/node": "catalog:",
 		"dotenv": "^18.0.9",
-		"drizzle-kit": "1.0.0-rc.5"
+		"drizzle-kit": "1.0.0-rc.5",
+		"tsx": "catalog:"
 	}
 }
