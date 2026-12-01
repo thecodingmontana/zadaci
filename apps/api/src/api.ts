@@ -1,3 +1,5 @@
+// tsyringe (under the passkey library) needs this polyfill loaded before anything imports it
+import "reflect-metadata";
 import { Elysia } from "elysia";
 import { auth } from "./lib/auth";
 import type { Handlers } from "./routes/handler";
