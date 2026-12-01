@@ -49,6 +49,8 @@
 		"@tiptap/react": "catalog:tiptap",
 		"@tiptap/starter-kit": "catalog:tiptap",
 		"@tiptap/suggestion": "catalog:tiptap",
+		"@ui-sdk/core": "0.1.0-beta.20",
+		"@ui-sdk/web": "0.1.0-beta.20",
 		"@zadaci/shared": "workspace:*",
 		"better-auth": "catalog:",
 		"class-variance-authority": "^0.7.1",
