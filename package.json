@@ -35,10 +35,10 @@
 	],
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm --parallel --filter \"./apps/*\" dev",
-		"build": "pnpm -r --if-present build",
-		"typecheck": "pnpm -r --if-present typecheck",
-		"test": "pnpm -r --if-present test",
+		"dev": "turbo run dev",
+		"build": "turbo run build",
+		"typecheck": "turbo run typecheck",
+		"test": "turbo run test",
 		"lint": "oxlint",
 		"format": "oxfmt",
 		"check": "oxlint && oxfmt --check",
@@ -61,6 +61,7 @@
 		"lefthook": "^2.2.4",
 		"oxfmt": "^0.80.0",
 		"oxlint": "^1.95.0",
+		"turbo": "^2.11.13",
 		"typescript": "^7.0.2"
 	},
 	"engines": {

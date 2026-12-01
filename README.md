@@ -40,7 +40,7 @@ Live at [zadaci.vercel.app](https://zadaci.vercel.app).
 
 | Area | Tools |
 |---|---|
-| Monorepo | [pnpm](https://pnpm.io) workspaces |
+| Monorepo | [pnpm](https://pnpm.io) workspaces, [Turborepo](https://turborepo.com) |
 | Web | [TanStack Start](https://tanstack.com/start) (React 19, TanStack Router), Vite, Nitro |
 | API | [Hono](https://hono.dev) on Node; GraphQL 17 with GraphQL Yoga, Apollo Client 4; request limits (aliases, depth, cost) in `apps/api/src/graphql/limits.ts` |
 | Data | PostgreSQL (Supabase), Drizzle ORM and drizzle-kit migrations |
