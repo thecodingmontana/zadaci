@@ -1,3 +1,6 @@
 [install]
 # only install versions published at least a day ago (supply-chain safety, as pnpm did)
 minimumReleaseAge = 86400
+# one flat node_modules: Vercel's file tracing follows it reliably (the isolated layout's
+# symlinks left a package's own dependencies out of the deployed API)
+linker = "hoisted"
