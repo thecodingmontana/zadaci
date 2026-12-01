@@ -19,7 +19,9 @@ const BUILT_WITH: [string, string, string?][] = [
 	],
 	["TanStack Start", "https://tanstack.com"],
 	["Vite", "https://vite.dev", "icon-[logos--vitejs]"],
+	["Hono", "https://hono.dev", "icon-[logos--hono]"],
 	["GraphQL", "https://graphql.org", "icon-[logos--graphql]"],
+	["GraphQL Yoga", "https://the-guild.dev/graphql/yoga-server"],
 	["Apollo", "https://www.apollographql.com", "icon-[logos--apollostack]"],
 	["Drizzle ORM", "https://orm.drizzle.team", "icon-[logos--drizzle-icon]"],
 	["PostgreSQL", "https://www.postgresql.org", "icon-[logos--postgresql]"],
@@ -30,7 +32,7 @@ const BUILT_WITH: [string, string, string?][] = [
 	["Motion", "https://motion.dev", "icon-[logos--framer]"],
 	["Iconify", "https://iconify.design"],
 	["Cloudinary", "https://cloudinary.com", "icon-[logos--cloudinary-icon]"],
-	["Biome", "https://biomejs.dev", "icon-[logos--biomejs-icon]"],
+	["Oxc", "https://oxc.rs", "icon-[logos--oxc]"],
 ];
 
 export function CreditsModal({
