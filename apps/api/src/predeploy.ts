@@ -1,5 +1,6 @@
 import { checkRegions } from "./lib/deploy-region";
 import { env } from "./env";
+import { log } from "./evlog";
 
 // Runs on every deploy (`build`): stop if the database isn't next to the server, and bring a
 // production database up to date before the new API goes live. Previews share that database,
@@ -17,5 +18,5 @@ if (env.VERCEL_ENV === "production" && env.VERCEL_GIT_COMMIT_REF === "main") {
 		).pathname,
 	});
 	await driver.end();
-	console.log("[predeploy] database migrations applied");
+	log.info({ predeploy: { migrations: "applied" } });
 }

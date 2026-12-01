@@ -1,5 +1,0 @@
-$ tsx src/predeploy.ts && esbuild src/api.ts --bundle --platform=node --target=node22 --format=esm --external:sharp --outfile=index.js --banner:js="import{createRequire}from'node:module';const require=createRequire(import.meta.url);"
-
-  index.js  18.4mb ⚠️
-
-⚡ Done in 877ms

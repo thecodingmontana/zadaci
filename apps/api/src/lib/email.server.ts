@@ -12,7 +12,7 @@ import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
 import { type PushMessage, sendPushes } from "./push.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { env } from "../env";
-import { log } from "./log";
+import { log } from "../evlog";
 
 const FROM = "Team Zadaci <noreply@thegoodslab.tech>";
 

@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { app } from "./api";
 import { env } from "./env";
+import { log } from "./evlog";
 
 // Local only: Node's http server in front of the Hono app (Vercel runs it itself).
 const port = Number(env.API_PORT ?? 3001);
@@ -23,4 +24,4 @@ createServer(async (req, res) => {
 		...(cookies.length ? { "set-cookie": cookies } : {}),
 	});
 	res.end(Buffer.from(await response.arrayBuffer()));
-}).listen(port, () => console.log(`Zadaci API on http://localhost:${port}`));
+}).listen(port, () => log.info({ dev: { url: `http://localhost:${port}` } }));

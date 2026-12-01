@@ -20,6 +20,7 @@ import { sendEmail } from "./email.server";
 import { takeAllowance } from "./rate-limit.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { env } from "../env";
+import { log } from "../evlog";
 
 const TWO_FACTOR_COOKIE_MAX_AGE = 600;
 
@@ -368,7 +369,7 @@ export const auth = betterAuth({
 				if (sent) return;
 				// local development without Resend: the link goes to the terminal instead
 				if (!env.RESEND_API_KEY && env.NODE_ENV !== "production")
-					return console.info(`[auth] sign-in link for ${email}: ${url}`);
+					return void log.info({ auth: { signInLink: url } });
 				throw new Error(
 					"Couldn't send the sign-in email. Try again in a moment.",
 				);

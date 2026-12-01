@@ -59,6 +59,8 @@ jobs:
         run: pnpm run knip
       - name: Packages import only what they declare
         run: pnpm run boundaries
+      - name: Every route logs one complete event (evlog map)
+        run: pnpm run logs:map
       - name: No known high-severity vulnerabilities
         run: pnpm run audit
       - run: pnpm run typecheck

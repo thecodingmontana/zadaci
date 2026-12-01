@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { type DocumentNode, getOperationAST, Kind } from "graphql";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
-import { log } from "./log";
+import { log } from "../evlog";
 
 // Live updates: after anything changes in a workspace, everyone who has it open is told "something
 // changed" over Supabase Realtime, and their browser refreshes what's on screen through the app's

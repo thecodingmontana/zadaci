@@ -10,7 +10,7 @@ import {
 	rankModels,
 } from "./rotation";
 import { env } from "../../env";
-import { log } from "../log";
+import { log } from "../../evlog";
 
 // Which free models the assistant tries, and in what order. The ranking and every cooldown live
 // in Postgres (app_ai_model), because each serverless instance starts with empty memory.

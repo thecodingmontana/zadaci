@@ -7,7 +7,7 @@ import {
 } from "graphql-yoga";
 import { requestLimits } from "./limits";
 import { auth } from "../lib/auth";
-import { log, requestLog } from "../lib/log";
+import { log, requestLog } from "../evlog";
 import { announceChange, mutationSlugs } from "../lib/realtime.server";
 import { tabFrom } from "@zadaci/shared/lib/tab";
 import { activityResolvers, activityTypeDefs } from "./activity.server";

@@ -8,7 +8,7 @@ import {
 import { auth } from "../../../lib/auth";
 import { takeAllowance } from "../../../lib/rate-limit.server";
 import { crossSite, forbidden } from "../../../lib/same-origin";
-import { log } from "../../../lib/log";
+import { log } from "../../../evlog";
 
 // Profile and workspace pictures: the image comes here first, sharp turns it into a small square
 // WebP, and only that goes to Cloudinary, so pictures load fast and never store a 5 MB original.

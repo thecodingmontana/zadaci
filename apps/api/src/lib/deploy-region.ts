@@ -1,3 +1,5 @@
+import { createError } from "evlog";
+import { log } from "../evlog";
 // The server must run next to the database: every query crosses the gap between them, and a
 // page makes several. apps/api/vercel.json pins the API to SERVER_REGION and its build runs checkRegions on
 // every build, so a deploy whose database lives somewhere else fails instead of going out slow.
@@ -52,14 +54,17 @@ export function checkRegions(databaseUrl: string | undefined) {
 	const near = databaseRegion(databaseUrl);
 	if (near === null) {
 		if (databaseUrl && !/localhost|127\.0\.0\.1/.test(databaseUrl))
-			console.warn(
-				`[region] can't tell the database's region from its address; make sure it's next to ${SERVER_REGION}`,
-			);
+			log.warn({
+				region: { server: SERVER_REGION },
+				message: "can't tell the database's region from its address",
+			});
 		return;
 	}
 	if (near !== SERVER_REGION)
-		throw new Error(
-			`[region] The database is next to ${near}, but the server is set to run in ${SERVER_REGION}. ` +
-				"Move one of them (SERVER_REGION here and in vercel.json, or the Supabase project) so they match.",
-		);
+		throw createError({
+			message: "The database and the server are in different regions",
+			status: 500,
+			why: `The database is next to ${near}, but the server is set to run in ${SERVER_REGION}`,
+			fix: "Move one of them (SERVER_REGION here and in vercel.json, or the Supabase project) so they match",
+		});
 }

@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db, driver, tables } from "@zadaci/db";
 import { yoga } from "../src/graphql/yoga.server";
 import { auth } from "../src/lib/auth";
-import { onLog } from "../src/lib/log";
+import { onLog } from "../src/evlog";
 
 // Integration helpers: run GraphQL and better-auth in-process against a test database.
 

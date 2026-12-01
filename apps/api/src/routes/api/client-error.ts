@@ -1,7 +1,7 @@
 import type { Handlers } from "../handler";
 import { recordError } from "../../lib/ops.server";
 import { takeAllowance } from "../../lib/rate-limit.server";
-import { log } from "../../lib/log";
+import { log } from "../../evlog";
 
 // Crashes reported by the browser's error page (lib/report-error), logged and kept for /admin.
 // Only the message, a short stack and the path are kept: no note text, emails or user data.

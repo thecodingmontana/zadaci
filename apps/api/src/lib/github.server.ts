@@ -8,7 +8,7 @@ import { applyCommentEvent, type CommentEvent } from "./github-comments.server";
 import { applyIssueEvent, type IssueEvent } from "./github-sync.server";
 import { announceChange } from "./realtime.server";
 import { env } from "../env";
-import { log } from "./log";
+import { log } from "../evlog";
 
 // GitHub → Zadaci: a repo's webhook tells us about its pull requests. A PR that mentions a task's
 // key (PSA-4) in its title, branch or description shows on that task; merging it completes the task.

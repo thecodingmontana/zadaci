@@ -2,15 +2,13 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { db, tables } from "@zadaci/db";
 import { auth } from "../src/lib/auth";
-import { cleanup, gql, makeUser } from "./helpers";
+import { captureLogs, cleanup, gql, makeUser } from "./helpers";
 
 after(cleanup);
 
-/** Asks for a link the way the sign-in form does, and returns it (it's printed without Resend). */
+/** Asks for a link the way the sign-in form does, and returns it (it's logged without Resend). */
 async function linkFor(email: string, ip?: string) {
-	const said: string[] = [];
-	const info = console.info;
-	console.info = (...a: unknown[]) => said.push(a.join(" "));
+	const logs = captureLogs();
 	try {
 		const res = await auth.handler(
 			new Request("http://localhost:3000/api/auth/sign-in/magic-link", {
@@ -26,9 +24,11 @@ async function linkFor(email: string, ip?: string) {
 		);
 		assert.equal(res.status, 200);
 	} finally {
-		console.info = info;
+		logs.restore();
 	}
-	const url = said.join("\n").match(/https?:\/\/\S+magic-link\/verify\S+/)?.[0];
+	const url = logs
+		.text()
+		.match(/"signInLink":"(https?:\/\/[^"]+magic-link\/verify[^"]+)"/)?.[1];
 	assert.ok(url, "a link was sent");
 	return url;
 }

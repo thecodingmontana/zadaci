@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import webpush from "web-push";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
-import { log } from "./log";
+import { log } from "../evlog";
 
 // Web push to the browsers and phones people turned on in Settings → Push. The service
 // worker (public/sw.js) shows each message and opens its link when tapped.

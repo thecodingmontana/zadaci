@@ -8,6 +8,8 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { createMiddleware } from "@tanstack/react-start";
+import { evlogErrorHandler } from "evlog/nitro/v3";
 import { useEffect } from "react";
 import { AppStatus } from "#/components/shell/app-status";
 import { Toaster } from "#/components/toast/toaster";
@@ -21,6 +23,10 @@ const pageUrl = (matches: { pathname: string }[]) =>
 
 export const Route =
 	createRootRouteWithContext<ApolloClientIntegration.RouterContext>()({
+		// TanStack Start handles errors before Nitro: this keeps createError()'s why and fix
+		server: {
+			middleware: [createMiddleware().server(evlogErrorHandler)],
+		},
 		head: ({ matches }) => ({
 			meta: [
 				{

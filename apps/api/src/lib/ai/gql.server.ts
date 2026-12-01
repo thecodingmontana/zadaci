@@ -3,7 +3,7 @@ import { isUnexpected, schema } from "../../graphql/yoga.server";
 import { withEmails } from "../email.server";
 import { announceChange, mutationSlugs } from "../realtime.server";
 import { asAssistant } from "./assistant-scope.server";
-import { log } from "../log";
+import { log } from "../../evlog";
 
 // The assistant's tools read and write through the app's own GraphQL schema, as the signed-in
 // person, so every existing permission check applies exactly as it does in the app.

@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
@@ -38,7 +39,12 @@ export const githubConnectReady = () =>
 function githubClient() {
 	const { GITHUB_CLIENT_ID: id, GITHUB_CLIENT_SECRET: secret } = env;
 	if (!id || !secret)
-		throw new Error("Set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET");
+		throw createError({
+			message: "GitHub isn't set up",
+			status: 500,
+			why: "GITHUB_CLIENT_ID or GITHUB_CLIENT_SECRET is missing",
+			fix: "Set both to the Zadaci GitHub App's client id and secret",
+		});
 	return { id, secret };
 }
 

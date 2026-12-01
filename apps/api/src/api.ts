@@ -1,8 +1,8 @@
 // tsyringe (under the passkey library) needs this polyfill loaded before anything imports it
 import "reflect-metadata";
-import { evlog } from "evlog/hono";
+import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
-import "./lib/log";
+import { evlogMiddleware } from "./evlog";
 import { auth } from "./lib/auth";
 import type { Handlers } from "./routes/handler";
 import { handlers as accountExport } from "./routes/api/account/export";
@@ -52,9 +52,29 @@ const ROUTES: [string, Handlers][] = [
  * GraphQL Yoga answers /api/graphql, Better Auth /api/auth/*. Every handler reads the raw
  * request itself (Yoga, Better Auth, signed GitHub webhooks, uploads), which Hono leaves unread.
  */
-export const app = new Hono()
-	.use(evlog())
-	.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+export const app = new Hono<EvlogVariables>()
+	.use(evlogMiddleware)
+	.on(["GET", "POST"], "/api/auth/*", async (c) => {
+		const log = c.get("log");
+		// which Better Auth endpoint this was (sign-in, passkey, two-factor, OAuth for agents…)
+		const endpoint = c.req.path.slice("/api/auth".length);
+		log.set({ auth: { endpoint } });
+		// changes to who can sign in get an audit entry; plain reads (session, keys) don't
+		const changes =
+			c.req.method === "POST" ||
+			/^\/(callback\/|magic-link\/verify)/.test(endpoint);
+		const before = changes
+			? await auth.api.getSession({ headers: c.req.raw.headers })
+			: null;
+		const response = await auth.handler(c.req.raw);
+		if (changes)
+			log.audit({
+				action: `auth${endpoint.replaceAll("/", ".")}`,
+				actor: { type: "user", id: before?.user.id ?? "anonymous" },
+				outcome: response.status < 400 ? "success" : "failure",
+			});
+		return response;
+	});
 
 for (const [path, handlers] of ROUTES)
 	for (const [method, handle] of Object.entries(handlers))

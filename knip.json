@@ -1,13 +1,15 @@
 {
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	"workspaces": {
-		".": {},
+		".": {
+			"ignoreDependencies": ["@evlog/cli"]
+		},
 		"apps/api": {
 			"entry": ["tests/**/*.ts", "src/**/*.test.ts"],
 			"project": ["src/**/*.{ts,tsx}", "tests/**/*.ts"]
 		},
 		"apps/web": {
-			"entry": ["src/**/*.test.ts"],
+			"entry": ["evlog.config.ts", "src/**/*.test.ts"],
 			"ignore": ["public/sw.js"],
 			"ignoreDependencies": ["@iconify-json/.*"],
 			"ignoreFiles": []
