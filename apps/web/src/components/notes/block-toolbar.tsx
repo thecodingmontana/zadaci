@@ -161,7 +161,7 @@ export function BlockToolbar({ editor }: { editor: Editor }) {
 					>
 						<input
 							className="input input-sm"
-							// biome-ignore lint/a11y/noAutofocus: the field opens because you asked to write a caption
+							// the field opens because you asked to write a caption
 							autoFocus
 							aria-label="Caption"
 							placeholder="Write a caption"

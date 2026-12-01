@@ -497,7 +497,7 @@ export function Composer({
 
 	return (
 		// files can be dropped on it or pasted into it, as well as picked with "Add file"
-		// biome-ignore lint/a11y/noStaticElementInteractions: a drop target; the Add file button does the same from the keyboard
+		// a drop target; the Add file button does the same from the keyboard
 		<div
 			className={cn("chat-compose", dragging && "drop")}
 			onDragOver={(e) => {

@@ -551,8 +551,8 @@ function NoteTail({ editor }: { editor: Editor }) {
 		chain.run();
 	};
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: a pointer shortcut; the button and Enter in the text do the same
-		// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+		// a pointer shortcut; the button and Enter in the text do the same
+		// same as above
 		<div
 			className="note-tail"
 			onClick={(e) => e.target === e.currentTarget && newLine(false)}
@@ -634,7 +634,7 @@ function BlockHandle({ editor }: { editor: Editor | null }) {
 					aria-hidden="true"
 				/>
 			</button>
-			{/* biome-ignore lint/a11y/useSemanticElements: some browsers won't start a drag from a <button>; role, tabIndex and keys give it button behaviour */}
+			{/* some browsers won't start a drag from a <button>; role, tabIndex and keys give it button behaviour */}
 			<span
 				role="button"
 				tabIndex={0}
@@ -809,7 +809,7 @@ function SelectionMenu({ editor }: { editor: Editor }) {
 						className="input input-sm"
 						placeholder="Paste a link"
 						value={href}
-						// biome-ignore lint/a11y/noAutofocus: the link field is the only thing in the menu now
+						// the link field is the only thing in the menu now
 						autoFocus
 						onChange={(e) => setHref(e.target.value)}
 						onKeyDown={(e) => e.key === "Escape" && setLinking(false)}

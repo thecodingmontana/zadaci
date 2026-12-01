@@ -92,8 +92,8 @@ export function TaskDrawer({
 	return (
 		<>
 			{full && (
-				// biome-ignore lint/a11y/noStaticElementInteractions: the scrim is a mouse shortcut; Esc and the close button also close
-				// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+				// the scrim is a mouse shortcut; Esc and the close button also close
+				// same as above
 				<div
 					className={cn("drawer-scrim full enter", leaving && "leaving")}
 					onClick={onClose}
@@ -823,7 +823,7 @@ function Description({ t, editable }: { t: TaskDetail; editable: boolean }) {
 				)}
 			</div>
 			<div className="rte">
-				{/* biome-ignore lint/a11y/useSemanticElements: rich text needs a contenteditable element, not a textarea */}
+				{/* rich text needs a contenteditable element, not a textarea */}
 				<div
 					ref={ref}
 					className="rte-body"
@@ -1109,7 +1109,7 @@ function Attachments({ t, editable }: { t: TaskDetail; editable: boolean }) {
 			) : (
 				!uploads.length &&
 				editable && (
-					// biome-ignore lint/a11y/noStaticElementInteractions: the drop target also wraps a file input for keyboard users
+					// the drop target also wraps a file input for keyboard users
 					<div
 						onDragOver={(e) => e.preventDefault()}
 						onDrop={(e) => {

@@ -109,8 +109,8 @@ function ProjectsPage() {
 			params: { slug, projectId: p.id },
 		});
 	const menu = (p: ProjectSummary, className?: string) => (
-		// biome-ignore lint/a11y/noStaticElementInteractions: keeps the menu click from opening the project
-		// biome-ignore lint/a11y/useKeyWithClickEvents: only stops propagation; the trigger handles keys
+		// keeps the menu click from opening the project
+		// only stops propagation; the trigger handles keys
 		<span onClick={(e) => e.stopPropagation()}>
 			<ProjectMenu
 				slug={slug}
@@ -199,8 +199,8 @@ function ProjectsPage() {
 					const s = statsOf(p.id);
 					const pct = progressOf(s);
 					return (
-						// biome-ignore lint/a11y/noStaticElementInteractions: the title link is the keyboard target
-						// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+						// the title link is the keyboard target
+						// same as above
 						<div
 							key={p.id}
 							className="mini"

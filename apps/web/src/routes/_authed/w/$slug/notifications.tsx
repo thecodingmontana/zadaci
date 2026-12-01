@@ -230,7 +230,7 @@ function NotificationRow({ slug, n }: { slug: string; n: NotificationItem }) {
 	};
 
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: the row holds its own toggle button, so it can't be a <button>
+		// the row holds its own toggle button, so it can't be a <button>
 		<div
 			className={cn("nrow", !n.read && "unread")}
 			role="button"

@@ -324,7 +324,7 @@ function Bookmarklet({ slug }: { slug: string }) {
 		);
 	}, [slug]);
 	return (
-		// biome-ignore lint/a11y/useValidAnchor: its javascript: href is set in the effect above (React refuses one)
+		// its javascript: href is set in the effect above (React refuses one)
 		<a
 			ref={ref}
 			className="btn btn-primary btn-sm"

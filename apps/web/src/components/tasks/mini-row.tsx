@@ -13,7 +13,7 @@ export function MiniRow({ t, av = true }: { t: TaskItem; av?: boolean }) {
 	const m = av ? member(t.assigneeId) : undefined;
 	const done = t.status === "completed";
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: the row holds a checkbox, so it can't be a <button>
+		// the row holds a checkbox, so it can't be a <button>
 		<div
 			className={cn("mini", done && "done")}
 			role="button"

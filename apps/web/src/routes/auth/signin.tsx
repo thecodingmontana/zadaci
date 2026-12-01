@@ -207,7 +207,7 @@ function MagicLinkForm({ next, onBack }: { next: string; onBack: () => void }) {
 			</label>
 			<input
 				id="magic-email"
-				// biome-ignore lint/a11y/noAutofocus: shown only after choosing "Continue with email"
+				// shown only after choosing "Continue with email"
 				autoFocus
 				type="email"
 				required

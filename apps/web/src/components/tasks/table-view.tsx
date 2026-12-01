@@ -394,7 +394,7 @@ function Cell({
 								update(t, { title: title.trim() });
 						}}
 						onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-						// biome-ignore lint/a11y/noAutofocus: double-click opens the title for typing
+						// double-click opens the title for typing
 						autoFocus
 					/>
 				</td>

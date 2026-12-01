@@ -207,7 +207,7 @@ export function InsertDialog({
 							className="input"
 							placeholder={copy.placeholder}
 							value={link}
-							// biome-ignore lint/a11y/noAutofocus: the link is the only thing to fill in
+							// the link is the only thing to fill in
 							autoFocus
 							onChange={(e) => setLink(e.target.value)}
 						/>

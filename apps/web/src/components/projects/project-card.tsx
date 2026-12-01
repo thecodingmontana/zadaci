@@ -28,8 +28,8 @@ export function ProjectCard({
 	const navigate = useNavigate();
 	const pct = progressOf(s);
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: the title link is the keyboard target; the card is a bigger click area
-		// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+		// the title link is the keyboard target; the card is a bigger click area
+		// same as above
 		<div
 			className="pcard"
 			onClick={() =>

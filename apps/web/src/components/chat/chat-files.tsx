@@ -308,7 +308,7 @@ export function Attachments({ files }: { files: ChatAttachment[] }) {
 			)}
 			{rest.map((f) =>
 				f.type.startsWith("video/") ? (
-					// biome-ignore lint/a11y/useMediaCaption: people's own clips have no captions
+					// people's own clips have no captions
 					<video
 						key={f.url}
 						className="chat-video"
@@ -322,7 +322,7 @@ export function Attachments({ files }: { files: ChatAttachment[] }) {
 							className="icon-[solar--microphone-linear] size-4 shrink-0"
 							aria-hidden="true"
 						/>
-						{/* biome-ignore lint/a11y/useMediaCaption: voice notes have no captions */}
+						{/* voice notes have no captions */}
 						<audio src={f.url} controls preload="metadata" />
 						{f.seconds != null && (
 							<span className="faint">{clock(f.seconds)}</span>

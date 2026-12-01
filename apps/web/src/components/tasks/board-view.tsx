@@ -406,7 +406,7 @@ function Card({
 		: 0;
 	const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: the card holds its own buttons, so it can't be one
+		// the card holds its own buttons, so it can't be one
 		<div
 			className={cn("kcard", done && "done", isSelected && "sel")}
 			role="button"
@@ -574,8 +574,8 @@ function Card({
 				)}
 			</div>
 			{editable && (
-				// biome-ignore lint/a11y/noStaticElementInteractions: keeps hover actions from opening the card
-				// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+				// keeps hover actions from opening the card
+				// same as above
 				<div className="hacts" onClick={stop}>
 					<button
 						type="button"
@@ -647,7 +647,7 @@ function Composer({
 					}
 					if (e.key === "Escape") onClose();
 				}}
-				// biome-ignore lint/a11y/noAutofocus: the composer opens to type a task name
+				// the composer opens to type a task name
 				autoFocus
 			/>
 			<div className="row">

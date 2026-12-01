@@ -147,7 +147,7 @@ function LinkPane({ onPick }: { onPick: (url: string) => void }) {
 				className="input"
 				placeholder="Paste an image link…"
 				value={link}
-				// biome-ignore lint/a11y/noAutofocus: the link is the only thing to fill in
+				// the link is the only thing to fill in
 				autoFocus
 				onChange={(e) => setLink(e.target.value)}
 			/>
@@ -199,7 +199,7 @@ export function UnsplashPane({
 				className="input"
 				placeholder="Search Unsplash for photos…"
 				value={text}
-				// biome-ignore lint/a11y/noAutofocus: searching is the first thing to do here
+				// searching is the first thing to do here
 				autoFocus
 				onChange={(e) => setText(e.target.value)}
 			/>

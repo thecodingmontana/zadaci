@@ -147,7 +147,7 @@ export function FeedbackModal({
 					placeholder={hint}
 					aria-label="Your feedback"
 					maxLength={5000}
-					// biome-ignore lint/a11y/noAutofocus: the window opens to write straight away
+					// the window opens to write straight away
 					autoFocus
 				/>
 				<p className="faint" style={{ fontSize: 12, margin: 0 }}>

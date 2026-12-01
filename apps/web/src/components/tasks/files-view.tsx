@@ -166,7 +166,7 @@ export function FilesView({
 			</div>
 			<div className="page wide" style={{ paddingTop: 16 }}>
 				{editable && (
-					// biome-ignore lint/a11y/noStaticElementInteractions: drop target around a keyboard-usable file input
+					// drop target around a keyboard-usable file input
 					<div
 						onDragOver={(e) => e.preventDefault()}
 						onDrop={(e) => {

@@ -289,7 +289,7 @@ function TaskModal({
 						aria-invalid={!!err}
 						aria-describedby={err ? "f-title-err" : undefined}
 						maxLength={500}
-						// biome-ignore lint/a11y/noAutofocus: the modal opens to type a task name
+						// the modal opens to type a task name
 						autoFocus
 					/>
 					{err && (

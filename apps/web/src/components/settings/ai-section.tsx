@@ -332,7 +332,7 @@ function ConnectDialog({
 							type={show ? "text" : "password"}
 							autoComplete="off"
 							spellCheck={false}
-							// biome-ignore lint/a11y/noAutofocus: the dialog exists to take this one value
+							// the dialog exists to take this one value
 							autoFocus
 							placeholder={provider.keyExample}
 							value={key}

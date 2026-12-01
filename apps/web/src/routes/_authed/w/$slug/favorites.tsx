@@ -116,8 +116,8 @@ function FavoritesPage() {
 											pj.members.filter((m) => m.id === id),
 										)}
 										menu={
-											// biome-ignore lint/a11y/noStaticElementInteractions: keeps the menu click from opening the project
-											// biome-ignore lint/a11y/useKeyWithClickEvents: only stops propagation; the trigger handles keys
+											// keeps the menu click from opening the project
+											// only stops propagation; the trigger handles keys
 											<span onClick={(e) => e.stopPropagation()}>
 												<ProjectMenu
 													slug={slug}

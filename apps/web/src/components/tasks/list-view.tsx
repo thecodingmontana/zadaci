@@ -514,8 +514,8 @@ function Row({
 						/>
 					)}
 				</div>
-				{/* biome-ignore lint/a11y/noStaticElementInteractions: the title text is the click target; the row's Open action is in its menu */}
-				{/* biome-ignore lint/a11y/useKeyWithClickEvents: same as above */}
+				{/* the title text is the click target; the row's Open action is in its menu */}
+				{/* same as above */}
 				<div
 					className="ttl"
 					onClick={() => !editing && openTask(t.id)}
@@ -562,7 +562,7 @@ function Row({
 								}
 							}}
 							onClick={(e) => e.stopPropagation()}
-							// biome-ignore lint/a11y/noAutofocus: double-click opens the title for typing
+							// double-click opens the title for typing
 							autoFocus
 						/>
 					) : (
@@ -696,7 +696,7 @@ function Composer({
 					}
 				}}
 				onBlur={() => !title.trim() && setOpen(false)}
-				// biome-ignore lint/a11y/noAutofocus: the composer opens to type a task name
+				// the composer opens to type a task name
 				autoFocus
 			/>
 		</div>

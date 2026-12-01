@@ -11,7 +11,7 @@ after(cleanup);
 
 // the route only needs a shared key to exist; these requests are refused before any model call
 
-// through the real Elysia app, so the route wiring is tested too
+// through the real Hono app, so the route wiring is tested too
 const post = async ({ request }: { request: Request }) => app.fetch(request);
 
 const ask = (

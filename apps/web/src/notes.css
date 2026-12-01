@@ -779,7 +779,7 @@
 	gap: 8px;
 	font-size: var(--q-fs-sm);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: the insert dialog is outside the editor, so the list rule never reaches it */
+/* the insert dialog is outside the editor, so the list rule never reaches it */
 .insert-media .insert-link p {
 	margin: 0;
 }
@@ -831,7 +831,7 @@
 .unsplash-item button:hover img {
 	transform: scale(1.04);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: the photo picker is outside the editor, so the link rule never reaches it */
+/* the photo picker is outside the editor, so the link rule never reaches it */
 .unsplash-item a {
 	font-size: 11px;
 	color: var(--q-text-3);
@@ -859,7 +859,7 @@
 .note-body .tiptap .code-wrap > pre {
 	margin: 0;
 	padding: 14px 16px 16px;
-	/* biome-ignore lint/complexity/noImportantStyles: Shiki puts its background in an inline style */
+	/* Shiki puts its background in an inline style */
 	background: transparent !important;
 	border-radius: 0;
 	overflow-x: auto;
@@ -919,7 +919,7 @@ button.code-lang:hover {
 }
 /* Shiki writes both themes' colours; dark mode uses the dark ones */
 .dark .note-body .tiptap .code-wrap pre span {
-	/* biome-ignore lint/complexity/noImportantStyles: Shiki puts its colours in inline styles */
+	/* Shiki puts its colours in inline styles */
 	color: var(--shiki-dark) !important;
 }
 /* touch screens can't hover: the bar is a header row above the code, never over it */
@@ -1356,11 +1356,11 @@ a.item-embed:hover {
 /* Shiki paints its light theme on the block's outer wrapper; the block draws its own background
    (code-wrap above), so the wrapper's would show as a strip at the corners and edges */
 .note-body .tiptap .node-codeBlock {
-	/* biome-ignore lint/complexity/noImportantStyles: Shiki sets it as an inline style */
+	/* Shiki sets it as an inline style */
 	background: none !important;
 }
 .dark .note-body .tiptap .node-codeBlock {
-	/* biome-ignore lint/complexity/noImportantStyles: Shiki sets the light text colour inline */
+	/* Shiki sets the light text colour inline */
 	color: var(--shiki-dark, inherit) !important;
 }
 

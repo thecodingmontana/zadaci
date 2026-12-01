@@ -91,7 +91,7 @@ function VerifyTwoFactor() {
 					/>
 				) : (
 					<input
-						// biome-ignore lint/a11y/noAutofocus: the code field is the only task on this page
+						// the code field is the only task on this page
 						autoFocus
 						aria-label="Backup code"
 						autoComplete="one-time-code"

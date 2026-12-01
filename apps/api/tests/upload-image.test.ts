@@ -5,7 +5,7 @@ import { cleanup, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
 
-// through the real Elysia app, so the route wiring is tested too
+// through the real Hono app, so the route wiring is tested too
 const post = async ({ request }: { request: Request }) => app.fetch(request);
 
 const send = (cookie: string | null, fields: Record<string, string | Blob>) => {

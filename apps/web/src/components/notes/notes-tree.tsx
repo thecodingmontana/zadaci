@@ -263,7 +263,7 @@ function Row({
 
 	return (
 		<>
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: drag and drop; every action also has a button or menu item */}
+			{/* drag and drop; every action also has a button or menu item */}
 			<div
 				className={cn(
 					"sitem snote",

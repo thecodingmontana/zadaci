@@ -201,7 +201,7 @@ export function CollectionModal({
 							}}
 							aria-invalid={!!err}
 							aria-describedby={err ? `${id}-err` : undefined}
-							// biome-ignore lint/a11y/noAutofocus: the dialog opens to type a name
+							// the dialog opens to type a name
 							autoFocus
 						/>
 					</div>

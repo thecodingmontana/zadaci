@@ -535,7 +535,7 @@ function Milestones({
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							maxLength={255}
-							// biome-ignore lint/a11y/noAutofocus: opened by the Add button to type straight away
+							// opened by the Add button to type straight away
 							autoFocus
 						/>
 						<input

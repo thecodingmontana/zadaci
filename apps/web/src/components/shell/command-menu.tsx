@@ -848,7 +848,7 @@ function PaletteDialog({
 									{g.items.map((it) => {
 										const i = idx++;
 										return (
-											// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard selection is handled on the combobox input (arrows + Enter)
+											// keyboard selection is handled on the combobox input (arrows + Enter)
 											<div
 												key={it.id}
 												id={`pi-${i}`}

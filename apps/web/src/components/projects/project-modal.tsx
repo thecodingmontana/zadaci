@@ -190,7 +190,7 @@ export function ProjectModal({
 							maxLength={255}
 							aria-invalid={!!err}
 							aria-describedby={err ? "p-name-err" : undefined}
-							// biome-ignore lint/a11y/noAutofocus: the modal opens to type a name, like the reference
+							// the modal opens to type a name, like the reference
 							autoFocus
 						/>
 						{err && (

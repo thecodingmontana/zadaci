@@ -128,8 +128,8 @@ function Meta({ b }: { b: BookmarkItem }) {
 export function BookmarkCard(props: CardProps) {
 	const { b } = props;
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: the title link is the keyboard target; the card is a bigger click area
-		// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+		// the title link is the keyboard target; the card is a bigger click area
+		// same as above
 		<div className="fcard bcard" onClick={() => openLink(b.url)}>
 			<Thumb b={b} className="fprev" />
 			<div className="fi">
@@ -146,8 +146,8 @@ export function BookmarkCard(props: CardProps) {
 export function BookmarkRow(props: CardProps) {
 	const { b } = props;
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: the title link is the keyboard target
-		// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
+		// the title link is the keyboard target
+		// same as above
 		<div className="mini brow" onClick={() => openLink(b.url)}>
 			<Thumb b={b} className="sm" />
 			<div className="grow" style={{ minWidth: 0 }}>
@@ -195,8 +195,8 @@ function BookmarkMenu({
 	};
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: keeps menu clicks from opening the link
-		// biome-ignore lint/a11y/useKeyWithClickEvents: only stops propagation; the trigger handles keys
+		// keeps menu clicks from opening the link
+		// only stops propagation; the trigger handles keys
 		<span onClick={(e) => e.stopPropagation()} className="contents">
 			<Menu>
 				<MenuTrigger

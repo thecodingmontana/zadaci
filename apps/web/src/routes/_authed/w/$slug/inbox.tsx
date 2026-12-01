@@ -267,7 +267,7 @@ function InboxItem({
 	onToggleRead: () => void;
 }) {
 	return (
-		// biome-ignore lint/a11y/useSemanticElements: the row holds its own read toggle, so it can't be a <button>
+		// the row holds its own read toggle, so it can't be a <button>
 		<div
 			className="row"
 			style={{

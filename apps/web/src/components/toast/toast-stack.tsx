@@ -48,7 +48,7 @@ export function ToastStack({
 	const wrapH = expanded ? Math.max(acc - GAP, frontH) : frontH + 2 * PEEK;
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: hover only expands the stack and pauses timers
+		// hover only expands the stack and pauses timers
 		<div
 			className="pointer-events-auto relative w-95 max-w-[calc(100vw-3rem)]"
 			style={{

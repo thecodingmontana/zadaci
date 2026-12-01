@@ -252,7 +252,7 @@ export function BookmarkModal({
 							onBlur={(e) => void preview(e.target.value)}
 							aria-invalid={!!err}
 							aria-describedby={err ? `${id}-err` : undefined}
-							// biome-ignore lint/a11y/noAutofocus: the dialog opens to paste a link
+							// the dialog opens to paste a link
 							autoFocus={!bookmark}
 						/>
 					</div>

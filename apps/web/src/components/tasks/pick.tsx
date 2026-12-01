@@ -98,7 +98,7 @@ export function PickList({
 		(it) => !q || it.name.toLowerCase().includes(q.toLowerCase()),
 	);
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: arrow-key handling for the option list
+		// arrow-key handling for the option list
 		<div onKeyDown={onListKey}>
 			{search && (
 				<div className="pin">
@@ -110,7 +110,7 @@ export function PickList({
 						onKeyDown={(e) => {
 							if (e.key === "Enter" && list[0]) onPick(list[0].id);
 						}}
-						// biome-ignore lint/a11y/noAutofocus: the picker opens to type straight away
+						// the picker opens to type straight away
 						autoFocus
 					/>
 				</div>
