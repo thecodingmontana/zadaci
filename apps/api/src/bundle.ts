@@ -34,4 +34,9 @@ if (!result.success) {
 	for (const log of result.logs) console.error(log);
 	process.exit(1);
 }
+// Vercel type-checks src/index.ts, which imports the bundle: say what it exports
+await Bun.write(
+	new URL("../dist/api.d.ts", import.meta.url),
+	'import type { Elysia } from "elysia";\nexport declare const app: Elysia;\n',
+);
 console.log(`[bundle] ${result.outputs.map((o) => o.path).join(", ")}`);
