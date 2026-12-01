@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, InputOTP, Spinner } from "heroui-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
+import { MailArt } from "@/auth-art";
 import { AuthShell, Fine, FormError } from "@/auth-shell";
 import { authClient, authError, refreshSession } from "@/lib/auth";
 
@@ -55,8 +56,9 @@ export default function Verify() {
 
 	return (
 		<AuthShell
+			art={<MailArt />}
 			eyebrow="Check your email"
-			title={"Enter the code\nwe sent you."}
+			title={"Enter the code we sent you."}
 			lead={`It's on its way to ${email}, and works for 10 minutes.`}
 			footer={<Fine>Can't find it? Look in spam, or wait a minute.</Fine>}
 		>

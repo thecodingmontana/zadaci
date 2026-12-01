@@ -16,7 +16,8 @@ export default function RootLayout() {
 		"Bricolage-Medium": require("../../assets/fonts/Bricolage-Medium.ttf"),
 		"Bricolage-SemiBold": require("../../assets/fonts/Bricolage-SemiBold.ttf"),
 		"Bricolage-Bold": require("../../assets/fonts/Bricolage-Bold.ttf"),
-		"BricolageCondensed-ExtraBold": require("../../assets/fonts/BricolageCondensed-ExtraBold.ttf"),
+		"Bricolage-Display": require("../../assets/fonts/Bricolage-Display.ttf"),
+		"PlexMono-Medium": require("../../assets/fonts/PlexMono-Medium.ttf"),
 	});
 	if (!fontsReady) return null;
 	return (

@@ -2,7 +2,6 @@ import { router } from "expo-router";
 import { Alert, useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
 import {
-	Image,
 	KeyboardAvoidingView,
 	Pressable,
 	ScrollView,
@@ -12,12 +11,7 @@ import {
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
-
-const FACES = [
-	require("../assets/onboarding/face-1.jpg"),
-	require("../assets/onboarding/face-2.jpg"),
-	require("../assets/onboarding/face-3.jpg"),
-];
+import { ZadaciLogo } from "@/logo";
 
 const enter = (step: number) =>
 	FadeInDown.delay(80 * step)
@@ -25,22 +19,23 @@ const enter = (step: number) =>
 		.damping(18);
 
 /**
- * The sign-in screens: back, a small label, the headline and lead, then the form. Each part
- * springs in after the one before; the form rises with the keyboard.
+ * The sign-in screens: back and the logo, the screen's own picture, a small label, the headline
+ * and lead, then the form. Each part springs in after the one before; the form rises with the
+ * keyboard.
  */
 export function AuthShell({
 	eyebrow,
 	title,
 	lead,
-	faces = false,
+	art,
 	children,
 	footer,
 }: {
 	eyebrow: string;
 	title: string;
 	lead: ReactNode;
-	/** the team's faces above the headline (the first screen) */
-	faces?: boolean;
+	/** the screen's own picture, above the headline (see auth-art.tsx) */
+	art?: ReactNode;
 	children: ReactNode;
 	footer?: ReactNode;
 }) {
@@ -56,8 +51,8 @@ export function AuthShell({
 				}}
 				keyboardShouldPersistTaps="handled"
 			>
-				<View className="h-12 justify-center">
-					{router.canGoBack() && (
+				<View className="h-12 flex-row items-center justify-between">
+					{router.canGoBack() ? (
 						<Pressable
 							accessibilityRole="button"
 							accessibilityLabel="Back"
@@ -67,25 +62,16 @@ export function AuthShell({
 						>
 							<Icon name="chevronLeft" color={foreground} />
 						</Pressable>
+					) : (
+						<View />
 					)}
+					<ZadaciLogo size={24} />
 				</View>
 
-				<View className="gap-3 pt-8 pb-8">
-					{faces && (
-						<Animated.View entering={enter(0)} className="mb-2 flex-row">
-							{FACES.map((face, i) => (
-								<Image
-									key={face}
-									source={face}
-									className="border-[3px] border-background"
-									style={{
-										width: 44,
-										height: 44,
-										borderRadius: 22,
-										marginLeft: i ? -12 : 0,
-									}}
-								/>
-							))}
+				<View className="gap-3 pt-6 pb-7">
+					{art && (
+						<Animated.View entering={enter(0)} className="mb-3">
+							{art}
 						</Animated.View>
 					)}
 					<Animated.Text
@@ -96,7 +82,8 @@ export function AuthShell({
 					</Animated.Text>
 					<Animated.Text
 						entering={enter(2)}
-						className="font-bold text-[34px] leading-[38px] text-foreground"
+						className="font-display text-[32px] leading-[36px] text-foreground"
+						style={{ letterSpacing: -1.1 }}
 					>
 						{title}
 					</Animated.Text>

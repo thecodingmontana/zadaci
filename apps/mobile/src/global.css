@@ -62,12 +62,32 @@
 	}
 }
 
-/* The website's typeface, Bricolage Grotesque (OFL, assets/fonts), loaded in app/_layout.tsx.
-   HeroUI's components read the four weights; font-display is the condensed headline cut. */
+/* The website's typefaces (apps/web/public/fonts, OFL), cut from its variable Bricolage Grotesque at
+   the optical sizes a browser picks: text at 14, headlines at the display size. Loaded in
+   app/_layout.tsx. */
 @theme {
 	--font-normal: "Bricolage-Regular";
 	--font-medium: "Bricolage-Medium";
 	--font-semibold: "Bricolage-SemiBold";
 	--font-bold: "Bricolage-Bold";
-	--font-display: "BricolageCondensed-ExtraBold";
+	--font-display: "Bricolage-Display";
+	--font-mono: "PlexMono-Medium";
+}
+
+/* Buttons as on the website (ui.css .btn): 10px corners, and the primary one's darker bottom edge */
+@layer components {
+	.button__root--size-sm,
+	.button__root--size-md,
+	.button__root--size-lg {
+		border-radius: 10px;
+	}
+
+	.button__root--size-lg {
+		height: 52px;
+	}
+
+	.button__root--variant-primary {
+		border-bottom-width: 2px;
+		border-color: rgba(0, 0, 0, 0.16);
+	}
 }

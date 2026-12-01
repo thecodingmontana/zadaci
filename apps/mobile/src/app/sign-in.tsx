@@ -10,6 +10,7 @@ import {
 } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { SignInArt } from "@/auth-art";
 import { AuthShell, Fine, FormError } from "@/auth-shell";
 import { GoogleLogo, Icon } from "@/icons";
 import {
@@ -57,9 +58,9 @@ export default function SignIn() {
 
 	return (
 		<AuthShell
-			faces
+			art={<SignInArt />}
 			eyebrow="Welcome to Zadaci"
-			title={"Sign in to\nyour workspace."}
+			title={"Sign in to your workspace."}
 			lead="New here? Your account is made the first time you sign in."
 			footer={
 				<Fine>

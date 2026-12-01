@@ -36,7 +36,10 @@ export default function Home() {
 				entering={FadeInDown.delay(120).springify()}
 				className="gap-2"
 			>
-				<Text className="font-bold text-[34px] leading-[38px] text-foreground">
+				<Text
+					className="font-display text-[32px] leading-[36px] text-foreground"
+					style={{ letterSpacing: -1.1 }}
+				>
 					{`You're in,\n${first}.`}
 				</Text>
 				<Text className="font-normal text-base leading-6 text-muted">
