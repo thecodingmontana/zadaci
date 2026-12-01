@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { app } from "../src/app";
+import { app } from "../src/api";
 import { cleanup, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);

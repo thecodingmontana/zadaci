@@ -131,7 +131,7 @@ cd apps/api && DATABASE_URL=postgres://…/zadaci_test bun --env-file=../../.env
 ```text
 apps/
   api/           Elysia on Bun: the one server every client talks to (only it touches the database)
-    src/app.ts   every route: /api/graphql, /api/auth/*, /api/mcp, /api/chat, /api/cron, uploads, GitHub, /.well-known/*
+    src/api.ts   every route: /api/graphql, /api/auth/*, /api/mcp, /api/chat, /api/cron, uploads, GitHub, /.well-known/*
     src/graphql/ schema and resolvers (*.server.ts)
     src/lib/     auth, the note sanitizer, email, push, realtime, GitHub, the MCP server
       ai/        the assistant: tools, model rotation, limits, chat storage (the MCP server reuses its tools)

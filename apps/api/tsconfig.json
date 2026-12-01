@@ -3,5 +3,6 @@
 	"include": ["src", "tests"],
 	"compilerOptions": {
 		"lib": ["ES2022", "DOM", "DOM.Iterable"]
-	}
+	},
+	"exclude": ["src/index.ts"]
 }

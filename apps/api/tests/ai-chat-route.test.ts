@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { userClock } from "../src/lib/ai/limits.server";
-import { app } from "../src/app";
+import { app } from "../src/api";
 import { cleanup, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
