@@ -2,7 +2,6 @@
 	"extends": "../../tsconfig.base.json",
 	"include": ["src", "tests"],
 	"compilerOptions": {
-		"lib": ["ES2022", "DOM", "DOM.Iterable"],
-		"types": ["bun"]
+		"lib": ["ES2022", "DOM", "DOM.Iterable"]
 	}
 }

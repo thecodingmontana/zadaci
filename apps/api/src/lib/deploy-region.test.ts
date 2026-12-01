@@ -17,8 +17,9 @@ test("a build fails when the database and the server are in different regions", 
 });
 
 test("Vercel runs the API in SERVER_REGION", async () => {
-	const { regions } = await Bun.file(
-		new URL("../../vercel.json", import.meta.url),
-	).json();
+	const { readFileSync } = await import("node:fs");
+	const { regions } = JSON.parse(
+		readFileSync(new URL("../../vercel.json", import.meta.url), "utf8"),
+	);
 	assert.deepEqual(regions, [SERVER_REGION]);
 });
