@@ -36,7 +36,15 @@ Use a separate test database: the tests create and delete their own users and wo
 
 ## Commits and pull requests
 
-- Write commits in the [Conventional Commits](https://www.conventionalcommits.org) style: `feat: …`, `fix: …`, `docs: …`, `refactor: …`, `perf: …`, `test: …`, `chore: …`.
+- Write commits in the [Conventional Commits](https://www.conventionalcommits.org) style: `type(scope): summary`, for example `feat(api): add the viewer query` or `fix(web): keep the sidebar closed on reload`.
+  - Types: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore`, `style`, `revert`, and `copy` for wording-only changes in the UI. Add `!` after the scope for a breaking change.
+  - Scopes are lowercase and name the area: an app or package (`api`, `web`, `db`, `shared`) or a feature (`github`, `tasks`, `notes`, …).
+  - `commitlint.config.ts` holds the rules.
+- Git hooks ([lefthook](https://lefthook.dev), `lefthook.yml`) install with `bun install`:
+  - **pre-commit**: formats (oxfmt) and lints (oxlint) the staged files, and re-stages what the formatter fixed.
+  - **commit-msg**: checks the message with commitlint.
+  - **pre-push**: type-checks every package.
+  - CI checks the same things on every pull request, so skipping a hook with `--no-verify` only delays the failure.
 - Open the pull request against `main` and fill in the template.
 - Explain what changed and why, and add a screenshot or clip for anything visible.
 - Make sure the checks above pass. A maintainer will review it, and may ask for changes before merging.
