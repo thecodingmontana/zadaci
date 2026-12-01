@@ -25,7 +25,7 @@
 		"@tanstack/ai-openai": "0.31.0",
 		"@tanstack/ai-openrouter": "^0.23.1",
 		"@tanstack/ai-persistence": "^0.10.1",
-		"@vercel/functions": "3.11.0",
+		"@vercel/functions": "3.12.0",
 		"@zadaci/db": "workspace:*",
 		"@zadaci/shared": "workspace:*",
 		"better-auth": "catalog:",
