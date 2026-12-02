@@ -8,15 +8,13 @@ import {
 	Text,
 	View,
 } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { ZadaciLogo } from "@/logo";
 
-const enter = (step: number) =>
-	FadeInDown.delay(80 * step)
-		.springify()
-		.damping(18);
+// a short, calm fade, each part just after the one before
+const enter = (step: number) => FadeIn.delay(60 * step).duration(320);
 
 /**
  * The sign-in screens: back and the logo, the screen's own picture, a small label, the headline

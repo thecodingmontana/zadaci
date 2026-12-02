@@ -14,6 +14,11 @@ const ICONS = {
 	message: "solar:chat-round-line-linear",
 	logOut: "solar:logout-2-linear",
 	checkCircle: "solar:check-circle-bold",
+	// the toast's, as on the website (components/toast/toast-card.tsx)
+	success: "solar:check-linear",
+	error: "solar:danger-triangle-linear",
+	info: "hugeicons:diamond",
+	pending: "hugeicons:loading-03",
 };
 
 const require = createRequire(import.meta.url);

@@ -1,8 +1,9 @@
 import { Button, useThemeColor } from "heroui-native";
 import { Image, Text, View } from "react-native";
-import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
+import { toast } from "@zadaci/shared/lib/toast";
 import { authClient } from "@/lib/auth";
 
 /** Signed in. shortcut: a greeting only until the workspace screens come to the app. */
@@ -18,7 +19,7 @@ export default function Home() {
 			style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 24 }}
 		>
 			<Animated.View
-				entering={ZoomIn.springify().damping(14)}
+				entering={FadeIn.duration(320)}
 				className="size-20 overflow-hidden rounded-full bg-accent"
 			>
 				{user?.image ? (
@@ -33,7 +34,7 @@ export default function Home() {
 				)}
 			</Animated.View>
 			<Animated.View
-				entering={FadeInDown.delay(120).springify()}
+				entering={FadeIn.delay(80).duration(320)}
 				className="gap-2"
 			>
 				<Text
@@ -47,11 +48,17 @@ export default function Home() {
 					next.
 				</Text>
 			</Animated.View>
-			<Animated.View entering={FadeInDown.delay(240).springify()}>
+			<Animated.View entering={FadeIn.delay(160).duration(320)}>
 				<Button
 					variant="outline"
 					size="lg"
-					onPress={() => authClient.signOut()}
+					onPress={() =>
+						toast.promise(authClient.signOut(), {
+							loading: "Signing out…",
+							success: "Signed out",
+							error: "Couldn't sign out",
+						})
+					}
 				>
 					<Icon name="logOut" size={18} color={foreground} />
 					<Button.Label>Sign out</Button.Label>

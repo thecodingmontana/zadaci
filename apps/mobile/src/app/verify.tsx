@@ -3,6 +3,7 @@ import { Button, InputOTP, Spinner } from "heroui-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { AuthShell, Fine, FormError } from "@/auth-shell";
+import { toast } from "@zadaci/shared/lib/toast";
 import { authClient, authError, refreshSession } from "@/lib/auth";
 
 const WAIT = 30;
@@ -51,6 +52,7 @@ export default function Verify() {
 		});
 		if (error) return setError(authError(error));
 		setWait(WAIT);
+		toast.success("A new code is on its way", { desc: email });
 	}
 
 	return (

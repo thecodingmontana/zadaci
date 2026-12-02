@@ -2,7 +2,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef } from "react";
 import type { ToastData, ToastType } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
-import { LOOK, PixelTimer } from "./pixel-timer";
+import { LOOK } from "#/lib/toast";
+import { PixelTimer } from "./pixel-timer";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 

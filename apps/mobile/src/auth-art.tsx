@@ -23,7 +23,7 @@ const STOPS = [
 
 export function SignInArt() {
 	const olive = useCursor(200, 160);
-	const beat = useBeat(true, 1800);
+	const beat = useBeat(true, 3200);
 	const done = beat % STOPS.length === 1;
 	useEffect(() => {
 		const stop = STOPS[beat % STOPS.length];

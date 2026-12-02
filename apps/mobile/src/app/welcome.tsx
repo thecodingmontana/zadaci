@@ -4,7 +4,7 @@ import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useRef, useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
-	FadeInDown,
+	FadeIn,
 	interpolate,
 	type SharedValue,
 	useAnimatedReaction,
@@ -17,6 +17,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { GoogleLogo, Icon } from "@/icons";
 import { refreshSession, signInWithGoogle } from "@/lib/auth";
 import { markIntroSeen } from "@/lib/intro";
+import { useTyping } from "@/onboarding/parts";
 import { SLIDES } from "@/onboarding/slides";
 
 /** First launch: what Zadaci does, in animated slides, then sign-in. */
@@ -90,7 +91,13 @@ export default function Welcome() {
 								active={page === i}
 							/>
 						</View>
-						<Words index={i} progress={progress} title={title} lead={lead} />
+						<Words
+							index={i}
+							progress={progress}
+							title={title}
+							lead={lead}
+							active={page === i}
+						/>
 					</View>
 				))}
 			</Animated.ScrollView>
@@ -105,10 +112,7 @@ export default function Welcome() {
 					</Text>
 				)}
 				{last ? (
-					<Animated.View
-						entering={FadeInDown.springify().damping(16)}
-						className="gap-3"
-					>
+					<Animated.View entering={FadeIn.duration(250)} className="gap-3">
 						<Button
 							variant="outline"
 							size="lg"
@@ -155,7 +159,15 @@ function Words({
 	progress,
 	title,
 	lead,
-}: Slide & { title?: string; lead: string }) {
+	active,
+}: Slide & { title?: string; lead: string; active: boolean }) {
+	// typed in each time the slide arrives, and left there
+	const typed = useTyping(title ?? "", active, {
+		speed: 38,
+		hold: 1e9,
+		start: 250,
+	});
+	const typing = typed.length < (title ?? "").length;
 	const style = useAnimatedStyle(() => ({
 		opacity: interpolate(
 			progress.value,
@@ -180,7 +192,12 @@ function Words({
 					className="font-display text-[32px] leading-[36px] text-foreground"
 					style={{ letterSpacing: -1.1 }}
 				>
-					{title}
+					{typed}
+					{typing && <Text className="text-accent">|</Text>}
+					{/* the rest, invisible, so the lead below doesn't jump as the words come */}
+					<Text style={{ color: "transparent" }}>
+						{title.slice(typed.length)}
+					</Text>
 				</Text>
 			)}
 			<Text className="font-normal text-base leading-6 text-muted">{lead}</Text>

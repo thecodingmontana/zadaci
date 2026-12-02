@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUniwind } from "uniwind";
 import { authClient } from "@/lib/auth";
 import { introSeen } from "@/lib/intro";
+import { Toaster } from "@/toast";
 
 export default function RootLayout() {
 	const [fontsReady] = useFonts({
@@ -24,6 +25,7 @@ export default function RootLayout() {
 		<GestureHandlerRootView style={{ flex: 1 }}>
 			<HeroUINativeProvider>
 				<Gate />
+				<Toaster />
 			</HeroUINativeProvider>
 		</GestureHandlerRootView>
 	);
