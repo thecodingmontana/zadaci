@@ -1,4 +1,4 @@
-import { Button } from "heroui-native";
+import { Button, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
@@ -7,137 +7,237 @@ import {
 	type NotificationItem,
 	SET_NOTIFICATION_READ,
 } from "@zadaci/shared/graphql/operations";
+import { ago, byDay } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
+import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
-import {
-	Avatar,
-	Empty,
-	LoadingCards,
-	Segments,
-	TabScreen,
-} from "@/workspace/parts";
+import { NotificationIcon, NotificationText } from "@/workspace/notifications";
+import { LoadingCards } from "@/workspace/parts";
+import { Page, PageHead } from "@/workspace/shell";
+import { useQ } from "@/workspace/task-bits";
 
-const ago = (iso: string) => {
-	const m = Math.round((Date.now() - Date.parse(iso)) / 60_000);
-	if (m < 1) return "now";
-	if (m < 60) return `${m}m`;
-	const h = Math.round(m / 60);
-	if (h < 24) return `${h}h`;
-	return `${Math.round(h / 24)}d`;
-};
-
-/** What happened to your work, as the website's Notifications: unread first to deal with. */
+/** The website's Notifications (routes/_authed/w/$slug/notifications.tsx). */
 export default function Notifications() {
 	const slug = useWorkspace();
-	const [only, setOnly] = useState<"unread" | "all">("unread");
-	const q = useQuery(
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	const [filter, setFilter] = useState<"all" | "unread">("all");
+	const n = useQuery(
 		NOTIFICATIONS,
-		slug ? { slug, unread: only === "unread" } : null,
+		slug ? { slug, unread: filter === "unread" } : null,
 	);
-	const ws = q.data?.workspace;
+	const ws = n.data?.workspace;
+	const unread = ws?.unreadNotifications ?? 0;
+	const items = ws?.notifications ?? [];
 
-	async function read(n: NotificationItem) {
-		if (!slug) return;
-		if (!n.read)
-			await graphql(SET_NOTIFICATION_READ, { slug, id: n.id, read: true })
-				.then(() => q.reload())
-				.catch(() => {});
-		// shortcut: the task or chat opens on the website until the app has those screens
-		if (n.taskId) openOnWebsite(`/w/${slug}/notifications?task=${n.taskId}`);
-		else if (n.chatChannelId)
-			openOnWebsite(`/w/${slug}/chat?c=${n.chatChannelId}`);
-	}
-	async function readAll() {
-		if (!slug) return;
-		try {
-			await graphql(MARK_ALL_NOTIFICATIONS_READ, { slug });
-			await q.reload();
-			toast.success("All caught up");
-		} catch (e) {
-			toast.error("Couldn't mark them read", { desc: (e as Error).message });
-		}
-	}
+	const markAll = () =>
+		slug &&
+		toast
+			.promise(
+				graphql(MARK_ALL_NOTIFICATIONS_READ, { slug }).then(() => n.reload()),
+				{
+					loading: "Marking all as read…",
+					success: "You're all caught up.",
+					error: "Couldn't mark them as read",
+				},
+			)
+			.catch(() => {});
+	const toggleRead = (x: NotificationItem) =>
+		slug &&
+		toast
+			.promise(
+				graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: !x.read }).then(
+					() => n.reload(),
+				),
+				{
+					loading: x.read ? "Marking as unread…" : "Marking as read…",
+					success: x.read ? "Marked as unread" : "Marked as read",
+					error: "Couldn't update the notification",
+				},
+			)
+			.catch(() => {});
+	// opening one marks it read quietly, then goes to its project (as the website does)
+	const open = (x: NotificationItem) => {
+		if (slug && !x.read)
+			graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: true })
+				.then(() => n.reload())
+				.catch((e: Error) =>
+					toast.error("Couldn't update the notification", { desc: e.message }),
+				);
+		// shortcut: project pages open on the website until the app has them
+		if (x.projectId) openOnWebsite(`/w/${slug}/p/${x.projectId}`);
+	};
 
 	return (
-		<TabScreen
-			title="Notifications"
-			subtitle={ws ? `${ws.unreadNotifications} unread` : undefined}
-			refreshing={q.refreshing}
-			onRefresh={q.refresh}
-		>
-			<Segments
-				value={only}
-				onChange={setOnly}
-				items={[
-					{ key: "unread", label: "Unread", count: ws?.unreadNotifications },
-					{ key: "all", label: "All" },
-				]}
-			/>
+		<Page title="Notifications" refreshing={n.refreshing} onRefresh={n.refresh}>
+			<PageHead
+				title="Notifications"
+				sub="Updates on tasks and projects you follow."
+				badge={
+					unread > 0 && (
+						<View
+							className="rounded-md px-2 py-0.5"
+							style={{ backgroundColor: `${accent}1f` }}
+						>
+							<Text className="font-medium text-sm text-accent">
+								{unread} unread
+							</Text>
+						</View>
+					)
+				}
+			>
+				<View className="flex-row items-center gap-2">
+					<View
+						className="flex-row rounded-lg p-0.5"
+						style={{ backgroundColor: q.surface2 }}
+					>
+						{(
+							[
+								["all", "All"],
+								["unread", "Unread"],
+							] as const
+						).map(([k, label]) => (
+							<Pressable
+								key={k}
+								accessibilityRole="button"
+								accessibilityState={{ selected: filter === k }}
+								onPress={() => setFilter(k)}
+								className={`h-8 justify-center rounded-md px-2.5 ${filter === k ? "bg-surface" : ""}`}
+							>
+								<Text
+									className="font-medium text-sm"
+									style={filter === k ? undefined : { color: q.text2 }}
+								>
+									{label}
+								</Text>
+							</Pressable>
+						))}
+					</View>
+					<Button
+						variant="outline"
+						size="sm"
+						isDisabled={!unread}
+						onPress={markAll}
+					>
+						<Icon name="solar:check-read-linear" size={14} />
+						<Button.Label>Mark all as read</Button.Label>
+					</Button>
+					<Pressable
+						accessibilityRole="link"
+						accessibilityLabel="Notification preferences"
+						onPress={() => openOnWebsite(`/w/${slug}/settings?sec=notif-email`)}
+						className="size-9 items-center justify-center"
+					>
+						<Icon name="solar:settings-linear" size={17} color={q.text2} />
+					</Pressable>
+				</View>
+			</PageHead>
 			{!ws ? (
-				q.error ? (
-					<Text className="font-normal text-sm text-danger">{q.error}</Text>
+				n.error ? (
+					<Text className="font-normal text-sm text-danger">{n.error}</Text>
 				) : (
 					<LoadingCards />
 				)
-			) : (
-				<View className="overflow-hidden rounded-2xl border border-border bg-surface">
-					{ws.unreadNotifications > 0 && (
-						<View className="flex-row justify-end px-2 py-1">
-							<Button variant="ghost" size="sm" onPress={readAll}>
-								<Button.Label>Mark all read</Button.Label>
-							</Button>
-						</View>
-					)}
-					<View style={{ marginTop: ws.unreadNotifications > 0 ? 0 : -1 }}>
-						{ws.notifications.length ? (
-							ws.notifications.map((n) => (
+			) : items.length ? (
+				byDay(items).map(([day, list]) => (
+					<View key={day} className="gap-2">
+						<Text
+							className="mt-2 font-semibold text-xs uppercase tracking-[1px]"
+							style={{ color: q.text3 }}
+						>
+							{day}
+						</Text>
+						<View className="overflow-hidden rounded-2xl border border-border bg-surface">
+							{list.map((x, i) => (
 								<Pressable
-									key={n.id}
+									key={x.id}
 									accessibilityRole="button"
-									onPress={() => read(n)}
-									className="flex-row gap-3 border-t border-border px-4 py-3"
+									onPress={() => open(x)}
+									className={`flex-row items-start gap-3 px-3.5 py-3 ${i ? "border-t border-border" : ""}`}
+									style={
+										!x.read ? { backgroundColor: `${accent}0d` } : undefined
+									}
 								>
-									<Avatar name={n.actor?.name ?? "Z"} image={n.actor?.image} />
-									<View className="min-w-0 flex-1 gap-0.5">
-										<Text
-											className={`text-sm leading-5 text-foreground ${n.read ? "font-normal" : "font-semibold"}`}
-										>
-											{n.text}
-										</Text>
-										{(n.taskTitle || n.snippet) && (
+									<NotificationIcon n={x} />
+									<View className="min-w-0 flex-1">
+										<NotificationText n={x} />
+										{x.snippet && (
 											<Text
-												numberOfLines={2}
-												className="font-normal text-xs text-muted"
+												numberOfLines={1}
+												className="mt-0.5 font-normal text-sm"
+												style={{ color: q.text2 }}
 											>
-												{n.snippet ?? n.taskTitle}
+												{x.snippet}
 											</Text>
 										)}
-										<Text className="font-normal text-xs text-muted">
-											{[n.projectTitle, ago(n.createdAt)]
-												.filter(Boolean)
-												.join(" · ")}
+										<Text
+											className="mt-1 font-normal text-xs"
+											style={{ color: q.text3 }}
+										>
+											{x.projectTitle && `${x.projectTitle} · `}
+											{ago(x.createdAt)}
 										</Text>
 									</View>
-									{!n.read && (
-										<View className="mt-1.5 size-2 rounded-full bg-accent" />
+									{!x.read && (
+										<View
+											accessibilityLabel="Unread"
+											className="mt-2 size-[7px] rounded-full"
+											style={{ backgroundColor: accent }}
+										/>
 									)}
+									<Pressable
+										accessibilityRole="button"
+										accessibilityLabel={
+											x.read ? "Mark as unread" : "Mark as read"
+										}
+										onPress={() => toggleRead(x)}
+										hitSlop={8}
+										className="size-7 items-center justify-center"
+									>
+										<Icon
+											name={x.read ? "solar:letter-linear" : "tick"}
+											size={14}
+											color={q.text2}
+										/>
+									</Pressable>
 								</Pressable>
-							))
-						) : (
-							<Empty
-								icon="solar:bell-linear"
-								title={
-									only === "unread" ? "You're all caught up" : "Nothing yet"
-								}
-								hint="Mentions, assignments and replies show here."
-							/>
-						)}
+							))}
+						</View>
 					</View>
+				))
+			) : (
+				<View className="items-center gap-1.5 rounded-2xl border border-border bg-surface px-6 py-8">
+					<View
+						className="mb-1 size-10 items-center justify-center rounded-xl"
+						style={{ backgroundColor: q.surface2 }}
+					>
+						<Icon name="solar:bell-off-linear" size={20} color={q.text2} />
+					</View>
+					<Text className="font-semibold text-sm text-foreground">
+						You're all caught up.
+					</Text>
+					<Text
+						className="text-center font-normal text-sm"
+						style={{ color: q.text2 }}
+					>
+						No unread notifications. We'll let you know when something needs
+						you.
+					</Text>
+					{filter === "unread" && (
+						<Button
+							variant="outline"
+							size="sm"
+							onPress={() => setFilter("all")}
+							className="mt-2"
+						>
+							<Button.Label>Show all</Button.Label>
+						</Button>
+					)}
 				</View>
 			)}
-		</TabScreen>
+		</Page>
 	);
 }

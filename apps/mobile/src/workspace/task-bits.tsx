@@ -288,6 +288,9 @@ export type PickItem = {
 	icon?: ReactNode;
 	on?: boolean;
 	kbd?: string;
+	/** a line above it, as the website's MenuSeparator */
+	separator?: boolean;
+	disabled?: boolean;
 };
 
 /**
@@ -297,6 +300,8 @@ export type PickItem = {
 export function PickPill({
 	label,
 	pill,
+	className = "h-8 flex-row items-center gap-1.5 rounded-lg border border-border px-2",
+	heading,
 	items,
 	onPick,
 	search,
@@ -306,6 +311,10 @@ export function PickPill({
 }: {
 	label: string;
 	pill: ReactNode;
+	/** the trigger's look; a bordered pill unless given */
+	className?: string;
+	/** a small caps label over the list, as the website's MenuLabel */
+	heading?: string;
 	items?: PickItem[];
 	onPick?: (id: string) => void;
 	search?: string;
@@ -346,7 +355,7 @@ export function PickPill({
 				onPress={() =>
 					anchor.current?.measureInWindow((x, y, _w, h) => setAt({ x, y, h }))
 				}
-				className="h-8 flex-row items-center gap-1.5 rounded-lg border border-border px-2"
+				className={className}
 				style={at ? { backgroundColor: qc.surface2 } : undefined}
 			>
 				{pill}
@@ -408,38 +417,57 @@ export function PickPill({
 										/>
 									</View>
 								)}
+								{heading && (
+									<Text className="px-2 pt-1.5 pb-1 font-semibold text-xs uppercase tracking-[0.8px] text-muted">
+										{heading}
+									</Text>
+								)}
 								<ScrollView keyboardShouldPersistTaps="handled">
 									{list.length ? (
 										list.map((it) => (
-											<Pressable
-												key={it.id}
-												accessibilityRole={multi ? "checkbox" : "radio"}
-												accessibilityState={{ checked: !!it.on }}
-												onPress={() => {
-													onPick?.(it.id);
-													if (!multi) close();
-												}}
-												className="min-h-9 flex-row items-center gap-2.5 rounded-lg px-2 py-1.5"
-											>
-												{it.icon}
-												<Text
-													numberOfLines={1}
-													className="min-w-0 flex-1 font-normal text-base text-foreground"
-												>
-													{it.name}
-												</Text>
-												{it.kbd && (
+											<View key={it.id}>
+												{it.separator && (
 													<View
-														className="min-w-5 items-center rounded border px-1"
-														style={{ borderColor: qc.borderStrong }}
-													>
-														<Text className="font-normal text-xs text-muted">
-															{it.kbd}
-														</Text>
-													</View>
+														className="-mx-1 my-1 h-px"
+														style={{ backgroundColor: qc.divider }}
+													/>
 												)}
-												{it.on && <Icon name="tick" size={15} color={accent} />}
-											</Pressable>
+												<Pressable
+													accessibilityRole={multi ? "checkbox" : "radio"}
+													accessibilityState={{
+														checked: !!it.on,
+														disabled: it.disabled,
+													}}
+													disabled={it.disabled}
+													style={it.disabled ? { opacity: 0.4 } : undefined}
+													onPress={() => {
+														onPick?.(it.id);
+														if (!multi) close();
+													}}
+													className="min-h-9 flex-row items-center gap-2.5 rounded-lg px-2 py-1.5"
+												>
+													{it.icon}
+													<Text
+														numberOfLines={1}
+														className="min-w-0 flex-1 font-normal text-base text-foreground"
+													>
+														{it.name}
+													</Text>
+													{it.kbd && (
+														<View
+															className="min-w-5 items-center rounded border px-1"
+															style={{ borderColor: qc.borderStrong }}
+														>
+															<Text className="font-normal text-xs text-muted">
+																{it.kbd}
+															</Text>
+														</View>
+													)}
+													{it.on && (
+														<Icon name="tick" size={15} color={accent} />
+													)}
+												</Pressable>
+											</View>
 										))
 									) : (
 										<Text className="px-2 py-2 font-normal text-sm text-muted">

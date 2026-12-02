@@ -19,7 +19,8 @@ export function Icon({
 	color?: string;
 }) {
 	const foreground = useThemeColor("foreground");
-	const { body, viewBox } = ICONS[name];
+	// an icon the set doesn't have (a new one on the website) draws as a plain file, not a crash
+	const { body, viewBox } = ICONS[name] ?? ICONS["solar:file-linear"];
 	return (
 		<SvgXml
 			xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`}

@@ -1,5 +1,5 @@
 import * as DocumentPicker from "expo-document-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner, Switch, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -80,15 +80,25 @@ export default function NewTask() {
 	const writable = (ws?.projects ?? []).filter(
 		(p) => p.status !== "complete" && hasRight(p.myAccess, "edit"),
 	);
-	const initial = (projectId = "", status = "todo") => ({
+	// opened from "New task" or a group's "Add task": who it's for, and the group's date or status
+	const prefill = useLocalSearchParams<{
+		projectId?: string;
+		status?: string;
+		assigneeId?: string;
+		dueDate?: string;
+	}>();
+	const initial = (
+		projectId = prefill.projectId ?? "",
+		status = prefill.status ?? "todo",
+	) => ({
 		title: "",
 		description: "",
 		projectId,
 		status,
 		// the same blank defaults as adding from a column: unassigned, no priority
-		assigneeIds: [] as string[],
+		assigneeIds: prefill.assigneeId ? [prefill.assigneeId] : ([] as string[]),
 		priority: "none",
-		dueDate: null as string | null,
+		dueDate: (prefill.dueDate ?? null) as string | null,
 		startDate: null as string | null,
 		labels: [] as string[],
 		recur: null as string | null,

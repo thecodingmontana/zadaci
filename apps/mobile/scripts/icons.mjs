@@ -1,7 +1,7 @@
 // Generates src/icons.generated.ts: the app's icons, the same Iconify Solar glyphs the website
 // draws (icon-[solar--…] classes), as SVG for react-native-svg.
 // Add one to ICONS below, then: pnpm --filter @zadaci/mobile icons
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { getIconData, iconToSVG } from "@iconify/utils";
 
@@ -72,6 +72,30 @@ const ICONS = {
 	"solar:folder-linear": "solar:folder-linear",
 	"hugeicons:plus-sign": "hugeicons:plus-sign",
 	close: "hugeicons:cancel-01",
+	"solar:hamburger-menu-linear": "solar:hamburger-menu-linear",
+	"solar:magnifer-linear": "solar:magnifer-linear",
+	"hugeicons:ai-magic": "hugeicons:ai-magic",
+	"solar:mention-circle-linear": "solar:mention-circle-linear",
+	"solar:refresh-linear": "solar:refresh-linear",
+	"solar:check-read-linear": "solar:check-read-linear",
+	"solar:clock-circle-linear": "solar:clock-circle-linear",
+	"solar:bell-off-linear": "solar:bell-off-linear",
+	"solar:sun-2-linear": "solar:sun-2-linear",
+	"solar:list-linear": "solar:list-linear",
+	"hugeicons:filter": "hugeicons:filter",
+	"solar:sort-vertical-linear": "solar:sort-vertical-linear",
+	"solar:widget-linear": "solar:widget-linear",
+	"solar:table-linear": "solar:table-linear",
+	"solar:lock-keyhole-linear": "solar:lock-keyhole-linear",
+	"solar:star-bold": "solar:star-bold",
+	"solar:chat-round-line-linear": "solar:chat-round-line-linear",
+	"solar:letter-linear": "solar:letter-linear",
+	"solar:danger-triangle-linear": "solar:danger-triangle-linear",
+	"solar:question-circle-linear": "solar:question-circle-linear",
+	"solar:chat-square-like-linear": "solar:chat-square-like-linear",
+	"solar:letter-opened-linear": "solar:letter-opened-linear",
+	"hugeicons:tick-02": "hugeicons:tick-02",
+	"solar:magnifer-bug-linear": "solar:magnifer-bug-linear",
 	"solar:code-file-linear": "solar:code-file-linear",
 	"solar:file-linear": "solar:file-linear",
 	"solar:file-text-linear": "solar:file-text-linear",
@@ -87,6 +111,18 @@ const ICONS = {
 	"solar:danger-circle-linear": "solar:danger-circle-linear",
 	"solar:buildings-2-linear": "solar:buildings-2-linear",
 };
+
+// and every icon the website's shared lists name (project, team and template icons, file types)
+for (const file of ["projects", "onboarding", "files"]) {
+	const source = readFileSync(
+		new URL(`../../../packages/shared/src/lib/${file}.ts`, import.meta.url),
+		"utf8",
+	);
+	for (const [, set, name] of source.matchAll(
+		/icon-\[([a-z0-9]+)--([a-z0-9-]+)\]/g,
+	))
+		ICONS[`${set}:${name}`] ??= `${set}:${name}`;
+}
 
 const require = createRequire(import.meta.url);
 const sets = {};
