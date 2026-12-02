@@ -4,6 +4,10 @@ import { ICONS, type IconName } from "./icons.generated";
 
 export type { IconName };
 
+/** The app's icon for one of the website's Iconify classes, e.g. icon-[solar--gallery-linear]. */
+export const iconOf = (cls: string) =>
+	cls.slice("icon-[".length, -1).replace("--", ":") as IconName;
+
 /** The website's icons (Iconify Solar, scripts/icons.mjs), by name. */
 export function Icon({
 	name,

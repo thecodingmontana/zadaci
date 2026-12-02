@@ -3,6 +3,7 @@ import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import {
 	Image,
 	Modal,
+	Platform,
 	Pressable,
 	ScrollView,
 	Text,
@@ -14,6 +15,10 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { useUniwind } from "uniwind";
 import { LABELS, priority } from "@zadaci/shared/lib/tasks";
 import { Icon, type IconName } from "@/icons";
+
+// a text box draws its own border; the browser's focus ring (web preview only) would double it
+export const noOutline =
+	Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {};
 
 // The website's task pieces (q/status-icon.tsx, tasks/bits.tsx, q/av.tsx, tasks/pick.tsx) drawn
 // the same way in the app, with the website's colours (ui.css --q-*).
@@ -391,6 +396,7 @@ export function PickPill({
 											value={q}
 											onChangeText={setQ}
 											autoFocus
+											style={noOutline}
 											className="px-1 font-normal text-base text-foreground"
 											onSubmitEditing={() => {
 												const first = list[0];

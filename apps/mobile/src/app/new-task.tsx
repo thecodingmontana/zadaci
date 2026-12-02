@@ -26,7 +26,8 @@ import {
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
 import { toast } from "@zadaci/shared/lib/toast";
-import { Icon } from "@/icons";
+import { Icon, iconOf } from "@/icons";
+import { noOutline } from "@/workspace/task-bits";
 import { graphql } from "@/lib/api";
 import { useWorkspace } from "@/lib/workspaces";
 import { projectColor } from "@/workspace/parts";
@@ -264,6 +265,7 @@ export default function NewTask() {
 						onFocus={() => setFocus(true)}
 						onBlur={() => setFocus(false)}
 						style={{
+							...noOutline,
 							borderColor: err ? danger : focus ? accent : undefined,
 						}}
 					/>
@@ -283,6 +285,7 @@ export default function NewTask() {
 				</View>
 				<TextInput
 					accessibilityLabel="Description"
+					style={noOutline}
 					placeholder="Add a description… (optional)"
 					placeholderTextColor={q.text3}
 					value={form.description}
@@ -540,6 +543,7 @@ export default function NewTask() {
 						<Icon name="hugeicons:plus-sign" size={14} color={muted} />
 						<TextInput
 							accessibilityLabel="Add a subtask"
+							style={noOutline}
 							placeholder="Add a subtask and press Enter"
 							placeholderTextColor={q.text3}
 							value={sub}
@@ -573,7 +577,7 @@ export default function NewTask() {
 									className="size-[22px] items-center justify-center rounded-md"
 									style={{ backgroundColor: `${k.c}22` }}
 								>
-									<Icon name="solar:paperclip-linear" size={12} color={k.c} />
+									<Icon name={iconOf(k.icon)} size={12} color={k.c} />
 								</View>
 								<Text
 									numberOfLines={1}

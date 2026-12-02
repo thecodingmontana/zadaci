@@ -42,7 +42,7 @@ import {
 	VIEWS,
 } from "@zadaci/shared/lib/onboarding";
 import { toast } from "@zadaci/shared/lib/toast";
-import { Icon, type IconName } from "@/icons";
+import { Icon, type IconName, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
 import * as SecureStore from "@/lib/storage";
@@ -56,9 +56,6 @@ import { SITE_URL } from "@/lib/config";
 const STEPS = 5;
 
 /** The shared choices name Iconify classes ("icon-[solar--target-bold]"); the app's icons are named by their id. */
-const iconOf = (cls: string) =>
-	cls.slice("icon-[".length, -1).replace("--", ":") as IconName;
-
 type Created = { slug: string; inviteCode: string; invites: number };
 
 /** The answers so far, kept on the phone while setting up (the website keeps them in the browser). */
