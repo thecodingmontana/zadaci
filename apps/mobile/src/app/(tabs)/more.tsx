@@ -15,12 +15,7 @@ import { openOnWebsite } from "@/lib/website";
 import { setWorkspace, useWorkspace } from "@/lib/workspaces";
 import { runUpdateCheck } from "@/update-prompt";
 import { Group, Row, WorkspaceLogo } from "@/workspace/list";
-import {
-	Avatar,
-	SkeletonRows,
-	projectColor,
-	TabScreen,
-} from "@/workspace/parts";
+import { Avatar, TabScreen } from "@/workspace/parts";
 
 // The website's sidebar (components/shell/nav.ts), as a page. shortcut: the sections the app
 // doesn't have yet open on the website, marked with an arrow; they move in as they're built.
@@ -162,6 +157,16 @@ export default function More() {
 									icon="solar:buildings-2-linear"
 								/>
 							))}
+						{switching && (
+							<Row
+								icon="solar:add-circle-linear"
+								label="Create workspace"
+								onPress={() => {
+									setSwitching(false);
+									router.push("/onboarding");
+								}}
+							/>
+						)}
 					</View>
 				)}
 
@@ -187,28 +192,6 @@ export default function More() {
 						/>
 					))}
 				</Group>
-
-				{!ws ? (
-					<Group title="Projects">
-						<View className="-mt-px">
-							<SkeletonRows rows={2} />
-						</View>
-					</Group>
-				) : (
-					ws.projects.length > 0 && (
-						<Group title="Projects">
-							{ws.projects.map((p) => (
-								<Row
-									key={p.id}
-									tint={projectColor(p.color)}
-									label={p.title}
-									external
-									onPress={site(`p/${p.id}`)}
-								/>
-							))}
-						</Group>
-					)
-				)}
 
 				<Group title="Account">
 					<View className="flex-row items-center gap-3 px-4 py-3">

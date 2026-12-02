@@ -158,7 +158,11 @@ function Gate() {
 				/>
 				<Stack.Screen
 					name="new-project"
-					options={{ animation: "slide_from_bottom" }}
+					options={{
+						presentation: "transparentModal",
+						animation: "none",
+						contentStyle: { backgroundColor: "transparent" },
+					}}
 				/>
 			</Stack>
 		</>

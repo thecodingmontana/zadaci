@@ -73,6 +73,15 @@ export function CreateSheet({ onClose }: { onClose: () => void }) {
 				]
 			: []),
 		{
+			icon: "solar:buildings-2-linear",
+			title: "Workspace",
+			desc: "Set up a new workspace",
+			go: () => {
+				onClose();
+				router.push("/onboarding");
+			},
+		},
+		{
 			icon: "solar:document-text-linear",
 			title: "Note",
 			desc: "Write a page for the team",

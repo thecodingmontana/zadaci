@@ -132,6 +132,7 @@ const ICONS = {
 	"solar:danger-circle-linear": "solar:danger-circle-linear",
 	"solar:buildings-2-linear": "solar:buildings-2-linear",
 	"solar:pause-linear": "solar:pause-linear",
+	"solar:add-circle-linear": "solar:add-circle-linear",
 };
 
 // and every icon the website's shared lists name (project, team and template icons, file types)
