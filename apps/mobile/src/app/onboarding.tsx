@@ -47,7 +47,7 @@ import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
 import * as SecureStore from "@/lib/storage";
 import { toggleTheme } from "@/lib/theme";
-import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
+import { setWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { SITE_URL } from "@/lib/config";
 
 // A new account's first stop (the website's routes/_authed/onboarding.tsx, for the phone): what
@@ -219,7 +219,7 @@ export default function Onboarding() {
 				inviteCode: data.completeOnboarding.inviteCode,
 				invites: emails.length,
 			});
-			setHasWorkspace(true);
+			setWorkspace(data.completeOnboarding.slug);
 			go(STEPS);
 		} catch (error) {
 			const message =

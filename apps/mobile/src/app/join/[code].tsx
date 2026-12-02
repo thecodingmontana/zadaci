@@ -14,7 +14,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
 import { forgetInvite, rememberInvite } from "@/lib/pending-invite";
-import { setHasWorkspace } from "@/lib/workspaces";
+import { setWorkspace } from "@/lib/workspaces";
 
 /**
  * Where an invite link lands, as on the website: the workspace and who asked you in, then accept
@@ -73,14 +73,21 @@ export default function Join() {
 				{goHome}
 			</AuthShell>
 		);
-	if (invite.joinedSlug)
+	const joined = invite.joinedSlug;
+	if (joined)
 		return (
 			<AuthShell
 				eyebrow="Workspace invite"
 				title={`You're already in ${invite.workspace}`}
 				lead="Nothing to accept: the workspace is in your list."
 			>
-				<Button size="lg" onPress={home}>
+				<Button
+					size="lg"
+					onPress={() => {
+						setWorkspace(joined);
+						home();
+					}}
+				>
 					<Button.Label>Open {invite.workspace}</Button.Label>
 				</Button>
 			</AuthShell>
@@ -119,9 +126,9 @@ export default function Join() {
 	async function accept() {
 		setBusy("join");
 		try {
-			await graphql(JOIN_WORKSPACE, { code });
+			const { joinWorkspace } = await graphql(JOIN_WORKSPACE, { code });
 			forgetInvite();
-			setHasWorkspace(true);
+			setWorkspace(joinWorkspace.slug);
 			toast.success(`You joined ${invite?.workspace}`);
 			home();
 		} catch (e) {

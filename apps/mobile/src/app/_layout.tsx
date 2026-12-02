@@ -11,7 +11,11 @@ import { trackScreen, trackUser } from "@/lib/analytics";
 import { WORKSPACES } from "@zadaci/shared/graphql/operations";
 import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
-import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
+import {
+	chooseWorkspace,
+	setHasWorkspace,
+	useHasWorkspace,
+} from "@/lib/workspaces";
 import { introSeen } from "@/lib/intro";
 import { pendingCode } from "@/lib/pending-code";
 import {
@@ -79,7 +83,7 @@ function Gate() {
 		setHasWorkspace(undefined);
 		if (!userId) return;
 		graphql(WORKSPACES)
-			.then((d) => setHasWorkspace(d.workspaces.length > 0))
+			.then((d) => chooseWorkspace(d.workspaces.map((w) => w.slug)))
 			// offline or the server's down: don't hold the app up over it
 			.catch(() => setHasWorkspace(true));
 	}, [userId]);
