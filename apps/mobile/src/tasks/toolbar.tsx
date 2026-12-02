@@ -44,7 +44,6 @@ const storeKey = (key: string) => `zadaci.view.${key.replace(/[^\w.-]/g, "_")}`;
 /** Per-view filters, sort and grouping, remembered on this phone (the website keeps them per browser). */
 export function useViewState(key: string, initial?: Partial<ViewState>) {
 	const [view, setView] = useState<ViewState>({ ...DEFAULT_VIEW, ...initial });
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- reload only when the view key changes
 	useEffect(() => {
 		let live = true;
 		SecureStore.getItemAsync(storeKey(key))
@@ -56,6 +55,7 @@ export function useViewState(key: string, initial?: Partial<ViewState>) {
 		return () => {
 			live = false;
 		};
+		// oxlint-disable-next-line react-hooks/exhaustive-deps -- reload only when the view key changes
 	}, [key]);
 	const update = (patch: Partial<ViewState>) =>
 		setView((v) => {

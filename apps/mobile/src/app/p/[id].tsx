@@ -2,6 +2,15 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, {
+	runOnJS,
+	SlideInLeft,
+	SlideInRight,
+	useAnimatedStyle,
+	useSharedValue,
+	withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	ACTIVITY,
@@ -56,13 +65,27 @@ export default function ProjectPage() {
 	);
 	const [star, setStar] = useState<boolean | null>(null);
 	const strip = useRef<ComponentRef<typeof ScrollView>>(null);
-	const at = useRef<Record<string, number>>({});
-	// the open tab stays in sight in the scrolling strip
-	useEffect(() => {
-		const x = at.current[tab];
-		if (x !== undefined)
-			strip.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
-	}, [tab]);
+	const at = useRef<Record<string, { x: number; w: number }>>({});
+	// the underline slides from tab to tab, as on Twitter
+	const lineX = useSharedValue(0);
+	const lineW = useSharedValue(0);
+	const line = useAnimatedStyle(() => ({
+		transform: [{ translateX: lineX.value }],
+		width: lineW.value,
+	}));
+	const moveLine = (to: string, animate = true) => {
+		const box = at.current[to];
+		if (!box) return;
+		const ease = { duration: animate ? 220 : 0 };
+		lineX.value = withTiming(box.x, ease);
+		lineW.value = withTiming(box.w, ease);
+		// the open tab stays in sight in the scrolling strip
+		strip.current?.scrollTo({ x: Math.max(0, box.x - 24), animated: true });
+	};
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the open tab changes
+	useEffect(() => moveLine(tab), [tab]);
+	// which way the new tab slides in: 1 from the right, -1 from the left
+	const [dir, setDir] = useState(1);
 
 	const workspace = page.data?.workspace;
 	const project = workspace?.project;
@@ -99,6 +122,27 @@ export default function ProjectPage() {
 		})),
 	];
 	const savedView = project?.savedViews.find((v) => tab === `v:${v.id}`);
+	const go = (next: string) => {
+		const order = tabs.map((t) => t.tab);
+		setDir(order.indexOf(next) >= order.indexOf(tab) ? 1 : -1);
+		setTab(next);
+	};
+	const step = (by: number) => {
+		const order = tabs.map((t) => t.tab);
+		const next = order[order.indexOf(tab) + by];
+		if (next) go(next);
+	};
+	// swiping the page moves to the next or previous tab, except on views that scroll sideways
+	// themselves (the board's columns, the table, the timeline): there the swipe stays in the view
+	const viewType = savedView?.type ?? tab;
+	const swipe = Gesture.Pan()
+		.enabled(!["board", "table", "timeline"].includes(viewType))
+		.activeOffsetX([-24, 24])
+		.failOffsetY([-14, 14])
+		.onEnd((e) => {
+			if (e.translationX < -60 || e.velocityX < -600) runOnJS(step)(1);
+			else if (e.translationX > 60 || e.velocityX > 600) runOnJS(step)(-1);
+		});
 	const canEdit = !!project && hasRight(project.myAccess, "edit");
 
 	return (
@@ -180,14 +224,12 @@ export default function ProjectPage() {
 							accessibilityRole="tab"
 							accessibilityState={{ selected: on }}
 							onLayout={(e) => {
-								at.current[t.tab] = e.nativeEvent.layout.x;
+								const { x, width } = e.nativeEvent.layout;
+								at.current[t.tab] = { x, w: width };
+								if (on) moveLine(t.tab, false);
 							}}
-							onPress={() => setTab(t.tab)}
+							onPress={() => go(t.tab)}
 							className="flex-row items-center gap-1.5 px-2.5 pt-1.5 pb-2.5"
-							style={{
-								borderBottomWidth: 2,
-								borderBottomColor: on ? accent : "transparent",
-							}}
 						>
 							<Icon name={t.icon} size={14} color={on ? accent : q.text2} />
 							<Text
@@ -199,69 +241,80 @@ export default function ProjectPage() {
 						</Pressable>
 					);
 				})}
+				<Animated.View
+					pointerEvents="none"
+					className="absolute bottom-0 left-0 h-0.5 rounded-full"
+					style={[{ backgroundColor: accent }, line]}
+				/>
 			</ScrollView>
 
-			<View className="flex-1">
-				{page.error && !workspace ? (
-					<Text className="p-4 font-normal text-sm text-danger">
-						{page.error}
-					</Text>
-				) : workspace && !project ? (
-					<Empty
-						icon="solar:lock-keyhole-linear"
-						title="You don't have access to this project"
-						hint="Ask its lead to share it with you."
-					/>
-				) : !slug ? null : tab === "overview" ? (
-					project && (
-						<ProjectOverview
-							slug={slug}
-							project={project}
-							stats={workspace?.projectStats.find(
-								(s) => s.projectId === project.id,
-							)}
-							members={workspace?.members ?? []}
-							teams={workspace?.teams ?? []}
-							activity={feed.data?.workspace?.activity ?? []}
-							onEdit={() => setEditing(true)}
-							onShare={() => setSharing(true)}
-							refreshing={refreshing}
-							onRefresh={refresh}
-						/>
-					)
-				) : tab === "activity" ? (
-					<ProjectActivity
-						slug={slug}
-						activity={feed.data?.workspace?.activity}
-						refreshing={feed.refreshing}
-						onRefresh={feed.refresh}
-					/>
-				) : tab === "files" ? (
-					<FilesView
-						slug={slug}
-						projectId={id}
-						members={workspace?.members ?? []}
-					/>
-				) : tab.startsWith("v:") && !savedView ? (
-					project && (
+			<GestureDetector gesture={swipe}>
+				<Animated.View
+					key={tab}
+					className="flex-1"
+					entering={(dir > 0 ? SlideInRight : SlideInLeft).duration(220)}
+				>
+					{page.error && !workspace ? (
+						<Text className="p-4 font-normal text-sm text-danger">
+							{page.error}
+						</Text>
+					) : workspace && !project ? (
 						<Empty
-							icon="hugeicons:filter"
-							title="This view was deleted"
-							hint="Pick another tab to keep going."
+							icon="solar:lock-keyhole-linear"
+							title="You don't have access to this project"
+							hint="Ask its lead to share it with you."
 						/>
-					)
-				) : (
-					<ProjectTasks
-						key={tab}
-						slug={slug}
-						projectId={id}
-						type={(savedView?.type ?? tab) as TaskViewType}
-						milestones={project?.milestones ?? []}
-						color={color}
-						savedView={savedView}
-					/>
-				)}
-			</View>
+					) : !slug ? null : tab === "overview" ? (
+						project && (
+							<ProjectOverview
+								slug={slug}
+								project={project}
+								stats={workspace?.projectStats.find(
+									(s) => s.projectId === project.id,
+								)}
+								members={workspace?.members ?? []}
+								teams={workspace?.teams ?? []}
+								activity={feed.data?.workspace?.activity ?? []}
+								onEdit={() => setEditing(true)}
+								onShare={() => setSharing(true)}
+								refreshing={refreshing}
+								onRefresh={refresh}
+							/>
+						)
+					) : tab === "activity" ? (
+						<ProjectActivity
+							slug={slug}
+							activity={feed.data?.workspace?.activity}
+							refreshing={feed.refreshing}
+							onRefresh={feed.refresh}
+						/>
+					) : tab === "files" ? (
+						<FilesView
+							slug={slug}
+							projectId={id}
+							members={workspace?.members ?? []}
+						/>
+					) : tab.startsWith("v:") && !savedView ? (
+						project && (
+							<Empty
+								icon="hugeicons:filter"
+								title="This view was deleted"
+								hint="Pick another tab to keep going."
+							/>
+						)
+					) : (
+						<ProjectTasks
+							key={tab}
+							slug={slug}
+							projectId={id}
+							type={(savedView?.type ?? tab) as TaskViewType}
+							milestones={project?.milestones ?? []}
+							color={color}
+							savedView={savedView}
+						/>
+					)}
+				</Animated.View>
+			</GestureDetector>
 			{project && editing && (
 				<ProjectEditSheet
 					slug={slug ?? ""}
