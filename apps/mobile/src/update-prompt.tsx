@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
 	Alert,
 	AppState,
+	Image,
 	Modal,
 	Platform,
 	Pressable,
@@ -159,12 +160,12 @@ export function UpdatePrompt() {
 				</View>
 				<ScrollView contentContainerClassName="gap-6 px-5 pb-6">
 					<View className="items-center gap-3">
-						<View
-							className="size-[72px] items-center justify-center rounded-3xl"
-							style={{ backgroundColor: `${accent}1f` }}
-						>
-							<Icon name="solar:smartphone-linear" size={34} color={accent} />
-						</View>
+						{/* the app's own icon, as on the home screen */}
+						<Image
+							source={require("../assets/icon.png")}
+							accessibilityIgnoresInvertColors
+							style={{ width: 72, height: 72 }}
+						/>
 						<Text
 							className="text-center font-display text-[30px] leading-[34px] text-foreground"
 							style={{ letterSpacing: -1 }}
