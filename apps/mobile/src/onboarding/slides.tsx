@@ -133,11 +133,7 @@ export function MultiplayerTitle({
 		words.map(() => null),
 	);
 	const [pressed, setPressed] = useState<number | null>(null);
-	const cursors = [
-		useCursor(30, 130),
-		useCursor(170, 136),
-		useCursor(290, 126),
-	];
+	const cursors = [useCursor(30, 96), useCursor(170, 100), useCursor(290, 92)];
 
 	useEffect(() => {
 		if (!active || !ready || reduceMotion) return;
