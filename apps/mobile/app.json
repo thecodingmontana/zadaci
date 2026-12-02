@@ -44,6 +44,10 @@
 			"expo-web-browser",
 			"expo-secure-store",
 			"expo-font",
+			[
+				"expo-notifications",
+				{ "color": "#ea5a32", "defaultChannel": "general" }
+			],
 			"./plugins/with-release-signing"
 		],
 		"experiments": {

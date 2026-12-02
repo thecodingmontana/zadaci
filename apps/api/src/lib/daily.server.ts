@@ -194,6 +194,7 @@ async function remindDue(
 				body: t.name,
 				url: `${appUrl}/w/${t.slug}/p/${t.project_id}?task=${t.task_id}`,
 				tag: t.task_id,
+				kind: "due",
 			})),
 		);
 	}

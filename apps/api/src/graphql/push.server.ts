@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
+import { FCM_PREFIX } from "../lib/fcm.server";
 import { pushPublicKey, sendPushes } from "../lib/push.server";
 import { takeAllowance } from "../lib/rate-limit.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
@@ -20,8 +21,18 @@ export const pushTypeDefs = /* GraphQL */ `
 		unsubscribePush(endpoint: String!): Boolean!
 		"sends a test notification to all of your devices; returns how many got it"
 		testPush: Int!
+		"remembers this phone (its Firebase token) so notifications reach the app"
+		registerAppPush(token: String!): Boolean!
+		unregisterAppPush(token: String!): Boolean!
 	}
 `;
+
+// a Firebase registration token: letters, digits and a few separators, never an address
+const appToken = z
+	.string()
+	.min(20)
+	.max(4096)
+	.regex(/^[\w:.-]+$/);
 
 const subscription = z.object({
 	// only the browsers' own push services: the server posts to this address, so it can't be
@@ -71,6 +82,41 @@ export const pushResolvers = {
 				.where(
 					and(
 						eq(tables.push_subscription.endpoint, args.endpoint),
+						eq(tables.push_subscription.user_id, user.id),
+					),
+				);
+			return true;
+		},
+		registerAppPush: async (
+			_: unknown,
+			args: { token: unknown },
+			ctx: GraphQLContext,
+		) => {
+			const user = requireUser(ctx);
+			const parsed = appToken.safeParse(args.token);
+			if (!parsed.success) badInput("That isn't a valid device token");
+			const endpoint = FCM_PREFIX + parsed.data;
+			// the same phone signing into another account moves over to it
+			await db
+				.insert(tables.push_subscription)
+				.values({ user_id: user.id, endpoint, p256dh: "", auth: "" })
+				.onConflictDoUpdate({
+					target: tables.push_subscription.endpoint,
+					set: { user_id: user.id },
+				});
+			return true;
+		},
+		unregisterAppPush: async (
+			_: unknown,
+			args: { token: string },
+			ctx: GraphQLContext,
+		) => {
+			const user = requireUser(ctx);
+			await db
+				.delete(tables.push_subscription)
+				.where(
+					and(
+						eq(tables.push_subscription.endpoint, FCM_PREFIX + args.token),
 						eq(tables.push_subscription.user_id, user.id),
 					),
 				);

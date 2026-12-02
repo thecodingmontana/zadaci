@@ -245,6 +245,7 @@ export async function queueNotifications(rows: NotificationRow[]) {
 				body: row.snippet ?? ws.name,
 				url: link,
 				tag: row.task_id ?? undefined,
+				kind: row.type,
 			});
 		if (notifKey("email", row, to.prefs))
 			pending.push({

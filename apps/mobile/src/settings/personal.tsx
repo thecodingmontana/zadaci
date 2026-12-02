@@ -1,9 +1,10 @@
 import { Button, Spinner, useThemeColor } from "heroui-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import {
 	ACCOUNT_DELETION,
 	DELETE_MY_ACCOUNT,
+	TEST_PUSH,
 	UPDATE_PREFERENCES,
 } from "@zadaci/shared/graphql/operations";
 import {
@@ -17,6 +18,7 @@ import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
 import { pickAndUploadPicture } from "@/lib/picture";
+import { pushStatus, registerForPush, unregisterPush } from "@/lib/push";
 import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
 import { noOutline, useQ } from "@/workspace/task-bits";
@@ -87,6 +89,94 @@ const hourLabel = (h: number, fmt: string) =>
 		? `${String(h).padStart(2, "0")}:00`
 		: `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
 
+const DEVICE: Record<"loading" | "blocked" | "off" | "on", string> = {
+	loading: "Checking this phone…",
+	blocked:
+		"Notifications are blocked for Zadaci on this phone. Allow them in Android's settings (Apps → Zadaci → Notifications), then come back.",
+	off: "Push is off on this phone. Turn it on to choose what reaches you here; each browser or phone is turned on separately.",
+	on: "This phone gets push notifications for the choices below.",
+};
+
+/** The website's "This device" row (push-device.tsx), for this phone. */
+function PushDevice() {
+	const [state, setState] = useState<keyof typeof DEVICE>("loading");
+	const [busy, setBusy] = useState(false);
+	useEffect(() => {
+		void pushStatus().then(setState);
+	}, []);
+	const run = (job: () => Promise<unknown>, done: string) => {
+		setBusy(true);
+		job()
+			.then(async () => {
+				const now = await pushStatus();
+				setState(now);
+				if (now === "on" || done.endsWith("off here")) toast.success(done);
+				else
+					toast.error("Couldn't turn push on", {
+						desc: "Allow notifications for Zadaci when Android asks, or in Android's settings.",
+					});
+			})
+			.catch((error: Error) =>
+				toast.error("Couldn't change push notifications", {
+					desc: error.message,
+				}),
+			)
+			.finally(() => setBusy(false));
+	};
+	const test = () =>
+		graphql(TEST_PUSH, {})
+			.then((d) =>
+				d.testPush
+					? toast.success("Test notification sent", {
+							desc: "Not seeing it? Check that Android allows notifications for Zadaci, and that Do not disturb is off.",
+						})
+					: toast.error("No device got it", {
+							desc: "Turn push off and on again here.",
+						}),
+			)
+			.catch((error: Error) =>
+				toast.error("Couldn't send a test", { desc: error.message }),
+			);
+	return (
+		<SRow t="This phone" d={DEVICE[state]}>
+			{(state === "on" || state === "off") && (
+				<View className="flex-row gap-2">
+					{state === "on" && (
+						<Button
+							variant="outline"
+							size="sm"
+							onPress={test}
+							isDisabled={busy}
+						>
+							<Button.Label>Send a test</Button.Label>
+						</Button>
+					)}
+					<Button
+						size="sm"
+						variant={state === "on" ? "outline" : "primary"}
+						isDisabled={busy}
+						onPress={() =>
+							state === "on"
+								? run(
+										() => unregisterPush(true),
+										"Push notifications turned off here",
+									)
+								: run(
+										() => registerForPush(true),
+										"Push notifications turned on here",
+									)
+						}
+					>
+						<Button.Label>
+							{state === "on" ? "Turn off" : "Turn on"}
+						</Button.Label>
+					</Button>
+				</View>
+			)}
+		</SRow>
+	);
+}
+
 /** Email, Push, Mentions and Task assignments: `sec` is which of the four. */
 export function NotificationsSection({
 	me,
@@ -95,29 +185,12 @@ export function NotificationsSection({
 	sec,
 }: SectionProps & { sec: string }) {
 	const save = usePrefs(reload);
-	const q = useQ();
 	const section = NOTIF_SECTIONS[sec];
 	if (!section) return null;
 	return (
 		<>
 			<SettingsHeader title={title} lead={section.lead} />
-			{sec === "notif-push" && (
-				// shortcut: the app doesn't register this phone for push yet; these choices apply to
-				// the browsers where push is on. Add the phone once the app has its own push.
-				<View
-					className="mb-2 flex-row items-start gap-3 rounded-xl border border-border p-3.5"
-					style={{ backgroundColor: q.surface2 }}
-				>
-					<Icon name="solar:smartphone-linear" size={18} color={q.text2} />
-					<Text
-						className="flex-1 font-normal text-sm leading-5"
-						style={{ color: q.text2 }}
-					>
-						Push to this phone isn't available in the app yet. These choices
-						apply to the browsers where you've turned push on.
-					</Text>
-				</View>
-			)}
+			{sec === "notif-push" && <PushDevice />}
 			{section.rows.map(([k, t, d]) => (
 				<SToggle
 					key={k}

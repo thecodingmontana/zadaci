@@ -442,6 +442,24 @@ export const TEST_PUSH: TypedDocumentNode<
 	}
 `;
 
+export const REGISTER_APP_PUSH: TypedDocumentNode<
+	{ registerAppPush: boolean },
+	{ token: string }
+> = gql`
+	mutation RegisterAppPush($token: String!) {
+		registerAppPush(token: $token)
+	}
+`;
+
+export const UNREGISTER_APP_PUSH: TypedDocumentNode<
+	{ unregisterAppPush: boolean },
+	{ token: string }
+> = gql`
+	mutation UnregisterAppPush($token: String!) {
+		unregisterAppPush(token: $token)
+	}
+`;
+
 export const UPDATE_PREFERENCES: TypedDocumentNode<
 	{ updatePreferences: unknown },
 	{ patch: unknown }

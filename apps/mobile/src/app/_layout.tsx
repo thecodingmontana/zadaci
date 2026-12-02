@@ -11,6 +11,7 @@ import { trackScreen, trackUser } from "@/lib/analytics";
 import { WORKSPACES } from "@zadaci/shared/graphql/operations";
 import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
+import { openTappedNotifications, registerForPush } from "@/lib/push";
 import { clearQueryCache } from "@/lib/query";
 import {
 	chooseWorkspace,
@@ -81,6 +82,12 @@ function Gate() {
 	}, [pathname]);
 	const userId = session.data?.user.id ?? null;
 	useEffect(() => trackUser(userId), [userId]);
+	// signed in: this phone gets pushes (unless turned off here), and a tapped one opens its page
+	useEffect(() => {
+		if (!userId) return;
+		void registerForPush().catch(() => {});
+		return openTappedNotifications();
+	}, [userId]);
 	// another account (or none) never sees the last one's data
 	useEffect(() => clearQueryCache(), [userId]);
 	// a new account has no workspace yet: it sets one up first, as on the website

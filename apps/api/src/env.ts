@@ -38,6 +38,8 @@ export const env = createEnv({
 		RESEND_API_KEY: optional,
 		VAPID_PUBLIC_KEY: optional,
 		VAPID_PRIVATE_KEY: optional,
+		// the phone app's pushes (Firebase → Project settings → Service accounts → the JSON)
+		FIREBASE_SERVICE_ACCOUNT: optional,
 		CRON_SECRET: optional,
 		UNSPLASH_ACCESS_KEY: optional,
 

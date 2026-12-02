@@ -3,9 +3,11 @@ import * as webpush from "web-push";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
 import { log } from "../evlog";
+import { FCM_PREFIX, fcmReady, sendFcm } from "./fcm.server";
 
-// Web push to the browsers and phones people turned on in Settings → Push. The service
-// worker (public/sw.js) shows each message and opens its link when tapped.
+// Push to the browsers people turned on in Settings → Push (web push; the service worker,
+// public/sw.js, shows each message and opens its link when tapped) and to the phone app
+// (Firebase Cloud Messaging; stored with the browsers, the endpoint marked "fcm:").
 
 const publicKey = env.VAPID_PUBLIC_KEY;
 const privateKey = env.VAPID_PRIVATE_KEY;
@@ -28,11 +30,13 @@ export type PushMessage = {
 	url: string;
 	/** a repeat with the same tag replaces the earlier notification instead of stacking */
 	tag?: string;
+	/** the phone app's Android channel (mention, assign, comment, due), so each can be muted */
+	kind?: string;
 };
 
 /** Sends each message to every device of its person; forgets devices the browser dropped. */
 export async function sendPushes(messages: PushMessage[]) {
-	if (!ready || !messages.length) return 0;
+	if (!(ready || fcmReady()) || !messages.length) return 0;
 	const subs = await db
 		.select()
 		.from(tables.push_subscription)
@@ -47,13 +51,28 @@ export async function sendPushes(messages: PushMessage[]) {
 			subs
 				.filter((s) => s.user_id === userId)
 				.map(async (s) => {
+					if (s.endpoint.startsWith(FCM_PREFIX)) {
+						const result = await sendFcm(
+							s.endpoint.slice(FCM_PREFIX.length),
+							message,
+						);
+						if (result === "sent") sent++;
+						// uninstalled, or the token was replaced: forget this phone
+						if (result === "gone")
+							await db
+								.delete(tables.push_subscription)
+								.where(eq(tables.push_subscription.id, s.id));
+						return;
+					}
+					if (!ready) return;
+					const { kind: _, ...webMessage } = message;
 					try {
 						await webpush.sendNotification(
 							{
 								endpoint: s.endpoint,
 								keys: { p256dh: s.p256dh, auth: s.auth },
 							},
-							JSON.stringify(message),
+							JSON.stringify(webMessage),
 							{ TTL: 86_400 },
 						);
 						sent++;

@@ -35,6 +35,9 @@ export const authClient = createAuthClient({
  * session and shows sign-in. Returns null when signed out, or why it couldn't.
  */
 export async function signOut(): Promise<string | null> {
+	// while still signed in: the server stops pushing to this phone (imported here, not at the
+	// top: push talks to the server, which needs this file)
+	await import("./push").then((m) => m.unregisterPush()).catch(() => {});
 	try {
 		const { error } = await authClient.signOut();
 		if (error) return authError(error);
