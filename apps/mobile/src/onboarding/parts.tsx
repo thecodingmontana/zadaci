@@ -141,32 +141,6 @@ export function Photo({
 	);
 }
 
-export function Faces({
-	count = 3,
-	size = 26,
-}: {
-	count?: number;
-	size?: number;
-}) {
-	return (
-		<View className="flex-row">
-			{PHOTO.faces.slice(0, count).map((face, i) => (
-				<Image
-					key={face}
-					source={face}
-					className="border-2 border-surface"
-					style={{
-						width: size,
-						height: size,
-						borderRadius: size / 2,
-						marginLeft: i ? -8 : 0,
-					}}
-				/>
-			))}
-		</View>
-	);
-}
-
 /** A white card, as the website's surfaces: 10px corners, a hairline and a soft shadow. */
 export function Card({
 	children,
