@@ -89,6 +89,8 @@ overrides:
   "@better-auth/core": 1.7.18
   # @vercel/functions → @vercel/oidc → execa pins 7.0.x, which has a critical advisory (GHSA-ghv9-86vm-4v8m)
   cross-spawn: ">=7.1.0"
+  # React Native Firebase → firebase → @firebase/firestore pins an older one with a high advisory (GHSA-m9gg-hp2v-232j)
+  "@grpc/grpc-js": ">=1.13.6"
 peerDependencyRules:
   allowedVersions:
     # production already runs KaTeX 0.19 with the math extension (it lists up to 0.18)
