@@ -19,7 +19,21 @@
 				"backgroundColor": "#F97452",
 				"foregroundImage": "./assets/android-icon-foreground.png"
 			},
-			"predictiveBackGestureEnabled": false
+			"predictiveBackGestureEnabled": false,
+			"intentFilters": [
+				{
+					"action": "VIEW",
+					"autoVerify": true,
+					"category": ["BROWSABLE", "DEFAULT"],
+					"data": [
+						{
+							"scheme": "https",
+							"host": "zadaci.vercel.app",
+							"pathPrefix": "/join/"
+						}
+					]
+				}
+			]
 		},
 		"ios": {
 			"bundleIdentifier": "zadaci.thecodingmontana.app"

@@ -1,6 +1,6 @@
 import "../global.css";
 import { useFonts } from "expo-font";
-import { Redirect, router, Stack, useSegments } from "expo-router";
+import { Redirect, router, Stack, usePathname, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
@@ -14,6 +14,11 @@ import { authClient } from "@/lib/auth";
 import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { introSeen } from "@/lib/intro";
 import { pendingCode } from "@/lib/pending-code";
+import {
+	loadInvite,
+	pendingInvite,
+	rememberInvite,
+} from "@/lib/pending-invite";
 import { loadTheme } from "@/lib/theme";
 import { Toaster } from "@/toast";
 
@@ -49,7 +54,7 @@ function Gate() {
 	useEffect(
 		() =>
 			void loadTheme()
-				.then(() => Promise.all([introSeen(), pendingCode()]))
+				.then(() => Promise.all([introSeen(), pendingCode(), loadInvite()]))
 				.then(([intro, email]) => {
 					setCodeFor(email);
 					setSeen(intro);
@@ -60,6 +65,12 @@ function Gate() {
 	// the route pattern, e.g. /p/[id]: which screens get used, not whose
 	const route = `/${segments.join("/")}`;
 	useEffect(() => trackScreen(route), [route]);
+	// an invite link opened signed out is sent to sign-in before its screen shows: keep it here
+	const pathname = usePathname();
+	useEffect(() => {
+		const code = /^\/join\/([^/]+)$/.exec(pathname)?.[1];
+		if (code) rememberInvite(code);
+	}, [pathname]);
 	const userId = session.data?.user.id ?? null;
 	useEffect(() => trackUser(userId), [userId]);
 	// a new account has no workspace yet: it sets one up first, as on the website
@@ -99,9 +110,20 @@ function Gate() {
 	const signedOutPage = SIGNED_OUT.includes(segments[0] ?? "");
 	if (!session.data && !signedOutPage)
 		return <Redirect href={seen ? "/sign-in" : "/welcome"} />;
+	// an invite link opened before signing in comes first: joining it is a workspace too
+	const invite = pendingInvite();
 	if (session.data && signedOutPage)
-		return <Redirect href={hasWorkspace ? "/" : "/onboarding"} />;
-	if (session.data && !hasWorkspace && segments[0] !== "onboarding")
+		return (
+			<Redirect
+				href={invite ? `/join/${invite}` : hasWorkspace ? "/" : "/onboarding"}
+			/>
+		);
+	if (
+		session.data &&
+		!hasWorkspace &&
+		segments[0] !== "onboarding" &&
+		segments[0] !== "join"
+	)
 		return <Redirect href="/onboarding" />;
 	return (
 		<>

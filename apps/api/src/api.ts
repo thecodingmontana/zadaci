@@ -23,6 +23,7 @@ import { handlers as authServerSuffixed } from "./routes/well-known/oauth-author
 import { handlers as protectedResource } from "./routes/well-known/oauth-protected-resource";
 import { handlers as protectedResourceSuffixed } from "./routes/well-known/oauth-protected-resource.$";
 import { handlers as openidConfiguration } from "./routes/well-known/openid-configuration";
+import { handlers as assetLinks } from "./routes/well-known/assetlinks";
 
 /** The assistant's chat pulls in every AI provider's SDK: load it on its first request, not at cold start. */
 const chat: Handlers = {
@@ -54,6 +55,7 @@ const ROUTES: [string, Handlers][] = [
 	["/.well-known/oauth-protected-resource", protectedResource],
 	["/.well-known/oauth-protected-resource/*", protectedResourceSuffixed],
 	["/.well-known/openid-configuration", openidConfiguration],
+	["/.well-known/assetlinks.json", assetLinks],
 ];
 
 /**
