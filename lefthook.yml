@@ -10,7 +10,8 @@ pre-commit:
   jobs:
     - name: format
       glob: "*.{ts,tsx,js,jsx,mjs,json,jsonc,css}"
-      run: pnpm exec oxfmt {staged_files}
+      # some staged files may all be on the formatter's ignore list (styles.css): nothing to do then
+      run: pnpm exec oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
     - name: lint
       glob: "*.{ts,tsx,js,jsx,mjs}"
