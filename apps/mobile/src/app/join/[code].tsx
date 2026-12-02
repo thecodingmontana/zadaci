@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Spinner, useThemeColor } from "heroui-native";
+import { Button, Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { AuthShell, Fine } from "@/auth-shell";
@@ -57,11 +57,25 @@ export default function Join() {
 				{goHome}
 			</AuthShell>
 		);
+	// the page shows at once; only the invite's details wait, in place
 	if (invite === undefined)
 		return (
-			<View className="flex-1 items-center justify-center bg-background">
-				<Spinner />
-			</View>
+			<AuthShell eyebrow="Workspace invite" title="You're invited" lead="">
+				<Skeleton className="-mt-2 h-4 w-4/5 rounded-md" />
+				<View className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-4">
+					<Skeleton className="size-10 rounded-xl" />
+					<View className="flex-1 gap-2">
+						<Skeleton className="h-4 w-2/5 rounded-md" />
+						<Skeleton className="h-3 w-1/4 rounded-md" />
+					</View>
+				</View>
+				<Button size="lg" isDisabled>
+					<Button.Label>Accept and join</Button.Label>
+				</Button>
+				<Button variant="outline" size="lg" isDisabled>
+					<Button.Label>Decline</Button.Label>
+				</Button>
+			</AuthShell>
 		);
 	if (!invite)
 		return (
