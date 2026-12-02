@@ -1,4 +1,3 @@
-import { Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 /** Zadaci's mark, the website's ZadaciLogo. */
@@ -18,20 +17,5 @@ export function ZadaciMark({ size = 32 }: { size?: number }) {
 				fill="#FBF8F6"
 			/>
 		</Svg>
-	);
-}
-
-/** The mark and the name, as in the website's header. */
-export function ZadaciLogo({ size = 28 }: { size?: number }) {
-	return (
-		<View className="flex-row items-center gap-2">
-			<ZadaciMark size={size} />
-			<Text
-				className="font-semibold text-foreground"
-				style={{ fontSize: size * 0.72, letterSpacing: -0.4 }}
-			>
-				Zadaci
-			</Text>
-		</View>
 	);
 }
