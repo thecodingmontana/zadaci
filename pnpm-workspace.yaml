@@ -45,6 +45,8 @@ catalogs:
 allowBuilds:
   # optional setup scripts the app doesn't need
   "@google/genai": false
+  # React Native Firebase pulls in the Firebase JS SDK; its script only writes web config defaults
+  "@firebase/util": false
   esbuild: true
   # its install script would set up git hooks; the root prepare script does that instead
   lefthook: false
