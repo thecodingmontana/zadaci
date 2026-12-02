@@ -228,7 +228,8 @@ export function Hand({
 	}));
 	return (
 		<Animated.View
-			className="absolute top-0 left-0"
+			// wide enough for the name: Android wraps an absolute child to its parent's width
+			className="absolute top-0 left-0 w-[140px]"
 			style={move}
 			pointerEvents="none"
 		>
@@ -253,7 +254,10 @@ export function Hand({
 				className="absolute top-[22px] left-[15px] rounded-full border-[1.5px] border-[#141612] px-2 py-0.5"
 				style={{ backgroundColor: player.color }}
 			>
-				<Text className="font-bold text-[11px] text-[#141612]">
+				<Text
+					numberOfLines={1}
+					className="font-bold text-[11px] text-[#141612]"
+				>
 					{player.name}
 				</Text>
 			</View>
@@ -348,7 +352,7 @@ export function TaskCard({
 								className="size-1.5 rounded-[2px]"
 								style={{ backgroundColor: label.color }}
 							/>
-							<Text className="font-normal text-xs text-[#57544e]">
+							<Text className="font-normal text-xs text-muted">
 								{label.name}
 							</Text>
 						</View>

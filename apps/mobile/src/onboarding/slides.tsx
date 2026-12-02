@@ -133,7 +133,7 @@ export function MultiplayerTitle({
 		words.map(() => null),
 	);
 	const [pressed, setPressed] = useState<number | null>(null);
-	const cursors = [useCursor(30, 96), useCursor(170, 100), useCursor(290, 92)];
+	const cursors = [useCursor(30, 96), useCursor(170, 100), useCursor(250, 92)];
 
 	useEffect(() => {
 		if (!active || !ready || reduceMotion) return;
@@ -194,7 +194,8 @@ export function MultiplayerTitle({
 							className={`font-display text-[32px] leading-[38px] ${owner === null ? "text-foreground" : ""}`}
 							style={{
 								letterSpacing: -1.1,
-								color: owner === null ? undefined : MULTIPLAYER[owner].color,
+								// no color key at all when unowned: an undefined one beats the class on Android
+								...(owner !== null && { color: MULTIPLAYER[owner].color }),
 								transform: [
 									{ rotate: `${pressed === i ? rot - 5 : rot}deg` },
 									{ scale: pressed === i ? 0.88 : 1 },
@@ -220,6 +221,8 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 	const column = (board - 8) / 2;
 	const card = column - 16;
 	const [landY, setLandY] = useState(120);
+	// the moving card's own height: its labels and title wrap differently from phone to phone
+	const [cardH, setCardH] = useState(118);
 	const move = useSharedValue(0);
 	const fade = useSharedValue(1);
 	const molly = useCursor(card / 2 + 30, 150);
@@ -294,7 +297,7 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 								</View>
 							) : (
 								<>
-									<View style={{ height: 118 }} />
+									<View style={{ height: cardH }} />
 									<TaskCard
 										title="Onboarding emails"
 										taskKey="ZAD-31"
@@ -308,7 +311,10 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 				</View>
 			</Float>
 			<Float {...s} x={(width - board) / 2 + 8} y={44} depth={0.12}>
-				<Animated.View style={[{ width: card }, travel]}>
+				<Animated.View
+					style={[{ width: card }, travel]}
+					onLayout={(e) => setCardH(Math.ceil(e.nativeEvent.layout.height))}
+				>
 					<TaskCard
 						title="Public changelog page"
 						taskKey="ZAD-27"
@@ -444,7 +450,7 @@ const CHAT = [
  */
 function TeamArt({ index, progress, width, active }: ArtProps) {
 	const s = { index, progress };
-	const tile = Math.min(width * 0.46, 190);
+	const tile = Math.min(width * 0.38, 170);
 	const beat = useBeat(active, 2400);
 	// the last two messages, and the next one being typed
 	const shown = [beat - 1, beat].filter((b) => b >= 0);
@@ -472,8 +478,8 @@ function TeamArt({ index, progress, width, active }: ArtProps) {
 				<Photo source={PHOTO.office} size={tile * 0.62} round={18} />
 			</Float>
 			<View
-				className="absolute right-6 left-6 gap-2"
-				style={{ top: tile + 62 }}
+				// pinned to the picture's bottom, so the chat always ends clear of the headline
+				className="absolute right-6 bottom-4 left-6 gap-2"
 			>
 				{shown.map((b) => (
 					<Message key={b} {...CHAT[b % CHAT.length]} />

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import {
 	Hand,
@@ -14,21 +14,23 @@ import {
 } from "@/onboarding/parts";
 
 // The sign-in screen's picture: a peek at the workspace you're about to open, with a teammate
-// already working in it.
-const STOPS = [
-	{ x: 120, y: 128, rot: -8 },
-	{ x: 60, y: 70, rot: 6 },
-	{ x: 250, y: 96, rot: -4 },
-];
+// already working in it. Olive taps the task to tick it off (or reopen it), then steps aside.
+const TAP = { x: 96, y: 104, rot: -6 };
+const ASIDE = { x: 178, y: 34, rot: 4 };
 
 export function SignInArt() {
 	const olive = useCursor(200, 160);
-	const beat = useBeat(true, 3200);
-	const done = beat % STOPS.length === 1;
+	const beat = useBeat(true, 2200);
+	const [done, setDone] = useState(false);
 	useEffect(() => {
-		const stop = STOPS[beat % STOPS.length];
+		const tap = beat % 2 === 0;
+		const stop = tap ? TAP : ASIDE;
 		moveCursor(olive, stop.x, stop.y, stop.rot);
-		const t = setTimeout(() => pressCursor(olive), TRAVEL);
+		if (!tap) return;
+		const t = setTimeout(() => {
+			pressCursor(olive);
+			setDone((d) => !d);
+		}, TRAVEL);
 		return () => clearTimeout(t);
 	}, [beat, olive]);
 	return (
