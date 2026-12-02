@@ -11,6 +11,7 @@ import { trackScreen, trackUser } from "@/lib/analytics";
 import { WORKSPACES } from "@zadaci/shared/graphql/operations";
 import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
+import { clearQueryCache } from "@/lib/query";
 import {
 	chooseWorkspace,
 	setHasWorkspace,
@@ -79,6 +80,8 @@ function Gate() {
 	}, [pathname]);
 	const userId = session.data?.user.id ?? null;
 	useEffect(() => trackUser(userId), [userId]);
+	// another account (or none) never sees the last one's data
+	useEffect(() => clearQueryCache(), [userId]);
 	// a new account has no workspace yet: it sets one up first, as on the website
 	const hasWorkspace = useHasWorkspace();
 	useEffect(() => {
@@ -143,14 +146,6 @@ function Gate() {
 			>
 				<Stack.Screen name="welcome" options={{ animation: "fade" }} />
 				{/* the sheet draws its own backdrop and slide, over the page it was opened from */}
-				<Stack.Screen
-					name="create"
-					options={{
-						presentation: "transparentModal",
-						animation: "none",
-						contentStyle: { backgroundColor: "transparent" },
-					}}
-				/>
 				<Stack.Screen
 					name="new-task"
 					options={{

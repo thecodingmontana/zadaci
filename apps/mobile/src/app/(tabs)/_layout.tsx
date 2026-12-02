@@ -1,12 +1,14 @@
-import { router, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { useThemeColor } from "heroui-native";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NOTIFICATION_COUNTS } from "@zadaci/shared/graphql/operations";
 import { Icon, type IconName } from "@/icons";
 import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
+import { CreateSheet } from "@/workspace/create-sheet";
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
 	index: { label: "Home", icon: "solar:home-2-linear" },
@@ -16,7 +18,11 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
 };
 
 /** The bottom bar: two tabs, the + that opens Create, two tabs. */
-function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+function TabBar({
+	state,
+	navigateToTab,
+	onCreate,
+}: BottomTabBarProps & { onCreate: () => void }) {
 	const insets = useSafeAreaInsets();
 	const accent = useThemeColor("accent");
 	const muted = useThemeColor("muted");
@@ -78,7 +84,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel="Create"
-					onPress={() => router.push("/create")}
+					onPress={onCreate}
 					className="h-11 w-16 items-center justify-center rounded-2xl"
 					style={{ backgroundColor: accent, elevation: 3 }}
 				>
@@ -92,19 +98,30 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+	const [creating, setCreating] = useState(false);
+	const close = useCallback(() => setCreating(false), []);
 	return (
-		<Tabs
-			tabBar={(props) => <TabBar {...props} />}
-			screenOptions={{ headerShown: false }}
-		>
-			<Tabs.Screen name="index" />
-			<Tabs.Screen name="my-tasks" />
-			<Tabs.Screen name="notifications" />
-			<Tabs.Screen name="more" />
-			{/* pages the bar doesn't show (reached from More and the top bar), kept under the bar */}
-			<Tabs.Screen name="inbox" />
-			<Tabs.Screen name="projects" />
-			<Tabs.Screen name="chat" />
-		</Tabs>
+		<View className="flex-1">
+			<Tabs
+				tabBar={(props) => (
+					<TabBar {...props} onCreate={() => setCreating(true)} />
+				)}
+				screenOptions={{ headerShown: false }}
+			>
+				<Tabs.Screen name="index" />
+				<Tabs.Screen name="my-tasks" />
+				<Tabs.Screen name="notifications" />
+				<Tabs.Screen name="more" />
+				{/* pages the bar doesn't show (reached from More and the top bar), kept under the bar */}
+				<Tabs.Screen name="inbox" />
+				<Tabs.Screen name="projects" />
+				<Tabs.Screen name="chat" />
+			</Tabs>
+			{creating && (
+				<View style={StyleSheet.absoluteFill}>
+					<CreateSheet onClose={close} />
+				</View>
+			)}
+		</View>
 	);
 }

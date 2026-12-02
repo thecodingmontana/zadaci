@@ -2,6 +2,12 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { graphql } from "./api";
 
+// The last answer to each query, so a screen opened again shows it at once while it reloads.
+const cache = new Map<string, unknown>();
+
+/** Signing out: the next account must never see this one's data. */
+export const clearQueryCache = () => cache.clear();
+
 /**
  * One of the website's queries for a screen: loads when the screen comes into view (and again each
  * time it comes back, so changes made elsewhere show), keeping what it had while it reloads.
@@ -11,10 +17,13 @@ export function useQuery<Result, Variables>(
 	operation: Parameters<typeof graphql<Result, Variables>>[0],
 	variables: Variables | null,
 ) {
-	const [data, setData] = useState<Result>();
+	const key = JSON.stringify(variables);
+	const id = `${operation.loc?.source.body}\n${key}`;
+	const [data, setData] = useState<Result | undefined>(
+		() => cache.get(id) as Result | undefined,
+	);
 	const [error, setError] = useState<string | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const key = JSON.stringify(variables);
 	const latest = useRef(0);
 
 	const load = useCallback(async () => {
@@ -23,13 +32,14 @@ export function useQuery<Result, Variables>(
 		try {
 			const result = await graphql(operation, variables);
 			if (run !== latest.current) return;
+			cache.set(id, result);
 			setData(result);
 			setError(null);
 		} catch (e) {
 			if (run === latest.current) setError((e as Error).message);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `variables`
-	}, [operation, key]);
+	}, [operation, key, id]);
 
 	useFocusEffect(
 		useCallback(() => {

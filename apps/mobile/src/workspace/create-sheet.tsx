@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import { Pressable, Text, View } from "react-native";
+import { useEffect } from "react";
+import { BackHandler, Pressable, Text, View } from "react-native";
 import { SHELL } from "@zadaci/shared/graphql/operations";
 import { can, canInvite } from "@zadaci/shared/lib/permissions";
 import { Icon, type IconName } from "@/icons";
@@ -17,8 +18,11 @@ type Item = {
 	external?: boolean;
 };
 
-/** The + button's sheet: what you can make in this workspace. */
-export default function Create() {
+/**
+ * The + button's sheet: what you can make in this workspace. Drawn over the tabs, not a screen of
+ * its own, so it opens on the tap with nothing to load.
+ */
+export function CreateSheet({ onClose }: { onClose: () => void }) {
 	const accent = useThemeColor("accent");
 	const muted = useThemeColor("muted");
 	const slug = useWorkspace();
@@ -26,8 +30,17 @@ export default function Create() {
 	const editable = ws?.projects.some(
 		(p) => p.myAccess === "edit" || p.myAccess === "full",
 	);
-	const then = (path: "/new-task" | "/new-project" | "/invite") => () =>
-		router.replace(path);
+	useEffect(() => {
+		const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+			onClose();
+			return true;
+		});
+		return () => sub.remove();
+	}, [onClose]);
+	const then = (path: "/new-task" | "/new-project" | "/invite") => () => {
+		onClose();
+		router.push(path);
+	};
 	const items: Item[] = [
 		...(editable
 			? [
@@ -63,19 +76,25 @@ export default function Create() {
 			icon: "solar:document-text-linear",
 			title: "Note",
 			desc: "Write a page for the team",
-			go: () => openOnWebsite(`/w/${slug}/notes`),
+			go: () => {
+				onClose();
+				openOnWebsite(`/w/${slug}/notes`);
+			},
 			external: true,
 		},
 		{
 			icon: "solar:bookmark-linear",
 			title: "Bookmark",
 			desc: "Save a link to a collection",
-			go: () => openOnWebsite(`/w/${slug}/bookmarks`),
+			go: () => {
+				onClose();
+				openOnWebsite(`/w/${slug}/bookmarks`);
+			},
 			external: true,
 		},
 	];
 	return (
-		<Sheet title="Create">
+		<Sheet title="Create" onClose={onClose}>
 			<View className="px-4 pb-2">
 				{items.map((it, i) => (
 					<Pressable
