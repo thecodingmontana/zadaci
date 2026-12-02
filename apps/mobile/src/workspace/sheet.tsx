@@ -21,12 +21,15 @@ import { Icon } from "@/icons";
 export function Sheet({
 	title,
 	busy,
+	onClose,
 	footer,
 	children,
 }: {
 	title: string;
 	/** while saving, the sheet stays put */
 	busy?: boolean;
+	/** for a sheet that isn't its own screen; screens close by going back */
+	onClose?: () => void;
 	footer?: ReactNode;
 	children: ReactNode;
 }) {
@@ -34,7 +37,7 @@ export function Sheet({
 	const muted = useThemeColor("muted");
 	const border = useThemeColor("border");
 	const y = useSharedValue(0);
-	const close = () => !busy && router.back();
+	const close = () => !busy && (onClose ? onClose() : router.back());
 	const drag = Gesture.Pan()
 		.onChange((e) => {
 			y.value = Math.max(0, y.value + e.changeY);

@@ -1,0 +1,211 @@
+import { router } from "expo-router";
+import { useThemeColor } from "heroui-native";
+import type { ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "@/icons";
+import { PickPill, useQ } from "@/workspace/task-bits";
+
+// The website's settings pieces (components/settings/ui.tsx), for a phone: a section's page, its
+// heading, blocks with a title, and rows of a setting with its control under it.
+
+/** A settings page: back, then the section scrolling under it. */
+export function SettingsPage({ children }: { children: ReactNode }) {
+	const insets = useSafeAreaInsets();
+	const foreground = useThemeColor("foreground");
+	return (
+		<View className="flex-1 bg-background">
+			<View className="px-3" style={{ paddingTop: insets.top + 6 }}>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Back"
+					onPress={() => router.back()}
+					className="size-10 items-center justify-center"
+				>
+					<Icon name="chevronLeft" color={foreground} />
+				</Pressable>
+			</View>
+			<ScrollView
+				contentContainerClassName="px-4 pt-2"
+				contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+				keyboardShouldPersistTaps="handled"
+			>
+				{children}
+			</ScrollView>
+		</View>
+	);
+}
+
+/** The section's name and what it's for. */
+export function SettingsHeader({
+	title,
+	lead,
+}: {
+	title: string;
+	lead: string;
+}) {
+	const q = useQ();
+	return (
+		<View className="mb-5 gap-1">
+			<Text
+				className="font-semibold text-[22px] text-foreground"
+				style={{ letterSpacing: -0.3 }}
+			>
+				{title}
+			</Text>
+			<Text
+				className="font-normal text-[15px] leading-5"
+				style={{ color: q.text2 }}
+			>
+				{lead}
+			</Text>
+		</View>
+	);
+}
+
+/** A titled group of settings, with a line under its title (red for the danger zone). */
+export function SBlock({
+	title,
+	danger,
+	children,
+}: {
+	title?: string;
+	danger?: boolean;
+	children: ReactNode;
+}) {
+	const q = useQ();
+	return (
+		<View className="mb-6">
+			{title && (
+				<Text
+					className="border-b border-border pb-3 font-semibold text-[15px]"
+					style={{ color: danger ? q.red : undefined }}
+				>
+					{title}
+				</Text>
+			)}
+			{children}
+		</View>
+	);
+}
+
+/** One setting: its name, a line about it, and the control under them. */
+export function SRow({
+	t,
+	d,
+	children,
+}: {
+	t: string;
+	d?: ReactNode;
+	children?: ReactNode;
+}) {
+	const q = useQ();
+	return (
+		<View className="gap-3 border-b border-border py-4">
+			<View className="gap-1">
+				<Text className="font-medium text-[15px] text-foreground">{t}</Text>
+				{d && (
+					<Text
+						className="font-normal text-sm leading-5"
+						style={{ color: q.text2 }}
+					>
+						{d}
+					</Text>
+				)}
+			</View>
+			{children}
+		</View>
+	);
+}
+
+/** The website's select: the chosen option, a chevron, and the list in a popover. */
+export function Select({
+	value,
+	options,
+	onChange,
+	label,
+}: {
+	value: string;
+	options: readonly (readonly [string, string])[];
+	onChange: (value: string) => void;
+	label: string;
+}) {
+	const q = useQ();
+	return (
+		<View className="flex-row">
+			<PickPill
+				label={label}
+				width={280}
+				className="h-10 min-w-[180px] flex-row items-center justify-between gap-3 rounded-lg border border-border bg-surface px-3"
+				pill={
+					<>
+						<Text
+							numberOfLines={1}
+							className="font-normal text-[15px] text-foreground"
+						>
+							{options.find(([k]) => k === value)?.[1] ?? value}
+						</Text>
+						<Icon
+							name="solar:alt-arrow-down-linear"
+							size={14}
+							color={q.text2}
+						/>
+					</>
+				}
+				items={options.map(([k, n]) => ({ id: k, name: n, on: k === value }))}
+				onPick={onChange}
+			/>
+		</View>
+	);
+}
+
+/** Colour dots to pick from, the chosen one ringed (with a tick when `checkmark`). */
+export function Swatches({
+	colors,
+	value,
+	onPick,
+	label,
+	size = 26,
+	checkmark,
+}: {
+	colors: readonly (readonly [string, string])[];
+	value: string | null;
+	onPick: (key: string) => void;
+	label: string;
+	size?: number;
+	checkmark?: boolean;
+}) {
+	const foreground = useThemeColor("foreground");
+	return (
+		<View accessibilityLabel={label} className="flex-row flex-wrap gap-2.5">
+			{colors.map(([key, color]) => {
+				const on = key === value;
+				return (
+					<Pressable
+						key={key}
+						accessibilityRole="radio"
+						accessibilityState={{ selected: on }}
+						accessibilityLabel={key}
+						onPress={() => onPick(key)}
+						className="items-center justify-center rounded-full"
+						style={{
+							width: size + 6,
+							height: size + 6,
+							borderWidth: 2,
+							borderColor: on ? foreground : "transparent",
+						}}
+					>
+						<View
+							className="items-center justify-center rounded-full"
+							style={{ width: size, height: size, backgroundColor: color }}
+						>
+							{on && checkmark && (
+								<Icon name="tick" size={size * 0.55} color="#fff" />
+							)}
+						</View>
+					</Pressable>
+				);
+			})}
+		</View>
+	);
+}

@@ -1,0 +1,47 @@
+import { useLocalSearchParams } from "expo-router";
+import { Text } from "react-native";
+import { SETTINGS } from "@zadaci/shared/graphql/operations";
+import { useQuery } from "@/lib/query";
+import { useWorkspace } from "@/lib/workspaces";
+import {
+	AppearanceSection,
+	DateTimeSection,
+	LanguageSection,
+	WorkspaceSection,
+} from "@/settings/general";
+import { SECTIONS } from "@/settings/sections";
+import { SettingsPage } from "@/settings/ui";
+import { LoadingCards } from "@/workspace/parts";
+
+/** One settings section, its content as on the website. */
+export default function SettingsSection() {
+	const { sec } = useLocalSearchParams<{ sec: string }>();
+	const slug = useWorkspace();
+	const q = useQuery(SETTINGS, slug ? { slug } : null);
+	const title = SECTIONS.find((s) => s.sec === sec)?.label ?? "Settings";
+	const workspace = q.data?.workspace;
+	if (sec === "appearance")
+		return (
+			<SettingsPage>
+				<AppearanceSection title={title} />
+			</SettingsPage>
+		);
+	if (!q.data || !workspace || !slug)
+		return (
+			<SettingsPage>
+				{q.error ? (
+					<Text className="font-normal text-sm text-danger">{q.error}</Text>
+				) : (
+					<LoadingCards />
+				)}
+			</SettingsPage>
+		);
+	const props = { slug, me: q.data.me, workspace, title, reload: q.reload };
+	return (
+		<SettingsPage>
+			{sec === "workspace" && <WorkspaceSection {...props} />}
+			{sec === "language" && <LanguageSection {...props} />}
+			{sec === "datetime" && <DateTimeSection {...props} />}
+		</SettingsPage>
+	);
+}

@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authClient } from "@/lib/auth";
+import { SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { pstat } from "@zadaci/shared/lib/projects";
@@ -217,7 +218,18 @@ export function Avatar({
 	size?: number;
 }) {
 	if (image)
-		return (
+		return /\/svg(\?|$)/.test(image) ? (
+			<View
+				style={{
+					width: size,
+					height: size,
+					borderRadius: size / 2,
+					overflow: "hidden",
+				}}
+			>
+				<SvgUri uri={image} width={size} height={size} />
+			</View>
+		) : (
 			<Image
 				source={{ uri: image }}
 				style={{ width: size, height: size, borderRadius: size / 2 }}

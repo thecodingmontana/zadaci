@@ -11,7 +11,7 @@ import {
 	useWindowDimensions,
 	View,
 } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Path, Rect, SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
 import { LABELS, priority } from "@zadaci/shared/lib/tasks";
 import { Icon, type IconName } from "@/icons";
@@ -227,7 +227,19 @@ export function Av({
 			/>
 		);
 	if (image)
-		return (
+		return /\/svg(\?|$)/.test(image) ? (
+			// generated avatars are SVG, which Image can't draw
+			<View
+				style={{
+					width: size,
+					height: size,
+					borderRadius: size / 2,
+					overflow: "hidden",
+				}}
+			>
+				<SvgUri uri={image} width={size} height={size} />
+			</View>
+		) : (
 			<Image
 				source={{ uri: image }}
 				style={{ width: size, height: size, borderRadius: size / 2 }}
