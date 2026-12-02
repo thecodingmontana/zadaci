@@ -135,25 +135,3 @@ export const SECTIONS: {
 		icon: "solar:shield-check-linear",
 	},
 ];
-
-/** The sections the app has built; the rest open on the website until they move in. */
-export const BUILT = new Set([
-	"workspace",
-	"appearance",
-	"language",
-	"datetime",
-	"notif-email",
-	"notif-push",
-	"notif-mentions",
-	"notif-assign",
-	"profile",
-	"preferences",
-	"shortcuts",
-	"members",
-	"teams",
-	"projects",
-	"permissions",
-	"passkeys",
-	"sessions",
-	"2fa",
-]);

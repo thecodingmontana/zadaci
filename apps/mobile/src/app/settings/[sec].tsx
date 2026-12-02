@@ -15,6 +15,12 @@ import {
 	ProfileSection,
 	ShortcutsSection,
 } from "@/settings/personal";
+import { AiSection } from "@/settings/ai";
+import {
+	BookmarksSection,
+	CollectionsSection,
+	NotesSection,
+} from "@/settings/content";
 import { SECTIONS } from "@/settings/sections";
 import {
 	PasskeysSection,
@@ -44,6 +50,12 @@ export default function SettingsSection() {
 				{sec === "passkeys" && <PasskeysSection title={title} />}
 				{sec === "sessions" && <SessionsSection title={title} />}
 				{sec === "2fa" && <TwoFactorSection title={title} />}
+			</SettingsPage>
+		);
+	if (sec === "ai")
+		return (
+			<SettingsPage>
+				<AiSection title={title} />
 			</SettingsPage>
 		);
 	if (sec === "shortcuts")
@@ -85,6 +97,9 @@ export default function SettingsSection() {
 			{sec === "teams" && <TeamsSection {...props} />}
 			{sec === "projects" && <ProjectsSection {...props} />}
 			{sec === "permissions" && <PermissionsSection {...props} />}
+			{sec === "notes" && <NotesSection {...props} />}
+			{sec === "bookmarks" && <BookmarksSection {...props} />}
+			{sec === "collections" && <CollectionsSection {...props} />}
 			{sec === "preferences" && <PreferencesSection {...props} />}
 		</SettingsPage>
 	);
