@@ -26,11 +26,11 @@ import {
 import { Icon, type IconName } from "@/icons";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
-import { LoadingCards, projectColor } from "@/workspace/parts";
+import { projectColor, SkeletonCards } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
 import {
 	labelColor,
-	noOutline,
+	oneLine,
 	PickPill,
 	PrIcon,
 	StatusIcon,
@@ -265,8 +265,8 @@ export default function MyTasks() {
 										color={k === "list" ? undefined : q.text2}
 									/>
 									<Text
-										className="font-medium text-sm"
-										style={{ color: k === "list" ? undefined : q.text2 }}
+										className="font-medium text-sm text-foreground"
+										style={k === "list" ? undefined : { color: q.text2 }}
 									>
 										{n}
 									</Text>
@@ -296,8 +296,8 @@ export default function MyTasks() {
 							placeholderTextColor={q.text3}
 							value={view.q}
 							onChangeText={(v) => setView({ q: v })}
-							style={noOutline}
-							className="flex-1 font-normal text-sm text-foreground"
+							style={oneLine}
+							className="h-full flex-1 font-normal text-sm text-foreground"
 						/>
 					</View>
 					<PickPill
@@ -433,7 +433,7 @@ export default function MyTasks() {
 					{t.error ? (
 						<Text className="font-normal text-sm text-danger">{t.error}</Text>
 					) : (
-						<LoadingCards />
+						<SkeletonCards />
 					)}
 				</View>
 			) : (

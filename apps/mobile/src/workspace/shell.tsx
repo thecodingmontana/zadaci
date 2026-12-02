@@ -12,10 +12,11 @@ import { Icon } from "@/icons";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { UpdateButton } from "@/update-prompt";
-import { Me } from "./parts";
+import { Me, ThemeToggle } from "./parts";
 import { useQ } from "./task-bits";
 
-// The app's page frame: a slim row with search and Zad on the left and your avatar on the right
+// The app's page frame: a slim row with search and Zad on the left, the theme toggle and your
+// avatar on the right
 // (the website's top bar isn't needed: the tabs hold Alerts and +), then the page.
 
 /** Search and Zad on the left, the account avatar (to More) on the right. */
@@ -49,6 +50,7 @@ export function TopBar() {
 			{icon("hugeicons:ai-magic", "Zad", () => openOnWebsite(`/w/${slug}`))}
 			<View className="flex-1" />
 			<UpdateButton />
+			<ThemeToggle />
 			<Me size={32} />
 		</View>
 	);

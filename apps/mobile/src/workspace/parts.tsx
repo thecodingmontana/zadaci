@@ -11,6 +11,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authClient } from "@/lib/auth";
+import { toggleTheme } from "@/lib/theme";
+import { useQ } from "./task-bits";
 import { UpdateButton } from "@/update-prompt";
 import { SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
@@ -123,18 +125,51 @@ export function Empty({
 }
 
 /** The shape of a tab's page while its data loads. */
-export function LoadingCards() {
+const WIDTHS = ["72%", "54%", "80%", "62%", "48%", "68%"] as const;
+
+/** List rows still loading, shaped like the rows: a dot (or a face) and a line of text. */
+export function SkeletonRows({
+	rows = 3,
+	avatar,
+}: {
+	rows?: number;
+	avatar?: boolean;
+}) {
 	return (
-		<View className="gap-3">
-			<View className="flex-row gap-3">
-				<Skeleton className="h-24 flex-1 rounded-2xl" />
-				<Skeleton className="h-24 flex-1 rounded-2xl" />
-			</View>
-			<View className="flex-row gap-3">
-				<Skeleton className="h-24 flex-1 rounded-2xl" />
-				<Skeleton className="h-24 flex-1 rounded-2xl" />
-			</View>
-			<Skeleton className="h-64 rounded-2xl" />
+		<View accessibilityLabel="Loading" accessibilityRole="progressbar">
+			{WIDTHS.slice(0, rows).map((w) => (
+				<View
+					key={w}
+					className="flex-row items-center gap-3 border-t border-border px-4 py-3"
+				>
+					<Skeleton
+						className={avatar ? "size-6 rounded-full" : "size-4 rounded-full"}
+					/>
+					<Skeleton className="h-3.5 rounded-md" style={{ width: w }} />
+				</View>
+			))}
+		</View>
+	);
+}
+
+/** Cards still loading, shaped like the cards: a title line and two shorter lines. */
+export function SkeletonCards({ count = 3 }: { count?: number }) {
+	return (
+		<View
+			className="gap-3"
+			accessibilityLabel="Loading"
+			accessibilityRole="progressbar"
+		>
+			{WIDTHS.slice(0, count).map((w) => (
+				<View
+					key={w}
+					className="gap-2.5 rounded-2xl border border-border bg-surface p-4"
+				>
+					<Skeleton className="h-4 rounded-md" style={{ width: w }} />
+					<Skeleton className="h-3 w-1/2 rounded-md" />
+					<Skeleton className="h-3 w-1/3 rounded-md" />
+				</View>
+			))}
 		</View>
 	);
 }
@@ -189,6 +224,7 @@ export function TabScreen({
 				</View>
 				<View className="flex-row items-center gap-1">
 					<UpdateButton />
+					<ThemeToggle />
 					<Me />
 				</View>
 			</View>
@@ -251,5 +287,25 @@ export function Avatar({
 				{name.trim()[0]?.toUpperCase() ?? "?"}
 			</Text>
 		</View>
+	);
+}
+
+/** Light/dark, beside your avatar: the website's theme toggle (a sun in the dark, a moon in the light). */
+export function ThemeToggle() {
+	const { theme } = useUniwind();
+	const q = useQ();
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel="Toggle theme"
+			onPress={() => toggleTheme(theme)}
+			className="size-9 items-center justify-center rounded-lg"
+		>
+			<Icon
+				name={theme === "dark" ? "sun" : "moon"}
+				size={19}
+				color={q.text2}
+			/>
+		</Pressable>
 	);
 }

@@ -24,6 +24,18 @@ export function setWorkspace(next: string) {
 	notify();
 }
 
+/**
+ * At start: the workspace opened last time shows at once, before the server answers (which then
+ * confirms it, or picks another).
+ */
+export async function openSaved() {
+	const saved = await SecureStore.getItemAsync(KEY).catch(() => null);
+	if (!saved || has !== undefined) return;
+	slug = saved;
+	has = true;
+	notify();
+}
+
 /** The workspaces the account belongs to arrived: keep the remembered one, else the first. */
 export async function chooseWorkspace(slugs: string[]) {
 	const saved = await SecureStore.getItemAsync(KEY).catch(() => null);

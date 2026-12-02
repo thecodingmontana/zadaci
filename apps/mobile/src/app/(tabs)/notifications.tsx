@@ -15,7 +15,7 @@ import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
-import { LoadingCards } from "@/workspace/parts";
+import { SkeletonRows } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
 import { useQ } from "@/workspace/task-bits";
 
@@ -108,7 +108,7 @@ export default function Notifications() {
 								className={`h-8 justify-center rounded-md px-2.5 ${filter === k ? "bg-surface" : ""}`}
 							>
 								<Text
-									className="font-medium text-sm"
+									className="font-medium text-sm text-foreground"
 									style={filter === k ? undefined : { color: q.text2 }}
 								>
 									{label}
@@ -139,7 +139,11 @@ export default function Notifications() {
 				n.error ? (
 					<Text className="font-normal text-sm text-danger">{n.error}</Text>
 				) : (
-					<LoadingCards />
+					<View className="overflow-hidden rounded-2xl border border-border bg-surface">
+						<View className="-mt-px">
+							<SkeletonRows rows={5} avatar />
+						</View>
+					</View>
 				)
 			) : items.length ? (
 				byDay(items).map(([day, list]) => (

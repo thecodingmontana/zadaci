@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Button, useThemeColor } from "heroui-native";
+import { Button, Skeleton, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import {
@@ -19,7 +19,7 @@ import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import {
 	Empty,
-	LoadingCards,
+	SkeletonRows,
 	projectColor,
 	Segments,
 	useProjectStatus,
@@ -107,26 +107,15 @@ export default function Home() {
 		day: "numeric",
 	});
 
-	if (!t.ws || !projects)
-		return (
-			<Page>
-				<PageHead
-					title={title}
-					sub={`${date} · Here's what's happening across your workspace.`}
-				/>
-				{t.error || pj.error ? (
-					<Text className="font-normal text-sm text-danger">
-						{t.error ?? pj.error}
-					</Text>
-				) : (
-					<LoadingCards />
-				)}
-			</Page>
-		);
+	// the page's frame shows at once; only what comes from the server waits, in place
+	const loading = !t.ws || !projects;
+	const failed = t.error ?? pj.error;
 
 	const tasks = t.tasks;
 	const mine = tasks.filter((x) => x.assigneeId === t.meId);
-	const active = projects.projects.filter((p) => p.status !== "complete");
+	const active = (projects?.projects ?? []).filter(
+		(p) => p.status !== "complete",
+	);
 	const open = tasks.filter((x) => !isClosed(x.status));
 	const doneWk = tasks.filter(
 		(x) =>
@@ -162,8 +151,8 @@ export default function Home() {
 		["This week", due(2, 7)],
 	] as const;
 	const statsOf = (id: string) =>
-		projects.projectStats.find((s) => s.projectId === id);
-	const canCreateTask = projects.projects.some(
+		projects?.projectStats.find((s) => s.projectId === id);
+	const canCreateTask = (projects?.projects ?? []).some(
 		(p) => p.status !== "complete" && hasRight(p.myAccess, "edit"),
 	);
 	const member = (id: string | null) => t.ws?.members.find((m) => m.id === id);
@@ -188,15 +177,27 @@ export default function Home() {
 					{label}
 				</Text>
 			</View>
-			<Text className="font-semibold text-2xl" style={{ color: tone }}>
-				{value}
-			</Text>
-			<Text
-				className="font-normal text-sm"
-				style={{ color: noteTone ?? q.text3 }}
-			>
-				{note}
-			</Text>
+			{loading ? (
+				<>
+					<Skeleton className="my-1 h-6 w-8 rounded-md" />
+					<Skeleton className="my-0.5 h-4 w-24 rounded-md" />
+				</>
+			) : (
+				<>
+					<Text
+						className="font-semibold text-2xl text-foreground"
+						style={tone ? { color: tone } : undefined}
+					>
+						{value}
+					</Text>
+					<Text
+						className="font-normal text-sm"
+						style={{ color: noteTone ?? q.text3 }}
+					>
+						{note}
+					</Text>
+				</>
+			)}
 		</Pressable>
 	);
 
@@ -215,6 +216,9 @@ export default function Home() {
 					</View>
 				)}
 			</PageHead>
+			{loading && failed && (
+				<Text className="font-normal text-sm text-danger">{failed}</Text>
+			)}
 
 			<View className="overflow-hidden rounded-2xl border border-border bg-surface">
 				<View className="flex-row border-b border-border">
@@ -271,17 +275,17 @@ export default function Home() {
 								{
 									key: "upcoming",
 									label: "Upcoming",
-									count: lists.upcoming.length,
+									count: loading ? undefined : lists.upcoming.length,
 								},
 								{
 									key: "overdue",
 									label: "Overdue",
-									count: lists.overdue.length,
+									count: loading ? undefined : lists.overdue.length,
 								},
 								{
 									key: "completed",
 									label: "Completed",
-									count: lists.completed.length,
+									count: loading ? undefined : lists.completed.length,
 								},
 							]}
 						/>
@@ -299,7 +303,9 @@ export default function Home() {
 						/>
 					</Pressable>
 				</View>
-				{cur.length ? (
+				{loading ? (
+					<SkeletonRows rows={4} />
+				) : cur.length ? (
 					cur.map((x) => {
 						const done = x.status === "completed";
 						return (
@@ -394,12 +400,13 @@ export default function Home() {
 								</Text>
 							))}
 						</View>
+						{loading && <SkeletonRows rows={3} />}
 						{active.map((p) => {
 							const s = statsOf(p.id);
 							const pct = s?.total ? Math.round((s.done / s.total) * 100) : 0;
 							const st = statusOf(p.status);
 							const people = (s?.memberIds ?? []).flatMap((id) =>
-								projects.members.filter((m) => m.id === id),
+								(projects?.members ?? []).filter((m) => m.id === id),
 							);
 							return (
 								<Pressable
@@ -511,14 +518,18 @@ export default function Home() {
 								>
 									{label}
 								</Text>
-								<Text
-									className="font-medium text-xs"
-									style={{ color: q.text3 }}
-								>
-									{list.length}
-								</Text>
+								{!loading && (
+									<Text
+										className="font-medium text-xs"
+										style={{ color: q.text3 }}
+									>
+										{list.length}
+									</Text>
+								)}
 							</View>
-							{list.length ? (
+							{loading ? (
+								<Skeleton className="my-1.5 h-4 w-3/4 rounded-md" />
+							) : list.length ? (
 								<>
 									{list.slice(0, 4).map((x) => {
 										const m = member(x.assigneeId);
@@ -579,7 +590,9 @@ export default function Home() {
 				}
 			>
 				<View className="px-4 pb-3">
-					{feed.data?.workspace?.activity.length ? (
+					{!feed.data && !feed.error ? (
+						<SkeletonRows rows={3} avatar />
+					) : feed.data?.workspace?.activity.length ? (
 						feed.data.workspace.activity.slice(0, 7).map((a, i, all) => (
 							<View key={a.id} className="flex-row gap-3">
 								<View className="items-center">

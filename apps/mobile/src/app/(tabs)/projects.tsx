@@ -14,12 +14,12 @@ import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import {
-	LoadingCards,
+	SkeletonCards,
 	projectColor,
 	useProjectStatus,
 } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
-import { Av, noOutline, PickPill, useQ } from "@/workspace/task-bits";
+import { Av, oneLine, PickPill, useQ } from "@/workspace/task-bits";
 
 // The website's Projects page (routes/_authed/w/$slug/projects.tsx), in its grid layout.
 
@@ -42,20 +42,8 @@ export default function Projects() {
 	const [status, setStatus] = useState("all");
 	const [sort, setSort] = useState<Sort>("recent");
 	const ws = pj.data?.workspace;
-	if (!ws)
-		return (
-			<Page>
-				<PageHead title="Projects" />
-				{pj.error ? (
-					<Text className="font-normal text-sm text-danger">{pj.error}</Text>
-				) : (
-					<LoadingCards />
-				)}
-			</Page>
-		);
-
 	const statsOf = (id: string) =>
-		ws.projectStats.find((s) => s.projectId === id);
+		ws?.projectStats.find((s) => s.projectId === id);
 	const progressOf = (id: string) => {
 		const s = statsOf(id);
 		return s?.total ? Math.round((s.done / s.total) * 100) : 0;
@@ -68,7 +56,8 @@ export default function Projects() {
 	};
 	const by = sorter[sort];
 	const qq = query.trim().toLowerCase();
-	const projects = ws.projects
+	const all = ws?.projects ?? [];
+	const projects = all
 		.filter(
 			(p) =>
 				(status === "all" || p.status === status) &&
@@ -77,8 +66,8 @@ export default function Projects() {
 					(p.description ?? "").toLowerCase().includes(qq)),
 		)
 		.sort((a, b) => (by(a) > by(b) ? 1 : by(a) < by(b) ? -1 : 0));
-	const active = ws.projects.filter((p) => p.status !== "complete").length;
-	const canCreate = can(ws.role, "createProjects", ws.settings);
+	const active = all.filter((p) => p.status !== "complete").length;
+	const canCreate = !!ws && can(ws.role, "createProjects", ws.settings);
 	const select = (label: string, value: string) => (
 		<>
 			<Text className="font-normal text-sm text-foreground">{value}</Text>
@@ -90,7 +79,9 @@ export default function Projects() {
 		<Page refreshing={pj.refreshing} onRefresh={pj.refresh}>
 			<PageHead
 				title="Projects"
-				sub={`${active} active · ${ws.projects.length - active} completed`}
+				sub={
+					ws ? `${active} active · ${all.length - active} completed` : undefined
+				}
 			>
 				{canCreate && (
 					<View className="flex-row">
@@ -110,8 +101,8 @@ export default function Projects() {
 						placeholderTextColor={q.text3}
 						value={query}
 						onChangeText={setQuery}
-						style={noOutline}
-						className="flex-1 font-normal text-sm text-foreground"
+						style={oneLine}
+						className="h-full flex-1 font-normal text-sm text-foreground"
 					/>
 				</View>
 				<PickPill
@@ -145,12 +136,18 @@ export default function Projects() {
 					onPick={(id) => setSort(id as Sort)}
 				/>
 			</View>
+			{!ws &&
+				(pj.error ? (
+					<Text className="font-normal text-sm text-danger">{pj.error}</Text>
+				) : (
+					<SkeletonCards />
+				))}
 			{projects.map((p) => {
 				const s = statsOf(p.id);
 				const pct = progressOf(p.id);
 				const st = statusOf(p.status);
 				const people = (s?.memberIds ?? []).flatMap((id) =>
-					ws.members.filter((m) => m.id === id),
+					(ws?.members ?? []).filter((m) => m.id === id),
 				);
 				return (
 					<Pressable

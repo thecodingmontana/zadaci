@@ -10,8 +10,8 @@ import {
 	WorkspaceSection,
 } from "@/settings/general";
 import { SECTIONS } from "@/settings/sections";
-import { SettingsPage } from "@/settings/ui";
-import { LoadingCards } from "@/workspace/parts";
+import { SettingsHeader, SettingsPage } from "@/settings/ui";
+import { SkeletonCards } from "@/workspace/parts";
 
 /** One settings section, its content as on the website. */
 export default function SettingsSection() {
@@ -32,7 +32,10 @@ export default function SettingsSection() {
 				{q.error ? (
 					<Text className="font-normal text-sm text-danger">{q.error}</Text>
 				) : (
-					<LoadingCards />
+					<>
+						<SettingsHeader title={title} />
+						<SkeletonCards count={2} />
+					</>
 				)}
 			</SettingsPage>
 		);

@@ -1,6 +1,6 @@
 import * as Application from "expo-application";
 import { router } from "expo-router";
-import { Spinner, useThemeColor } from "heroui-native";
+import { Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
@@ -17,7 +17,7 @@ import { runUpdateCheck } from "@/update-prompt";
 import { Group, Row, WorkspaceLogo } from "@/workspace/list";
 import {
 	Avatar,
-	LoadingCards,
+	SkeletonRows,
 	projectColor,
 	TabScreen,
 } from "@/workspace/parts";
@@ -108,14 +108,19 @@ export default function More() {
 				void counts.refresh();
 			}}
 		>
-			{!ws ? (
-				shell.error ? (
+			<>
+				{shell.error && !ws && (
 					<Text className="font-normal text-sm text-danger">{shell.error}</Text>
+				)}
+				{!ws ? (
+					<View className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface p-4">
+						<Skeleton className="size-10 rounded-xl" />
+						<View className="flex-1 gap-2">
+							<Skeleton className="h-4 w-2/5 rounded-md" />
+							<Skeleton className="h-3 w-1/3 rounded-md" />
+						</View>
+					</View>
 				) : (
-					<LoadingCards />
-				)
-			) : (
-				<>
 					<View className="overflow-hidden rounded-2xl border border-border bg-surface">
 						<Pressable
 							accessibilityRole="button"
@@ -158,31 +163,39 @@ export default function More() {
 								/>
 							))}
 					</View>
+				)}
 
-					<Group title="Workspace">
-						{SECTIONS.map((s) => (
-							<Row
-								key={s.path}
-								icon={s.icon}
-								label={s.label}
-								count={
-									s.count === "inbox"
-										? c?.unreadInbox
-										: s.count === "archive"
-											? c?.archivedCount
-											: undefined
-								}
-								external={!IN_APP[s.path]}
-								onPress={() => {
-									const page = IN_APP[s.path];
-									if (page) router.navigate(page);
-									else site(s.path)();
-								}}
-							/>
-						))}
+				<Group title="Workspace">
+					{SECTIONS.map((s) => (
+						<Row
+							key={s.path}
+							icon={s.icon}
+							label={s.label}
+							count={
+								s.count === "inbox"
+									? c?.unreadInbox
+									: s.count === "archive"
+										? c?.archivedCount
+										: undefined
+							}
+							external={!IN_APP[s.path]}
+							onPress={() => {
+								const page = IN_APP[s.path];
+								if (page) router.navigate(page);
+								else site(s.path)();
+							}}
+						/>
+					))}
+				</Group>
+
+				{!ws ? (
+					<Group title="Projects">
+						<View className="-mt-px">
+							<SkeletonRows rows={2} />
+						</View>
 					</Group>
-
-					{ws.projects.length > 0 && (
+				) : (
+					ws.projects.length > 0 && (
 						<Group title="Projects">
 							{ws.projects.map((p) => (
 								<Row
@@ -194,62 +207,62 @@ export default function More() {
 								/>
 							))}
 						</Group>
-					)}
+					)
+				)}
 
-					<Group title="Account">
-						<View className="flex-row items-center gap-3 px-4 py-3">
-							<Avatar name={user?.name ?? ""} image={user?.image} size={32} />
-							<View className="min-w-0 flex-1">
-								<Text
-									numberOfLines={1}
-									className="font-medium text-sm text-foreground"
-								>
-									{user?.name}
-								</Text>
-								<Text
-									numberOfLines={1}
-									className="font-normal text-xs text-muted"
-								>
-									{user?.email}
-								</Text>
-							</View>
+				<Group title="Account">
+					<View className="flex-row items-center gap-3 px-4 py-3">
+						<Avatar name={user?.name ?? ""} image={user?.image} size={32} />
+						<View className="min-w-0 flex-1">
+							<Text
+								numberOfLines={1}
+								className="font-medium text-sm text-foreground"
+							>
+								{user?.name}
+							</Text>
+							<Text
+								numberOfLines={1}
+								className="font-normal text-xs text-muted"
+							>
+								{user?.email}
+							</Text>
 						</View>
-						<Row
-							icon={theme === "dark" ? "sun" : "moon"}
-							label={theme === "dark" ? "Light theme" : "Dark theme"}
-							onPress={() => toggleTheme(theme)}
-							right={<View />}
-						/>
-						<Row
-							icon="solar:refresh-circle-linear"
-							label={checking ? "Checking for updates…" : "Check for updates"}
-							onPress={async () => {
-								if (checking) return;
-								setChecking(true);
-								await runUpdateCheck();
-								setChecking(false);
-							}}
-							right={
-								checking ? (
-									<Spinner size="sm" />
-								) : (
-									<Text className="font-normal text-xs text-muted">
-										{Application.nativeApplicationVersion
-											? `v${Application.nativeApplicationVersion}`
-											: ""}
-									</Text>
-								)
-							}
-						/>
-						<Row
-							icon="logOut"
-							label={leaving ? "Signing out…" : "Sign out"}
-							onPress={leave}
-							right={leaving ? <Spinner size="sm" /> : <View />}
-						/>
-					</Group>
-				</>
-			)}
+					</View>
+					<Row
+						icon={theme === "dark" ? "sun" : "moon"}
+						label={theme === "dark" ? "Light theme" : "Dark theme"}
+						onPress={() => toggleTheme(theme)}
+						right={<View />}
+					/>
+					<Row
+						icon="solar:refresh-circle-linear"
+						label={checking ? "Checking for updates…" : "Check for updates"}
+						onPress={async () => {
+							if (checking) return;
+							setChecking(true);
+							await runUpdateCheck();
+							setChecking(false);
+						}}
+						right={
+							checking ? (
+								<Spinner size="sm" />
+							) : (
+								<Text className="font-normal text-xs text-muted">
+									{Application.nativeApplicationVersion
+										? `v${Application.nativeApplicationVersion}`
+										: ""}
+								</Text>
+							)
+						}
+					/>
+					<Row
+						icon="logOut"
+						label={leaving ? "Signing out…" : "Sign out"}
+						onPress={leave}
+						right={leaving ? <Spinner size="sm" /> : <View />}
+					/>
+				</Group>
+			</>
 		</TabScreen>
 	);
 }

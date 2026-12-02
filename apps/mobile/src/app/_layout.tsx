@@ -14,6 +14,7 @@ import { authClient } from "@/lib/auth";
 import { clearQueryCache } from "@/lib/query";
 import {
 	chooseWorkspace,
+	openSaved,
 	setHasWorkspace,
 	useHasWorkspace,
 } from "@/lib/workspaces";
@@ -87,6 +88,7 @@ function Gate() {
 	useEffect(() => {
 		setHasWorkspace(undefined);
 		if (!userId) return;
+		void openSaved();
 		graphql(WORKSPACES)
 			.then((d) => chooseWorkspace(d.workspaces.map((w) => w.slug)))
 			// offline or the server's down: don't hold the app up over it

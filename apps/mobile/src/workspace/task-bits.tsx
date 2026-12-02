@@ -20,6 +20,14 @@ import { Icon, type IconName } from "@/icons";
 export const noOutline =
 	Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {};
 
+/** A one-line field in a short box: Android's own padding would push its text off the middle. */
+export const oneLine = {
+	...noOutline,
+	paddingVertical: 0,
+	includeFontPadding: false,
+	textAlignVertical: "center",
+} as const;
+
 // The website's task pieces (q/status-icon.tsx, tasks/bits.tsx, q/av.tsx, tasks/pick.tsx) drawn
 // the same way in the app, with the website's colours (ui.css --q-*).
 

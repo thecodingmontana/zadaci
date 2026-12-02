@@ -27,10 +27,10 @@ function applyAccent(name: Accent) {
 	accent = name;
 	const [light, dark] = ACCENTS[name];
 	Uniwind.updateCSSVariables("light", { "--accent": light });
-	// graphite is light grey in dark mode: dark text on it, as on the website
+	// white on the accent, as on the website; graphite is light grey in dark mode, so dark text on it
 	Uniwind.updateCSSVariables("dark", {
 		"--accent": dark,
-		"--accent-foreground": name === "graphite" ? "#1d1c1a" : "#151514",
+		"--accent-foreground": name === "graphite" ? "#1d1c1a" : "#ffffff",
 	});
 }
 

@@ -42,7 +42,7 @@ export function SettingsHeader({
 	lead,
 }: {
 	title: string;
-	lead: string;
+	lead?: string;
 }) {
 	const q = useQ();
 	return (
@@ -53,12 +53,14 @@ export function SettingsHeader({
 			>
 				{title}
 			</Text>
-			<Text
-				className="font-normal text-[15px] leading-5"
-				style={{ color: q.text2 }}
-			>
-				{lead}
-			</Text>
+			{lead && (
+				<Text
+					className="font-normal text-[15px] leading-5"
+					style={{ color: q.text2 }}
+				>
+					{lead}
+				</Text>
+			)}
 		</View>
 	);
 }
@@ -78,8 +80,8 @@ export function SBlock({
 		<View className="mb-6">
 			{title && (
 				<Text
-					className="border-b border-border pb-3 font-semibold text-[15px]"
-					style={{ color: danger ? q.red : undefined }}
+					className="border-b border-border pb-3 font-semibold text-[15px] text-foreground"
+					style={danger ? { color: q.red } : undefined}
 				>
 					{title}
 				</Text>

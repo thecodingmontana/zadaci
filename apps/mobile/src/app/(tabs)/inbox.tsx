@@ -23,7 +23,7 @@ import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
-import { Empty, LoadingCards, projectColor } from "@/workspace/parts";
+import { Empty, projectColor, SkeletonRows } from "@/workspace/parts";
 import { TopBar } from "@/workspace/shell";
 import { useQ } from "@/workspace/task-bits";
 
@@ -307,15 +307,13 @@ export default function Inbox() {
 							}
 						>
 							{!n.data ? (
-								<View className="p-4">
-									{n.error ? (
-										<Text className="font-normal text-sm text-danger">
-											{n.error}
-										</Text>
-									) : (
-										<LoadingCards />
-									)}
-								</View>
+								n.error ? (
+									<Text className="p-4 font-normal text-sm text-danger">
+										{n.error}
+									</Text>
+								) : (
+									<SkeletonRows rows={6} avatar />
+								)
 							) : list.length ? (
 								list.map(row)
 							) : (
