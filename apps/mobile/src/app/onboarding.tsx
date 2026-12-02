@@ -44,7 +44,7 @@ import {
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
-import { authClient } from "@/lib/auth";
+import { authClient, signOut } from "@/lib/auth";
 import * as SecureStore from "@/lib/storage";
 import { toggleTheme } from "@/lib/theme";
 import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
@@ -166,9 +166,13 @@ export default function Onboarding() {
 	]);
 
 	// as on the website: back to your workspaces if you have one, otherwise leaving signs out
+	const [leaving, setLeaving] = useState(false);
 	async function exit() {
 		if (created || hasWorkspace) return router.replace("/");
-		await authClient.signOut();
+		setLeaving(true);
+		const error = await signOut();
+		setLeaving(false);
+		if (error) toast.error("Couldn't sign out", { desc: error });
 	}
 
 	const inviteLink = created ? `${SITE_URL}/join/${created.inviteCode}` : "";
@@ -528,7 +532,8 @@ export default function Onboarding() {
 				style={{ paddingTop: insets.top + 10 }}
 			>
 				<View className="flex-row items-center gap-1">
-					<Button variant="ghost" size="sm" onPress={exit}>
+					<Button variant="ghost" size="sm" onPress={exit} isDisabled={leaving}>
+						{leaving && <Spinner size="sm" />}
 						<Button.Label>Exit setup</Button.Label>
 					</Button>
 					<Pressable

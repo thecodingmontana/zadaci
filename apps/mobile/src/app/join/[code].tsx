@@ -12,7 +12,7 @@ import {
 import { ROLE_LABEL } from "@zadaci/shared/lib/preferences";
 import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
-import { authClient } from "@/lib/auth";
+import { authClient, signOut } from "@/lib/auth";
 import { forgetInvite, rememberInvite } from "@/lib/pending-invite";
 import { setHasWorkspace } from "@/lib/workspaces";
 
@@ -98,7 +98,11 @@ export default function Join() {
 					onPress={async () => {
 						setBusy("switch");
 						// the invite stays remembered: signing in again lands back here
-						await authClient.signOut();
+						const error = await signOut();
+						if (error) {
+							setBusy(null);
+							toast.error("Couldn't sign out", { desc: error });
+						}
 					}}
 				>
 					{busy === "switch" ? (

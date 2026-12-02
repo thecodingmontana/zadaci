@@ -28,6 +28,24 @@ export const authClient = createAuthClient({
 	],
 });
 
+/**
+ * Signs out on the server first: the screens change only once it has agreed (the session going
+ * away is what takes you to sign-in). Offline, or closed midway, you simply stay signed in; and if
+ * the server signed you out but the app closed before hearing back, the next start finds no
+ * session and shows sign-in. Returns null when signed out, or why it couldn't.
+ */
+export async function signOut(): Promise<string | null> {
+	try {
+		const { error } = await authClient.signOut();
+		if (error) return authError(error);
+	} catch {
+		return "Couldn't reach Zadaci. Check your connection and try again.";
+	}
+	// the next "Continue with Google" asks which account again
+	if (Platform.OS === "android") void GoogleSignin.signOut().catch(() => {});
+	return null;
+}
+
 /** Better Auth's refusal, as a sentence. */
 export const authError = (error: { message?: string } | null | undefined) =>
 	error?.message || "Something went wrong. Try again.";

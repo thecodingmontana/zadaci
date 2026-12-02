@@ -1,16 +1,27 @@
-import { Button, useThemeColor } from "heroui-native";
+import { Button, Spinner, useThemeColor } from "heroui-native";
+import { useState } from "react";
 import { Image, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { toast } from "@zadaci/shared/lib/toast";
-import { authClient } from "@/lib/auth";
+import { authClient, signOut } from "@/lib/auth";
 
 /** Signed in. shortcut: a greeting only until the workspace screens come to the app. */
 export default function Home() {
 	const insets = useSafeAreaInsets();
 	const { data } = authClient.useSession();
 	const foreground = useThemeColor("foreground");
+	const [leaving, setLeaving] = useState(false);
+	async function leave() {
+		setLeaving(true);
+		const error = await signOut();
+		if (error) {
+			setLeaving(false);
+			return toast.error("Couldn't sign out", { desc: error });
+		}
+		toast.success("Signed out");
+	}
 	const user = data?.user;
 	const first = user?.name.split(" ")[0] ?? "there";
 	return (
@@ -52,16 +63,15 @@ export default function Home() {
 				<Button
 					variant="outline"
 					size="lg"
-					onPress={() =>
-						toast.promise(authClient.signOut(), {
-							loading: "Signing out…",
-							success: "Signed out",
-							error: "Couldn't sign out",
-						})
-					}
+					onPress={leave}
+					isDisabled={leaving}
 				>
-					<Icon name="logOut" size={18} color={foreground} />
-					<Button.Label>Sign out</Button.Label>
+					{leaving ? (
+						<Spinner />
+					) : (
+						<Icon name="logOut" size={18} color={foreground} />
+					)}
+					<Button.Label>{leaving ? "Signing out…" : "Sign out"}</Button.Label>
 				</Button>
 			</Animated.View>
 		</View>
