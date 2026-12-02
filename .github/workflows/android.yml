@@ -9,10 +9,16 @@ on:
     tags: ["mobile-v*"]
     paths:
       - "apps/mobile/**"
+      - "packages/shared/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "apps/mobile/**"
+      - "packages/shared/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
