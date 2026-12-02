@@ -9,6 +9,12 @@ import {
 	LanguageSection,
 	WorkspaceSection,
 } from "@/settings/general";
+import {
+	NotificationsSection,
+	PreferencesSection,
+	ProfileSection,
+	ShortcutsSection,
+} from "@/settings/personal";
 import { SECTIONS } from "@/settings/sections";
 import { SettingsHeader, SettingsPage } from "@/settings/ui";
 import { SkeletonCards } from "@/workspace/parts";
@@ -20,6 +26,12 @@ export default function SettingsSection() {
 	const q = useQuery(SETTINGS, slug ? { slug } : null);
 	const title = SECTIONS.find((s) => s.sec === sec)?.label ?? "Settings";
 	const workspace = q.data?.workspace;
+	if (sec === "shortcuts")
+		return (
+			<SettingsPage>
+				<ShortcutsSection title={title} />
+			</SettingsPage>
+		);
 	if (sec === "appearance")
 		return (
 			<SettingsPage>
@@ -45,6 +57,11 @@ export default function SettingsSection() {
 			{sec === "workspace" && <WorkspaceSection {...props} />}
 			{sec === "language" && <LanguageSection {...props} />}
 			{sec === "datetime" && <DateTimeSection {...props} />}
+			{sec.startsWith("notif-") && (
+				<NotificationsSection {...props} sec={sec} />
+			)}
+			{sec === "profile" && <ProfileSection {...props} />}
+			{sec === "preferences" && <PreferencesSection {...props} />}
 		</SettingsPage>
 	);
 }

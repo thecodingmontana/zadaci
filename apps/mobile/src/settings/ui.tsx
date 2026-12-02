@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useThemeColor } from "heroui-native";
+import { Switch, useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -116,6 +116,44 @@ export function SRow({
 				)}
 			</View>
 			{children}
+		</View>
+	);
+}
+
+/** A setting that's on or off: its name and line on the left, the switch on the right. */
+export function SToggle({
+	t,
+	d,
+	value,
+	onChange,
+	disabled,
+}: {
+	t: string;
+	d?: ReactNode;
+	value: boolean;
+	onChange: (value: boolean) => void;
+	disabled?: boolean;
+}) {
+	const q = useQ();
+	return (
+		<View className="flex-row items-center gap-4 border-b border-border py-4">
+			<View className="min-w-0 flex-1 gap-1">
+				<Text className="font-medium text-[15px] text-foreground">{t}</Text>
+				{d && (
+					<Text
+						className="font-normal text-sm leading-5"
+						style={{ color: q.text2 }}
+					>
+						{d}
+					</Text>
+				)}
+			</View>
+			<Switch
+				accessibilityLabel={t}
+				isSelected={value}
+				onSelectedChange={onChange}
+				isDisabled={disabled}
+			/>
 		</View>
 	);
 }

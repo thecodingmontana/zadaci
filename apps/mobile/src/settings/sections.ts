@@ -142,4 +142,11 @@ export const BUILT = new Set([
 	"appearance",
 	"language",
 	"datetime",
+	"notif-email",
+	"notif-push",
+	"notif-mentions",
+	"notif-assign",
+	"profile",
+	"preferences",
+	"shortcuts",
 ]);
