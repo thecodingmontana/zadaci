@@ -17,6 +17,11 @@ import {
 } from "@/settings/personal";
 import { SECTIONS } from "@/settings/sections";
 import {
+	PasskeysSection,
+	SessionsSection,
+	TwoFactorSection,
+} from "@/settings/security";
+import {
 	MembersSection,
 	PermissionsSection,
 	ProjectsSection,
@@ -32,6 +37,15 @@ export default function SettingsSection() {
 	const q = useQuery(SETTINGS, slug ? { slug } : null);
 	const title = SECTIONS.find((s) => s.sec === sec)?.label ?? "Settings";
 	const workspace = q.data?.workspace;
+	// your own account's security: nothing from the workspace to wait for
+	if (sec === "passkeys" || sec === "sessions" || sec === "2fa")
+		return (
+			<SettingsPage>
+				{sec === "passkeys" && <PasskeysSection title={title} />}
+				{sec === "sessions" && <SessionsSection title={title} />}
+				{sec === "2fa" && <TwoFactorSection title={title} />}
+			</SettingsPage>
+		);
 	if (sec === "shortcuts")
 		return (
 			<SettingsPage>

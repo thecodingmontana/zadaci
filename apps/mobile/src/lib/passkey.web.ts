@@ -6,3 +6,7 @@ export function usePasskeys() {
 export async function signInWithPasskey(): Promise<string | null> {
 	return "unavailable";
 }
+
+export async function addPasskey(): Promise<string | null> {
+	return "unavailable";
+}

@@ -153,4 +153,7 @@ export const BUILT = new Set([
 	"teams",
 	"projects",
 	"permissions",
+	"passkeys",
+	"sessions",
+	"2fa",
 ]);

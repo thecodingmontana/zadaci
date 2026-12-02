@@ -60,3 +60,41 @@ export async function signInWithPasskey(): Promise<string | null> {
 		? verified.error.message || "That passkey didn't work. Try again."
 		: null;
 }
+
+/**
+ * "Add a passkey", as the website's: the server's options, the phone's prompt to make one, then
+ * the server saves it. Returns null when added, 'cancelled', 'unavailable', or an error sentence.
+ */
+export async function addPasskey(): Promise<string | null> {
+	if (!Passkey.isSupported()) return "unavailable";
+	const { data: options, error } = await authClient.$fetch<
+		Parameters<typeof Passkey.create>[0]
+	>("/passkey/generate-register-options", { method: "GET" });
+	if (error || !options) return error?.message || "Couldn't start. Try again.";
+	let response: Awaited<ReturnType<typeof Passkey.create>>;
+	try {
+		response = await Passkey.create({
+			...options,
+			rp: { ...options.rp, id: options.rp.id || new URL(SITE_URL).hostname },
+		});
+	} catch (cause) {
+		const text = String((cause as { error?: string })?.error ?? cause);
+		return /cancel/i.test(text)
+			? "cancelled"
+			: "No passkey was made. Try again.";
+	}
+	const verified = await authClient.$fetch("/passkey/verify-registration", {
+		method: "POST",
+		body: {
+			response: {
+				...response,
+				rawId: response.rawId ?? response.id,
+				type: response.type ?? "public-key",
+				clientExtensionResults: response.clientExtensionResults ?? {},
+			},
+		},
+	});
+	return verified.error
+		? verified.error.message || "That passkey couldn't be saved. Try again."
+		: null;
+}
