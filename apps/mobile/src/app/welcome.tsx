@@ -18,7 +18,7 @@ import { GoogleLogo, Icon } from "@/icons";
 import { refreshSession, signInWithGoogle } from "@/lib/auth";
 import { markIntroSeen } from "@/lib/intro";
 import { useTyping } from "@/onboarding/parts";
-import { SLIDES } from "@/onboarding/slides";
+import { MultiplayerTitle, SLIDES } from "@/onboarding/slides";
 
 /** First launch: what Zadaci does, in animated slides, then sign-in. */
 export default function Welcome() {
@@ -187,18 +187,23 @@ function Words({
 	}));
 	return (
 		<Animated.View className="gap-3 px-6 pt-4" style={style}>
-			{title && (
-				<Text
-					className="font-display text-[32px] leading-[36px] text-foreground"
-					style={{ letterSpacing: -1.1 }}
-				>
-					{typed}
-					{typing && <Text className="text-accent">|</Text>}
-					{/* the rest, invisible, so the lead below doesn't jump as the words come */}
-					<Text style={{ color: "transparent" }}>
-						{title.slice(typed.length)}
+			{/* slide 1's headline is the website's multiplayer hero; the others type in */}
+			{index === 0 && title ? (
+				<MultiplayerTitle text={title} active={active} />
+			) : (
+				title && (
+					<Text
+						className="font-display text-[32px] leading-[36px] text-foreground"
+						style={{ letterSpacing: -1.1 }}
+					>
+						{typed}
+						{typing && <Text className="text-accent">|</Text>}
+						{/* the rest, invisible, so the lead below doesn't jump as the words come */}
+						<Text style={{ color: "transparent" }}>
+							{title.slice(typed.length)}
+						</Text>
 					</Text>
-				</Text>
+				)
 			)}
 			<Text className="font-normal text-base leading-6 text-muted">{lead}</Text>
 		</Animated.View>

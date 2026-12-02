@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, Text, View } from "react-native";
 import Animated, {
 	interpolate,
 	useAnimatedStyle,
+	useReducedMotion,
 	useSharedValue,
 	withDelay,
 	withRepeat,
@@ -71,34 +72,9 @@ const GROWTH = { name: "Growth", color: "#ea580c" };
  * Slide 1, after the website's hero: the team's photos sit still around what they're planning,
  * and their live cursors (Olive, Blackie, Molly) take turns gliding to something and pressing it.
  */
-function HeroArt({ index, progress, width, active }: ArtProps) {
+function HeroArt({ index, progress, width }: ArtProps) {
 	const tile = Math.min(width * 0.34, 140);
 	const s = { index, progress };
-	// where the cursors go: on each photo and on the plan, in turn
-	const stops = [
-		{ x: width * 0.24, y: tile * 0.55, rot: -8 },
-		{ x: width * 0.72, y: tile * 0.45, rot: 6 },
-		{ x: width * 0.5, y: tile + 20, rot: -4 },
-		{ x: width * 0.2, y: tile * 1.85, rot: 8 },
-		{ x: width * 0.7, y: tile * 1.75, rot: -6 },
-	];
-	const cursors = [
-		useCursor(width * 0.08, tile * 2.4),
-		useCursor(width * 0.45, tile * 2.5),
-		useCursor(width * 0.8, tile * 2.4),
-	];
-	const beat = useBeat(active, 1400);
-	useEffect(() => {
-		if (!active) return;
-		const p = beat % cursors.length;
-		const stop = stops[(beat * 2 + p) % stops.length];
-		moveCursor(cursors[p], stop.x, stop.y, stop.rot);
-		const t = setTimeout(() => pressCursor(cursors[p]), TRAVEL);
-		return () => clearTimeout(t);
-		// the cursors' shared values and the stops are steady for the screen's life
-		// oxlint-disable-next-line react-hooks/exhaustive-deps
-	}, [beat, active]);
-	const players = [PLAYERS.olive, PLAYERS.blackie, PLAYERS.molly];
 	return (
 		<View className="flex-1">
 			<Float {...s} x={width * 0.07} y={18} rotate={-8} depth={0.5}>
@@ -124,7 +100,117 @@ function HeroArt({ index, progress, width, active }: ArtProps) {
 					</View>
 				</Card>
 			</Float>
-			{players.map((player, i) => (
+		</View>
+	);
+}
+
+// the same scatter on every render (the website's seeded() in multiplayer-text.tsx)
+function seeded(n: number) {
+	const x = Math.sin(n * 12.9898) * 43758.5453;
+	return x - Math.floor(x);
+}
+
+const MULTIPLAYER = [PLAYERS.olive, PLAYERS.blackie, PLAYERS.molly];
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * Slide 1's headline, the website's multiplayer hero (components/home/multiplayer-text.tsx): its
+ * words sit slightly askew, and on every beat a teammate's cursor travels to a free word, presses
+ * it, and the word takes their colour.
+ */
+export function MultiplayerTitle({
+	text,
+	active,
+}: {
+	text: string;
+	active: boolean;
+}) {
+	const reduceMotion = useReducedMotion();
+	const words = text.split(" ");
+	const boxes = useRef<Box[]>([]);
+	const [ready, setReady] = useState(false);
+	const [owners, setOwners] = useState<(number | null)[]>(() =>
+		words.map(() => null),
+	);
+	const [pressed, setPressed] = useState<number | null>(null);
+	const cursors = [
+		useCursor(30, 130),
+		useCursor(170, 136),
+		useCursor(290, 126),
+	];
+
+	useEffect(() => {
+		if (!active || !ready || reduceMotion) return;
+		const timers: ReturnType<typeof setTimeout>[] = [];
+		const targets: number[] = [];
+		let step = 0;
+		const tick = () => {
+			const p = step % MULTIPLAYER.length;
+			let wi = Math.floor(seeded(step * 7.31 + 3) * words.length);
+			while (targets.includes(wi) && targets[p] !== wi)
+				wi = (wi + 1) % words.length;
+			const before = targets[p];
+			targets[p] = wi;
+			if (before !== undefined)
+				setOwners((o) => o.map((v, i) => (i === before && v === p ? null : v)));
+			const box = boxes.current[wi];
+			if (box)
+				moveCursor(
+					cursors[p],
+					box.x + box.w / 2 - 6 + (seeded(step * 3.7) - 0.5) * 16,
+					box.y + box.h - 8,
+					(seeded(step * 2.9) - 0.5) * 26,
+				);
+			timers.push(
+				setTimeout(() => {
+					pressCursor(cursors[p]);
+					setPressed(wi);
+					setOwners((o) => o.map((v, i) => (i === wi ? p : v)));
+					timers.push(setTimeout(() => setPressed(null), 170));
+				}, TRAVEL),
+			);
+			step += 1;
+			timers.push(setTimeout(tick, 1400));
+		};
+		timers.push(setTimeout(tick, 400));
+		return () => timers.forEach(clearTimeout);
+		// the cursors' shared values are steady for the screen's life
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
+	}, [active, ready, reduceMotion, text]);
+
+	return (
+		<View className="flex-row flex-wrap">
+			{words.map((word, i) => {
+				const owner = owners[i];
+				const rot = (seeded(i * 1.7 + 13) - 0.5) * 5;
+				return (
+					<View
+						// oxlint-disable-next-line react/no-array-index-key -- words repeat and never reorder
+						key={i}
+						onLayout={(e) => {
+							const { x, y, width, height } = e.nativeEvent.layout;
+							boxes.current[i] = { x, y, w: width, h: height };
+							if (boxes.current.filter(Boolean).length === words.length)
+								setReady(true);
+						}}
+					>
+						<Text
+							className={`font-display text-[32px] leading-[38px] ${owner === null ? "text-foreground" : ""}`}
+							style={{
+								letterSpacing: -1.1,
+								color: owner === null ? undefined : MULTIPLAYER[owner].color,
+								transform: [
+									{ rotate: `${pressed === i ? rot - 5 : rot}deg` },
+									{ scale: pressed === i ? 0.88 : 1 },
+								],
+							}}
+						>
+							{word}{" "}
+						</Text>
+					</View>
+				);
+			})}
+			{MULTIPLAYER.map((player, i) => (
 				<Hand key={player.name} player={player} cursor={cursors[i]} />
 			))}
 		</View>
