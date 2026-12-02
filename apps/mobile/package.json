@@ -7,6 +7,7 @@
 		"start": "expo start",
 		"android": "expo run:android",
 		"typecheck": "tsc --noEmit",
+		"test": "node --test src/lib/releases.test.ts",
 		"bundle": "expo export --platform android --output-dir dist",
 		"preview": "expo export --platform web --output-dir dist-web",
 		"icons": "node scripts/icons.mjs"
@@ -20,11 +21,14 @@
 		"better-auth": "catalog:",
 		"date-fns": "catalog:",
 		"expo": "~58.0.26",
+		"expo-application": "~58.1.2",
 		"expo-clipboard": "~58.0.4",
 		"expo-constants": "~58.0.16",
 		"expo-document-picker": "~58.0.5",
+		"expo-file-system": "~58.0.15",
 		"expo-font": "~58.0.12",
 		"expo-haptics": "~58.0.8",
+		"expo-intent-launcher": "~58.0.3",
 		"expo-linking": "~58.0.17",
 		"expo-router": "~58.0.32",
 		"expo-secure-store": "~58.0.3",
@@ -52,6 +56,7 @@
 		"@iconify-json/hugeicons": "^1.2.36",
 		"@iconify-json/solar": "^1.2.18",
 		"@iconify/utils": "^3.1.7",
+		"@types/node": "catalog:",
 		"@types/react": "~19.3.0"
 	}
 }

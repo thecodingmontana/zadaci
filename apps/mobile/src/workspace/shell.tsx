@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
+import { UpdateButton } from "@/update-prompt";
 import { Me } from "./parts";
 import { useQ } from "./task-bits";
 
@@ -47,6 +48,7 @@ export function TopBar() {
 			)}
 			{icon("hugeicons:ai-magic", "Zad", () => openOnWebsite(`/w/${slug}`))}
 			<View className="flex-1" />
+			<UpdateButton />
 			<Me size={32} />
 		</View>
 	);

@@ -25,6 +25,7 @@ import {
 } from "@/lib/pending-invite";
 import { loadTheme } from "@/lib/theme";
 import { Toaster } from "@/toast";
+import { UpdatePrompt } from "@/update-prompt";
 
 export default function RootLayout() {
 	const [fontsReady] = useFonts({
@@ -40,6 +41,7 @@ export default function RootLayout() {
 		<GestureHandlerRootView style={{ flex: 1 }}>
 			<HeroUINativeProvider>
 				<Gate />
+				<UpdatePrompt />
 				<Toaster />
 			</HeroUINativeProvider>
 		</GestureHandlerRootView>

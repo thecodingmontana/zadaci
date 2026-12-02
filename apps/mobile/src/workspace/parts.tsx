@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authClient } from "@/lib/auth";
+import { UpdateButton } from "@/update-prompt";
 import { SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
@@ -186,7 +187,10 @@ export function TabScreen({
 						<Text className="font-normal text-sm text-muted">{subtitle}</Text>
 					)}
 				</View>
-				<Me />
+				<View className="flex-row items-center gap-1">
+					<UpdateButton />
+					<Me />
+				</View>
 			</View>
 			{children}
 		</ScrollView>

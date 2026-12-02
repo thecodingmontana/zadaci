@@ -1,3 +1,4 @@
+import * as Application from "expo-application";
 import { router } from "expo-router";
 import { Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
@@ -12,6 +13,7 @@ import { useQuery } from "@/lib/query";
 import { toggleTheme } from "@/lib/theme";
 import { openOnWebsite } from "@/lib/website";
 import { setWorkspace, useWorkspace } from "@/lib/workspaces";
+import { runUpdateCheck } from "@/update-prompt";
 import { Group, Row, WorkspaceLogo } from "@/workspace/list";
 import {
 	Avatar,
@@ -82,6 +84,7 @@ export default function More() {
 	const muted = useThemeColor("muted");
 	const [switching, setSwitching] = useState(false);
 	const [leaving, setLeaving] = useState(false);
+	const [checking, setChecking] = useState(false);
 	const ws = shell.data?.workspace;
 	const c = counts.data?.workspace;
 	const site = (path: string) => () => openOnWebsite(`/w/${slug}/${path}`);
@@ -216,6 +219,27 @@ export default function More() {
 							label={theme === "dark" ? "Light theme" : "Dark theme"}
 							onPress={() => toggleTheme(theme)}
 							right={<View />}
+						/>
+						<Row
+							icon="solar:refresh-circle-linear"
+							label={checking ? "Checking for updates…" : "Check for updates"}
+							onPress={async () => {
+								if (checking) return;
+								setChecking(true);
+								await runUpdateCheck(true);
+								setChecking(false);
+							}}
+							right={
+								checking ? (
+									<Spinner size="sm" />
+								) : (
+									<Text className="font-normal text-xs text-muted">
+										{Application.nativeApplicationVersion
+											? `v${Application.nativeApplicationVersion}`
+											: ""}
+									</Text>
+								)
+							}
 						/>
 						<Row
 							icon="logOut"

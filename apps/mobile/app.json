@@ -33,7 +33,8 @@
 						}
 					]
 				}
-			]
+			],
+			"permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
 		},
 		"ios": {
 			"bundleIdentifier": "zadaci.thecodingmontana.app"
