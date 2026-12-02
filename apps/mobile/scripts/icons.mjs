@@ -19,6 +19,25 @@ const ICONS = {
 	error: "solar:danger-triangle-linear",
 	info: "hugeicons:diamond",
 	pending: "hugeicons:loading-03",
+	// setting up a workspace (app/onboarding.tsx): the website's choices draw these, named by the
+	// Iconify classes in @zadaci/shared/lib/onboarding
+	"solar:target-bold": "solar:target-bold",
+	"solar:pallete-2-bold": "solar:pallete-2-bold",
+	"hugeicons:megaphone-02": "hugeicons:megaphone-02",
+	"solar:code-bold": "solar:code-bold",
+	"solar:user-bold": "solar:user-bold",
+	"solar:stars-bold": "solar:stars-bold",
+	"hugeicons:kanban": "hugeicons:kanban",
+	"solar:checklist-minimalistic-bold": "solar:checklist-minimalistic-bold",
+	"hugeicons:chart-gantt": "hugeicons:chart-gantt",
+	"hugeicons:table-01": "hugeicons:table-01",
+	"solar:global-bold": "solar:global-bold",
+	"solar:heart-bold": "solar:heart-bold",
+	buildings: "solar:buildings-2-bold",
+	userPlus: "solar:user-plus-bold",
+	share: "solar:share-linear",
+	tick: "hugeicons:tick-02",
+	danger: "solar:danger-circle-bold",
 };
 
 const require = createRequire(import.meta.url);

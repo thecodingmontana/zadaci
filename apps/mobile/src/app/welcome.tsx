@@ -185,7 +185,7 @@ function Words({
 			) : (
 				title && (
 					<Text
-						className="font-display text-[32px] leading-[36px] text-foreground"
+						className="font-display text-[28px] leading-[32px] text-foreground"
 						style={{ letterSpacing: -1.1 }}
 					>
 						{title}

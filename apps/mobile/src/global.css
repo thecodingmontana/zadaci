@@ -72,6 +72,15 @@
 	--font-bold: "Bricolage-Bold";
 	--font-display: "Bricolage-Display";
 	--font-mono: "PlexMono-Medium";
+
+	/* a size smaller than Tailwind's own across the app (HeroUI's components read these too) */
+	--text-xs: 11.5px;
+	--text-sm: 13px;
+	--text-base: 15px;
+	--text-lg: 17px;
+	--text-xl: 19px;
+	--text-2xl: 22px;
+	--text-3xl: 27px;
 }
 
 /* Buttons as on the website (ui.css .btn): 10px corners, and the primary one's darker bottom edge */
@@ -83,7 +92,7 @@
 	}
 
 	.button__root--size-lg {
-		height: 52px;
+		height: 48px;
 	}
 
 	.button__root--variant-primary {

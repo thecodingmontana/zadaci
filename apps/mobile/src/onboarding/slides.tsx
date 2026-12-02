@@ -191,7 +191,7 @@ export function MultiplayerTitle({
 						}}
 					>
 						<Text
-							className={`font-display text-[32px] leading-[38px] ${owner === null ? "text-foreground" : ""}`}
+							className={`font-display text-[28px] leading-[34px] ${owner === null ? "text-foreground" : ""}`}
 							style={{
 								letterSpacing: -1.1,
 								// no color key at all when unowned: an undefined one beats the class on Android

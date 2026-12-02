@@ -8,7 +8,10 @@ import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUniwind } from "uniwind";
 import { trackScreen, trackUser } from "@/lib/analytics";
+import { WORKSPACES } from "@zadaci/shared/graphql/operations";
+import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
+import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { introSeen } from "@/lib/intro";
 import { Toaster } from "@/toast";
 
@@ -45,10 +48,24 @@ function Gate() {
 	useEffect(() => trackScreen(route), [route]);
 	const userId = session.data?.user.id ?? null;
 	useEffect(() => trackUser(userId), [userId]);
+	// a new account has no workspace yet: it sets one up first, as on the website
+	const hasWorkspace = useHasWorkspace();
+	useEffect(() => {
+		setHasWorkspace(undefined);
+		if (!userId) return;
+		graphql(WORKSPACES)
+			.then((d) => setHasWorkspace(d.workspaces.length > 0))
+			// offline or the server's down: don't hold the app up over it
+			.catch(() => setHasWorkspace(true));
+	}, [userId]);
 	const { theme } = useUniwind();
 	const background = useThemeColor("background");
 
-	if (session.isPending || seen === undefined)
+	if (
+		session.isPending ||
+		seen === undefined ||
+		(session.data && hasWorkspace === undefined)
+	)
 		return (
 			<View className="flex-1 items-center justify-center bg-background">
 				<Spinner />
@@ -57,7 +74,10 @@ function Gate() {
 	const signedOutPage = SIGNED_OUT.includes(segments[0] ?? "");
 	if (!session.data && !signedOutPage)
 		return <Redirect href={seen ? "/sign-in" : "/welcome"} />;
-	if (session.data && signedOutPage) return <Redirect href="/" />;
+	if (session.data && signedOutPage)
+		return <Redirect href={hasWorkspace ? "/" : "/onboarding"} />;
+	if (session.data && !hasWorkspace && segments[0] !== "onboarding")
+		return <Redirect href="/onboarding" />;
 	return (
 		<>
 			<StatusBar style={theme === "dark" ? "light" : "dark"} />
