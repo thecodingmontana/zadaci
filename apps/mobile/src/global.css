@@ -25,6 +25,9 @@
 			--field-background: #ffffff;
 			--field-foreground: #1d1c1a;
 			--field-placeholder: #6b6760;
+			/* fields drawn with a border, as the website's inputs: a shadow alone vanishes in the dark */
+			--field-border: #dfdcd5;
+			--field-border-width: 1px;
 			--segment: #ffffff;
 			--segment-foreground: #1d1c1a;
 			--danger: #b23c30;
@@ -49,9 +52,11 @@
 			--default-foreground: #eceae5;
 			--accent: #f9845f;
 			--accent-foreground: #151514;
-			--field-background: #1d1d1c;
+			--field-background: #222221;
 			--field-foreground: #eceae5;
 			--field-placeholder: #9a968f;
+			--field-border: #3d3c39;
+			--field-border-width: 1px;
 			--segment: #2d2d2b;
 			--segment-foreground: #eceae5;
 			--danger: #e57d70;
