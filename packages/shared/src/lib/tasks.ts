@@ -83,3 +83,17 @@ export const inlineMarks = (html: string) => {
 		)
 		.replace(new RegExp(`(^|[^\\w])_${body("_")}_(?!\\w)`, "g"), "$1<i>$2</i>");
 };
+
+const escapeHtml = (s: string) =>
+	s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Plain description text as the drawer's simple HTML: one paragraph per blank-line block. */
+export function descriptionHtml(text: string) {
+	return text
+		.split(/\n{2,}/)
+		.map(
+			(block) =>
+				`<p>${inlineMarks(escapeHtml(block)).replace(/\n/g, "<br>")}</p>`,
+		)
+		.join("");
+}

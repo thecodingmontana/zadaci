@@ -12,7 +12,7 @@ import { useModKey } from "#/components/shell/command-menu";
 import { SHELL, TASKS, type TaskItem } from "@zadaci/shared/graphql/operations";
 import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { hasRight } from "@zadaci/shared/lib/permissions";
-import { inlineMarks, LABELS, RECURS } from "@zadaci/shared/lib/tasks";
+import { descriptionHtml, LABELS, RECURS } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
@@ -169,7 +169,7 @@ function TaskModal({
 				projectId: form.projectId,
 				title,
 				description: form.description.trim()
-					? toHtml(form.description.trim())
+					? descriptionHtml(form.description.trim())
 					: null,
 				status: form.status,
 				assigneeIds: form.assigneeIds,
@@ -574,18 +574,4 @@ function TaskModal({
 			</form>
 		</Modal>
 	);
-}
-
-const escapeHtml = (s: string) =>
-	s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-/** Plain description text as the drawer's simple HTML: one paragraph per blank-line block. */
-function toHtml(text: string) {
-	return text
-		.split(/\n{2,}/)
-		.map(
-			(block) =>
-				`<p>${inlineMarks(escapeHtml(block)).replace(/\n/g, "<br>")}</p>`,
-		)
-		.join("");
 }

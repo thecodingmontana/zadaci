@@ -1,126 +1,624 @@
+import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
-import { Input, Label, TextField } from "heroui-native";
+import { Button, Spinner, Switch, useThemeColor } from "heroui-native";
 import { useState } from "react";
-import { CREATE_TASK } from "@zadaci/shared/graphql/operations";
-import { PRIORITIES } from "@zadaci/shared/lib/tasks";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import {
+	ADD_ATTACHMENT,
+	ATTACHMENT_UPLOAD,
+	CREATE_TASK,
+	type TaskItem,
+} from "@zadaci/shared/graphql/operations";
+import {
+	FILE_TYPES,
+	fileKind,
+	fmtSize,
+	maxUpload,
+} from "@zadaci/shared/lib/files";
+import { hasRight } from "@zadaci/shared/lib/permissions";
+import {
+	descriptionHtml,
+	LABELS,
+	PRIORITIES,
+	priority,
+	RECURS,
+	TASK_STATUSES,
+	taskStatus,
+} from "@zadaci/shared/lib/tasks";
 import { toast } from "@zadaci/shared/lib/toast";
+import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useWorkspace } from "@/lib/workspaces";
-import { Chips, FieldLabel, FormScreen } from "@/workspace/form-screen";
-import { LoadingCards, projectColor } from "@/workspace/parts";
+import { projectColor } from "@/workspace/parts";
+import { Sheet } from "@/workspace/sheet";
+import {
+	Av,
+	DateContent,
+	labelColor,
+	PickPill,
+	PillIcon,
+	PillText,
+	PrIcon,
+	StatusIcon,
+	useQ,
+} from "@/workspace/task-bits";
 import { useTasks } from "@/workspace/tasks";
 
-const day = (offset: number) => {
-	const d = new Date();
-	d.setDate(d.getDate() + offset);
-	return d.toLocaleDateString("en-CA");
-};
-const DUE = {
-	none: null,
-	today: 0,
-	tomorrow: 1,
-	week: 7,
-} as const;
+type Picked = DocumentPicker.DocumentPickerAsset;
 
-/** A new task, as the website's quick add: name, project, when, how urgent; assigned to you. */
+/** The website's day format for a pill (time.ts fmtDay): "Dec 3", with the year when not this one. */
+const fmtDay = (day: string) => {
+	const d = new Date(`${day}T00:00:00`);
+	return d.toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+		...(d.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
+	});
+};
+
+const assigneeLabel = (people: { name: string }[]) =>
+	people.length === 1
+		? (people[0]?.name ?? "")
+		: people.length === 2
+			? `${people[0]?.name}, ${people[1]?.name}`
+			: `${people[0]?.name} +${people.length - 1}`;
+
+/**
+ * "New task", as the website's modal (components/tasks/new-task.tsx): the name, a description,
+ * pills for project, status, assignees, priority, due and start dates, labels and repeat, then
+ * subtasks and attachments; "Create more" keeps it open for the next one.
+ */
 export default function NewTask() {
 	const slug = useWorkspace();
-	const { ws, meId } = useTasks(slug);
-	const projects = (ws?.projects ?? []).filter(
-		(p) => p.myAccess === "edit" || p.myAccess === "full",
+	const { ws } = useTasks(slug);
+	const q = useQ();
+	const muted = useThemeColor("muted");
+	const onAccent = useThemeColor("accent-foreground");
+	const danger = useThemeColor("danger");
+	const members = ws?.members ?? [];
+	const writable = (ws?.projects ?? []).filter(
+		(p) => p.status !== "complete" && hasRight(p.myAccess, "edit"),
 	);
-	const [title, setTitle] = useState("");
-	const [projectId, setProjectId] = useState<string>("");
-	const [due, setDue] = useState<keyof typeof DUE>("none");
-	const [prio, setPrio] = useState<string>("none");
-	const [mine, setMine] = useState<"me" | "nobody">("me");
+	const initial = (projectId = "", status = "todo") => ({
+		title: "",
+		description: "",
+		projectId,
+		status,
+		// the same blank defaults as adding from a column: unassigned, no priority
+		assigneeIds: [] as string[],
+		priority: "none",
+		dueDate: null as string | null,
+		startDate: null as string | null,
+		labels: [] as string[],
+		recur: null as string | null,
+		subtasks: [] as string[],
+		files: [] as Picked[],
+	});
+	const [form, setForm] = useState(initial);
+	const [more, setMore] = useState(false);
+	const [err, setErr] = useState("");
 	const [busy, setBusy] = useState(false);
-	const project = projectId || projects[0]?.id || "";
+	const [sub, setSub] = useState("");
+	const [focus, setFocus] = useState(false);
+	const accent = useThemeColor("accent");
+	const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
+		setForm((f) => ({ ...f, [k]: v }));
+	const projectId = form.projectId || writable[0]?.id || "";
+	const p = writable.find((x) => x.id === projectId);
+	const people = form.assigneeIds.flatMap(
+		(id) => members.find((m) => m.id === id) ?? [],
+	);
 
-	async function create() {
-		if (!slug || !title.trim() || !project) return;
-		setBusy(true);
-		try {
-			const offset = DUE[due];
-			await graphql(CREATE_TASK, {
-				slug,
-				input: {
-					projectId: project,
-					title: title.trim(),
-					priority: prio,
-					dueDate: offset === null ? null : day(offset),
-					assigneeId: mine === "me" && meId ? meId : null,
-				},
-			});
-			toast.success("Task added", { desc: title.trim() });
-			router.back();
-		} catch (e) {
-			setBusy(false);
-			toast.error("Couldn't add the task", { desc: (e as Error).message });
-		}
+	async function upload(taskId: string, file: Picked) {
+		if (!slug) return;
+		const max = maxUpload(file.mimeType ?? "");
+		if ((file.size ?? 0) > max)
+			throw new Error(
+				`${file.name} is over ${max / 1024 / 1024} MB, the limit for this kind of file`,
+			);
+		const { attachmentUpload: slot } = await graphql(ATTACHMENT_UPLOAD, {
+			slug,
+			taskId,
+		});
+		const body = new FormData();
+		body.append("file", {
+			uri: file.uri,
+			name: file.name,
+			type: file.mimeType ?? "application/octet-stream",
+		} as unknown as Blob);
+		body.append("api_key", slot.apiKey);
+		body.append("timestamp", String(slot.timestamp));
+		body.append("signature", slot.signature);
+		body.append("public_id", slot.publicId);
+		body.append("folder", slot.folder);
+		const res = await fetch(slot.url, { method: "POST", body });
+		if (!res.ok) throw new Error("Upload failed");
+		const sent = (await res.json()) as { secure_url: string; bytes: number };
+		await graphql(ADD_ATTACHMENT, {
+			slug,
+			taskId,
+			name: file.name,
+			url: sent.secure_url,
+			mime: file.mimeType ?? null,
+			size: sent.bytes,
+		});
 	}
 
+	async function submit() {
+		const title = form.title.trim();
+		if (!title) return setErr("Give the task a name");
+		if (!projectId || !slug)
+			return setErr("You can't add tasks to any project yet");
+		setBusy(true);
+		const id = toast.pending(`Adding “${title}”…`);
+		let task: TaskItem;
+		try {
+			const start =
+				form.startDate && form.dueDate && form.startDate > form.dueDate
+					? form.dueDate
+					: form.startDate;
+			task = (
+				await graphql(CREATE_TASK, {
+					slug,
+					input: {
+						projectId,
+						title,
+						description: form.description.trim()
+							? descriptionHtml(form.description.trim())
+							: null,
+						status: form.status,
+						assigneeIds: form.assigneeIds,
+						priority: form.priority,
+						dueDate: form.dueDate,
+						startDate: start,
+						labels: form.labels,
+						recur: form.recur,
+					},
+				})
+			).createTask;
+			toast.update(id, { title: `Created ${task.key}`, type: "success" });
+		} catch (e) {
+			setBusy(false);
+			return toast.update(id, {
+				title: "Couldn't add the task",
+				desc: (e as Error).message,
+				type: "error",
+			});
+		}
+		for (const name of form.subtasks)
+			await graphql(CREATE_TASK, {
+				slug,
+				input: { projectId, parentId: task.id, title: name, status: "todo" },
+			}).catch((e: Error) =>
+				toast.error("Couldn't add the task", { desc: e.message }),
+			);
+		for (const file of form.files)
+			await upload(task.id, file).catch((e: Error) =>
+				toast.error(`Couldn't upload ${file.name}`, { desc: e.message }),
+			);
+		setBusy(false);
+		if (more) setForm(initial(projectId, form.status));
+		else router.back();
+	}
+
+	async function attach() {
+		const picked = await DocumentPicker.getDocumentAsync({
+			multiple: true,
+			copyToCacheDirectory: true,
+		});
+		if (!picked.canceled) set("files", [...form.files, ...picked.assets]);
+	}
+
+	const field = "rounded-lg border border-border bg-field px-3 text-foreground";
 	return (
-		<FormScreen
+		<Sheet
 			title="New task"
-			action="Add task"
 			busy={busy}
-			disabled={!title.trim() || !project}
-			onSubmit={create}
-		>
-			{!ws ? (
-				<LoadingCards />
-			) : (
+			footer={
 				<>
-					<TextField>
-						<Label>Task name</Label>
-						<Input
-							value={title}
-							onChangeText={setTitle}
-							placeholder="e.g. Draft the launch email"
-							autoFocus
-							returnKeyType="done"
-							onSubmitEditing={create}
-						/>
-					</TextField>
-					<FieldLabel>Project</FieldLabel>
-					<Chips
-						value={project}
-						onChange={setProjectId}
-						items={projects.map((p) => ({
-							key: p.id,
-							label: p.title,
-							color: projectColor(p.color),
-						}))}
-					/>
-					<FieldLabel>Due</FieldLabel>
-					<Chips
-						value={due}
-						onChange={setDue}
-						items={[
-							{ key: "none", label: "No date" },
-							{ key: "today", label: "Today" },
-							{ key: "tomorrow", label: "Tomorrow" },
-							{ key: "week", label: "In a week" },
-						]}
-					/>
-					<FieldLabel>Priority</FieldLabel>
-					<Chips
-						value={prio}
-						onChange={setPrio}
-						items={PRIORITIES.map((p) => ({ key: p.id, label: p.name }))}
-					/>
-					<FieldLabel>Assignee</FieldLabel>
-					<Chips
-						value={mine}
-						onChange={setMine}
-						items={[
-							{ key: "me", label: "Me" },
-							{ key: "nobody", label: "Nobody yet" },
-						]}
-					/>
+					<View className="flex-row items-center gap-2">
+						<Switch isSelected={more} onSelectedChange={setMore} />
+						<Text
+							className="font-normal text-sm"
+							style={{ color: q.text2 }}
+							onPress={() => setMore(!more)}
+						>
+							Create more
+						</Text>
+					</View>
+					<Button size="lg" onPress={submit} isDisabled={busy}>
+						{busy ? (
+							<Spinner color={onAccent} />
+						) : (
+							<Button.Label>Create task</Button.Label>
+						)}
+					</Button>
+					<Button
+						size="lg"
+						variant="outline"
+						onPress={() => router.back()}
+						isDisabled={busy}
+					>
+						<Button.Label>Cancel</Button.Label>
+					</Button>
 				</>
-			)}
-		</FormScreen>
+			}
+		>
+			<ScrollView
+				contentContainerClassName="gap-3 px-4 pb-4"
+				keyboardShouldPersistTaps="handled"
+			>
+				<View className="gap-1">
+					<TextInput
+						accessibilityLabel="Task name"
+						placeholder="Task name"
+						placeholderTextColor={q.text3}
+						value={form.title}
+						onChangeText={(v) => {
+							set("title", v);
+							if (err) setErr("");
+						}}
+						maxLength={500}
+						autoFocus
+						className={`${field} h-11 font-medium text-[15px]`}
+						onFocus={() => setFocus(true)}
+						onBlur={() => setFocus(false)}
+						style={{
+							borderColor: err ? danger : focus ? accent : undefined,
+						}}
+					/>
+					{!!err && (
+						<View
+							className="flex-row items-center gap-1"
+							accessibilityLiveRegion="polite"
+						>
+							<Icon
+								name="solar:danger-circle-linear"
+								size={12}
+								color={danger}
+							/>
+							<Text className="font-normal text-xs text-danger">{err}</Text>
+						</View>
+					)}
+				</View>
+				<TextInput
+					accessibilityLabel="Description"
+					placeholder="Add a description… (optional)"
+					placeholderTextColor={q.text3}
+					value={form.description}
+					onChangeText={(v) => set("description", v)}
+					multiline
+					textAlignVertical="top"
+					className={`${field} min-h-[76px] py-2.5 font-normal text-sm`}
+				/>
+				<View className="flex-row flex-wrap gap-1.5">
+					<PickPill
+						label="Project"
+						search="Move to project…"
+						pill={
+							<>
+								<View
+									className="size-2 rounded-sm"
+									style={{ backgroundColor: projectColor(p?.color) }}
+								/>
+								<PillText>{p?.title ?? "Project"}</PillText>
+							</>
+						}
+						items={writable.map((x) => ({
+							id: x.id,
+							name: x.title,
+							icon: (
+								<View
+									className="size-2 rounded-sm"
+									style={{ backgroundColor: projectColor(x.color) }}
+								/>
+							),
+							on: x.id === projectId,
+						}))}
+						onPick={(v) => set("projectId", v)}
+					/>
+					<PickPill
+						label="Status"
+						pill={
+							<>
+								<StatusIcon status={form.status} />
+								<PillText>{taskStatus(form.status).name}</PillText>
+							</>
+						}
+						items={TASK_STATUSES.map((s, i) => ({
+							id: s.id,
+							name: s.name,
+							icon: <StatusIcon status={s.id} />,
+							on: form.status === s.id,
+							kbd: String(i + 1),
+						}))}
+						onPick={(v) => set("status", v)}
+					/>
+					<PickPill
+						label="Assignees"
+						search="Assign to…"
+						multi
+						pill={
+							<>
+								{people.length ? (
+									<View className="flex-row">
+										{people.slice(0, 3).map((m, i) => (
+											<View
+												key={m.id}
+												style={i ? { marginLeft: -5 } : undefined}
+											>
+												<Av name={m.name} image={m.image} />
+											</View>
+										))}
+									</View>
+								) : (
+									<Av name="" empty />
+								)}
+								<PillText empty={!people.length}>
+									{people.length ? assigneeLabel(people) : "Assignee"}
+								</PillText>
+							</>
+						}
+						items={[
+							{
+								id: "",
+								name: "Unassigned",
+								icon: <Av name="" empty />,
+								on: !form.assigneeIds.length,
+							},
+							...members.map((m) => ({
+								id: m.id,
+								name: m.isMe ? `${m.name} (you)` : m.name,
+								icon: <Av name={m.name} image={m.image} />,
+								on: form.assigneeIds.includes(m.id),
+							})),
+						]}
+						onPick={(v) =>
+							set(
+								"assigneeIds",
+								!v
+									? []
+									: form.assigneeIds.includes(v)
+										? form.assigneeIds.filter((x) => x !== v)
+										: [...form.assigneeIds, v],
+							)
+						}
+					/>
+					<PickPill
+						label="Priority"
+						pill={
+							<>
+								<PrIcon p={form.priority} />
+								<PillText>{priority(form.priority).name}</PillText>
+							</>
+						}
+						items={PRIORITIES.map((x) => ({
+							id: x.id,
+							name: x.name,
+							icon: <PrIcon p={x.id} />,
+							on: form.priority === x.id,
+						}))}
+						onPick={(v) => set("priority", v)}
+					/>
+					<PickPill
+						label="Due date"
+						width={276}
+						pill={
+							<>
+								<PillIcon name="solar:calendar-linear" />
+								<PillText empty={!form.dueDate}>
+									{form.dueDate ? `Due ${fmtDay(form.dueDate)}` : "Due date"}
+								</PillText>
+							</>
+						}
+						content={(close) => (
+							<DateContent
+								value={form.dueDate}
+								onPick={(d) => set("dueDate", d)}
+								close={close}
+							/>
+						)}
+					/>
+					<PickPill
+						label="Start date"
+						width={276}
+						pill={
+							<>
+								<PillIcon name="solar:calendar-add-linear" />
+								<PillText empty={!form.startDate}>
+									{form.startDate
+										? `Starts ${fmtDay(form.startDate)}`
+										: "Start date"}
+								</PillText>
+							</>
+						}
+						content={(close) => (
+							<DateContent
+								value={form.startDate}
+								onPick={(d) => set("startDate", d)}
+								close={close}
+							/>
+						)}
+					/>
+					<PickPill
+						label="Labels"
+						search="Filter labels…"
+						multi
+						pill={
+							form.labels.length ? (
+								form.labels.map((id) => (
+									<View key={id} className="flex-row items-center gap-1">
+										<View
+											className="size-1.5 rounded-full"
+											style={{ backgroundColor: labelColor(q, id) }}
+										/>
+										<PillText>{LABELS.find((l) => l.id === id)?.name}</PillText>
+									</View>
+								))
+							) : (
+								<>
+									<PillIcon name="solar:tag-linear" />
+									<PillText empty>Labels</PillText>
+								</>
+							)
+						}
+						items={LABELS.map((l) => ({
+							id: l.id,
+							name: l.name,
+							icon: (
+								<View
+									className="size-2 rounded-full"
+									style={{ backgroundColor: labelColor(q, l.id) }}
+								/>
+							),
+							on: form.labels.includes(l.id),
+						}))}
+						onPick={(id) =>
+							set(
+								"labels",
+								form.labels.includes(id)
+									? form.labels.filter((l) => l !== id)
+									: [...form.labels, id],
+							)
+						}
+					/>
+					<PickPill
+						label="Repeat"
+						width={200}
+						pill={
+							<>
+								<PillIcon name="solar:repeat-linear" />
+								<PillText empty={!form.recur}>
+									{form.recur ?? "Repeat"}
+								</PillText>
+							</>
+						}
+						items={[
+							{ id: "", name: "Does not repeat", on: !form.recur },
+							...RECURS.map((r) => ({
+								id: r,
+								name: r,
+								on: form.recur === r,
+							})),
+						]}
+						onPick={(id) => set("recur", id || null)}
+					/>
+				</View>
+
+				<View className="gap-1.5">
+					<Text className="font-medium text-sm text-foreground">Subtasks</Text>
+					{form.subtasks.map((s, i) => (
+						<View
+							// oxlint-disable-next-line react/no-array-index-key -- draft rows in order
+							key={`${i}-${s}`}
+							className="flex-row items-center gap-2 px-1"
+						>
+							<Icon name="solar:record-circle-linear" size={13} color={muted} />
+							<Text className="flex-1 font-normal text-sm text-foreground">
+								{s}
+							</Text>
+							<Pressable
+								accessibilityRole="button"
+								accessibilityLabel="Remove"
+								onPress={() =>
+									set(
+										"subtasks",
+										form.subtasks.filter((_, j) => j !== i),
+									)
+								}
+								hitSlop={8}
+							>
+								<Icon
+									name="solar:close-circle-linear"
+									size={14}
+									color={muted}
+								/>
+							</Pressable>
+						</View>
+					))}
+					<View className={`${field} h-10 flex-row items-center gap-2`}>
+						<Icon name="hugeicons:plus-sign" size={14} color={muted} />
+						<TextInput
+							accessibilityLabel="Add a subtask"
+							placeholder="Add a subtask and press Enter"
+							placeholderTextColor={q.text3}
+							value={sub}
+							onChangeText={setSub}
+							blurOnSubmit={false}
+							returnKeyType="done"
+							onSubmitEditing={() => {
+								if (sub.trim()) {
+									set("subtasks", [...form.subtasks, sub.trim()]);
+									setSub("");
+								}
+							}}
+							className="flex-1 font-normal text-sm text-foreground"
+						/>
+					</View>
+				</View>
+
+				<View className="gap-1.5">
+					<Text className="font-medium text-sm text-foreground">
+						Attachments
+					</Text>
+					{form.files.map((f, i) => {
+						const k = FILE_TYPES[fileKind(f.name)];
+						return (
+							<View
+								// oxlint-disable-next-line react/no-array-index-key -- draft files in order
+								key={`${i}-${f.uri}`}
+								className="flex-row items-center gap-2 rounded-lg border border-border px-2.5 py-1.5"
+							>
+								<View
+									className="size-[22px] items-center justify-center rounded-md"
+									style={{ backgroundColor: `${k.c}22` }}
+								>
+									<Icon name="solar:paperclip-linear" size={12} color={k.c} />
+								</View>
+								<Text
+									numberOfLines={1}
+									className="flex-1 font-normal text-sm text-foreground"
+								>
+									{f.name}
+								</Text>
+								<Text className="font-normal text-xs text-muted">
+									{fmtSize(f.size ?? 0)}
+								</Text>
+								<Pressable
+									accessibilityRole="button"
+									accessibilityLabel="Remove"
+									onPress={() =>
+										set(
+											"files",
+											form.files.filter((_, j) => j !== i),
+										)
+									}
+									hitSlop={8}
+								>
+									<Icon
+										name="solar:close-circle-linear"
+										size={14}
+										color={muted}
+									/>
+								</Pressable>
+							</View>
+						);
+					})}
+					<Pressable
+						accessibilityRole="button"
+						onPress={attach}
+						className="flex-row items-center justify-center gap-2 rounded-lg p-2.5"
+						style={{
+							borderWidth: 1,
+							borderStyle: "dashed",
+							borderColor: q.borderStrong,
+						}}
+					>
+						<Icon name="solar:paperclip-linear" size={14} color={muted} />
+						<Text className="font-normal text-sm text-muted">Attach files</Text>
+					</Pressable>
+				</View>
+			</ScrollView>
+		</Sheet>
 	);
 }

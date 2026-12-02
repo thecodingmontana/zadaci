@@ -72,6 +72,13 @@ const ICONS = {
 	"solar:folder-linear": "solar:folder-linear",
 	"hugeicons:plus-sign": "hugeicons:plus-sign",
 	close: "hugeicons:cancel-01",
+	"solar:calendar-add-linear": "solar:calendar-add-linear",
+	"solar:tag-linear": "solar:tag-linear",
+	"solar:repeat-linear": "solar:repeat-linear",
+	"solar:paperclip-linear": "solar:paperclip-linear",
+	"solar:record-circle-linear": "solar:record-circle-linear",
+	"solar:close-circle-linear": "solar:close-circle-linear",
+	"solar:danger-circle-linear": "solar:danger-circle-linear",
 	"solar:buildings-2-linear": "solar:buildings-2-linear",
 };
 
