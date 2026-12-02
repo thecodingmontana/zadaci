@@ -226,7 +226,7 @@ export default function More() {
 							onPress={async () => {
 								if (checking) return;
 								setChecking(true);
-								await runUpdateCheck(true);
+								await runUpdateCheck();
 								setChecking(false);
 							}}
 							right={

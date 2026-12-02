@@ -7,7 +7,7 @@
 		"start": "expo start",
 		"android": "expo run:android",
 		"typecheck": "tsc --noEmit",
-		"test": "node --test src/lib/releases.test.ts",
+		"test": "node --test src/lib/*.test.ts",
 		"bundle": "expo export --platform android --output-dir dist",
 		"preview": "expo export --platform web --output-dir dist-web",
 		"icons": "node scripts/icons.mjs"
@@ -30,6 +30,8 @@
 		"expo-haptics": "~58.0.8",
 		"expo-intent-launcher": "~58.0.3",
 		"expo-linking": "~58.0.17",
+		"expo-network": "~58.0.6",
+		"expo-notifications": "~58.1.10",
 		"expo-router": "~58.0.32",
 		"expo-secure-store": "~58.0.3",
 		"expo-status-bar": "~58.0.5",

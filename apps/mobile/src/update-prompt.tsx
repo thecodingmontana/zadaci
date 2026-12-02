@@ -1,9 +1,13 @@
 import { format } from "date-fns";
+import * as Network from "expo-network";
+import * as Notifications from "expo-notifications";
 import { Button, useThemeColor } from "heroui-native";
 import { useEffect, useSyncExternalStore } from "react";
 import {
+	Alert,
 	AppState,
 	Modal,
+	Platform,
 	Pressable,
 	ScrollView,
 	Text,
@@ -13,56 +17,52 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
+import { speedLabel, timeLeft } from "@/lib/time-left";
 import {
-	checkForUpdate,
-	clearOldDownloads,
+	cancelDownload,
 	type Download,
-	downloaded,
 	installUpdate,
+	megabytes,
+	pauseDownload,
 	putOff,
+	refreshUpdate,
 	startDownload,
 	updateStore,
+	wasCancelled,
 	wasPutOff,
 } from "@/lib/update";
 
 // The app updates itself, as Misri does: a newer APK on GitHub Releases opens this page (once per
 // version), downloads inside the app and hands it to Android's installer.
 
-const EVERY = 6 * 60 * 60 * 1000;
-// survives the page remounting on sign-in or navigation
-let lastCheck = 0;
+// opening the app or coming back to it checks at most this often; opening the page always looks
+// again (refreshUpdate's own minute aside)
+const EVERY = 30 * 60 * 1000;
 
 const SECTIONS: { kind: "new" | "fix"; title: string; icon: IconName }[] = [
 	{ kind: "new", title: "What's new", icon: "solar:stars-linear" },
 	{ kind: "fix", title: "Bug fixes", icon: "solar:bug-linear" },
 ];
 
-const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+const onWifi = () =>
+	Network.getNetworkStateAsync()
+		.then((n) => n.type === Network.NetworkStateType.WIFI)
+		.catch(() => false);
 
-/** Asks GitHub now; opens the page when there's a newer app. `manual`: you asked, so you're told. */
-export async function runUpdateCheck(manual = false) {
-	lastCheck = Date.now();
+// Android 13+ hides the download's notice and the "ready" notification without this
+const askToNotify = () =>
+	void Notifications.requestPermissionsAsync().catch(() => {});
+
+/** "Check for updates": asks GitHub now and opens the page when there's a newer app. */
+export async function runUpdateCheck() {
 	try {
-		const found = await checkForUpdate();
-		if (!found) {
-			clearOldDownloads();
-			updateStore.set({ update: null, open: false });
-			if (manual) toast.success("You're on the latest version");
-			return;
-		}
-		// the page opens by itself once per version; the update button keeps it after
-		const opens = manual || !(await wasPutOff(found.tag));
-		updateStore.set({
-			update: found,
-			open: opens,
-			// downloaded before the app was closed: ready to install
-			...(downloaded(found) ? { download: { status: "ready" } } : {}),
-		});
+		const found = await refreshUpdate(0);
+		if (found) updateStore.set({ open: true });
+		else toast.success("You're on the latest version");
 	} catch (error) {
-		if (manual)
-			toast.error("Couldn't check for updates", {
-				desc: (error as Error).message,
-			});
+		toast.error("Couldn't check for updates", {
+			desc: (error as Error).message,
+		});
 	}
 }
 
@@ -78,18 +78,60 @@ export function UpdatePrompt() {
 	const { update, open, download } = useUpdate();
 
 	useEffect(() => {
+		let active = true;
 		const check = () => {
-			if (Date.now() - lastCheck >= EVERY) void runUpdateCheck();
+			refreshUpdate(EVERY)
+				.then(async (found) => {
+					if (!active || !found) return;
+					// on Wi-Fi it downloads by itself; on mobile data it waits to be asked
+					// (not one you cancelled: that waits to be started again)
+					const idle = () =>
+						active &&
+						updateStore.get().download.status === "idle" &&
+						!wasCancelled(found.tag);
+					// checked again after the lookup: a tap may have started or paused it
+					if (idle() && (await onWifi()) && idle()) void startDownload(found);
+					if (!active || updateStore.get().open) return;
+					// the page opens by itself once per version; the update button keeps it after
+					if (await wasPutOff(found.tag)) return;
+					if (active) updateStore.set({ open: true });
+				})
+				.catch(() => {});
 		};
 		check();
-		const sub = AppState.addEventListener("change", (s) => {
-			if (s === "active") check();
+		const sub = AppState.addEventListener("change", (state) => {
+			if (state === "active") check();
 		});
+		return () => {
+			active = false;
+			sub.remove();
+		};
+	}, []);
+
+	// "ready to install", tapped (also when it started the app): straight to Android's installer
+	useEffect(() => {
+		if (Platform.OS !== "android") return;
+		const tapped = (r: Notifications.NotificationResponse | null) => {
+			if (!r?.notification.request.content.data?.install) return;
+			updateStore.set({ open: true });
+			void installUpdate().catch(() => {});
+		};
+		const last = Notifications.getLastNotificationResponse();
+		if (last) {
+			Notifications.clearLastNotificationResponse();
+			tapped(last);
+		}
+		const sub = Notifications.addNotificationResponseReceivedListener(tapped);
 		return () => sub.remove();
 	}, []);
 
+	// opened (the update button, a notification): the newest release, not the last one seen
+	useEffect(() => {
+		if (open) void refreshUpdate().catch(() => {});
+	}, [open]);
+
 	if (!update || !open) return null;
-	const busy = download.status === "downloading" || download.status === "ready";
+	const busy = ["downloading", "paused", "ready"].includes(download.status);
 	// while downloading, closing just minimises: the update button shows the progress
 	const later = () => {
 		if (!busy) void putOff(update.tag);
@@ -192,25 +234,39 @@ function Actions({
 }) {
 	const { update } = useUpdate();
 	if (!update) return null;
-	if (download.status === "downloading") {
-		const share = download.total ? download.written / download.total : 0;
+	if (download.status === "downloading" || download.status === "paused") {
+		const running = download.status === "downloading";
 		return (
 			<>
-				<View className="gap-1.5">
-					<View className="h-2 overflow-hidden rounded-full bg-default">
-						<View
-							className="h-full rounded-full bg-accent"
-							style={{ width: `${Math.round(share * 100)}%` }}
-						/>
-					</View>
-					<Text
-						className="text-center font-normal text-xs text-muted"
-						accessibilityLiveRegion="polite"
+				<Progress
+					written={download.written}
+					total={download.total}
+					label={running ? "Downloading" : "Paused"}
+					speed={running ? download.speed : 0}
+				/>
+				<View className="flex-row gap-2">
+					<Button
+						className="flex-1"
+						variant={running ? "secondary" : "primary"}
+						onPress={() => {
+							if (running) return pauseDownload();
+							askToNotify();
+							void startDownload(update);
+						}}
 					>
-						{`Downloading · ${megabytes(download.written)} of ${megabytes(download.total)} · ${Math.round(share * 100)}%`}
-					</Text>
+						<Button.Label numberOfLines={1}>
+							{running ? "Pause" : "Resume"}
+						</Button.Label>
+					</Button>
+					<Button
+						className="flex-1"
+						variant="secondary"
+						onPress={confirmCancel}
+					>
+						<Button.Label numberOfLines={1}>Cancel</Button.Label>
+					</Button>
 				</View>
-				<Button variant="outline" onPress={later}>
+				<Button variant="ghost" onPress={later}>
 					<Button.Label>Keep using Zadaci</Button.Label>
 				</Button>
 			</>
@@ -228,6 +284,8 @@ function Actions({
 			</>
 		);
 	}
+	// stopped part-way: carries on from where it got to
+	const partWay = download.status === "failed" && download.written > 0;
 	return (
 		<>
 			{download.status === "failed" && (
@@ -235,17 +293,94 @@ function Actions({
 					{download.error}
 				</Text>
 			)}
-			<Button size="lg" onPress={() => void startDownload(update)}>
+			{partWay && (
+				<Progress
+					written={download.written}
+					total={download.total}
+					label="Stopped"
+				/>
+			)}
+			<Button
+				size="lg"
+				onPress={() => {
+					askToNotify();
+					void startDownload(update);
+				}}
+			>
 				<Button.Label>
-					{download.status === "failed"
-						? "Try again"
-						: `Update now · ${megabytes(size)}`}
+					{partWay
+						? "Resume download"
+						: download.status === "failed"
+							? "Try again"
+							: `Update now · ${megabytes(size)}`}
 				</Button.Label>
 			</Button>
-			<Button variant="ghost" onPress={later}>
-				<Button.Label>Update later</Button.Label>
-			</Button>
+			{partWay ? (
+				<Button variant="ghost" onPress={confirmCancel}>
+					<Button.Label>Cancel download</Button.Label>
+				</Button>
+			) : (
+				<Button variant="ghost" onPress={later}>
+					<Button.Label>Update later</Button.Label>
+				</Button>
+			)}
 		</>
+	);
+}
+
+/** Asks first: cancelling throws away what has come down so far. */
+function confirmCancel() {
+	Alert.alert(
+		"Cancel the download?",
+		"What has downloaded so far is deleted. You can start again any time.",
+		[
+			{ text: "Keep downloading", style: "cancel" },
+			{
+				text: "Cancel download",
+				style: "destructive",
+				onPress: cancelDownload,
+			},
+		],
+	);
+}
+
+/** The bar, how much has come down, and while downloading the speed and time left. */
+function Progress({
+	written,
+	total,
+	label,
+	speed = 0,
+}: {
+	written: number;
+	total: number;
+	label: string;
+	/** bytes a second while downloading; 0 hides the estimate */
+	speed?: number;
+}) {
+	const percent = Math.round((total ? written / total : 0) * 100);
+	const left = timeLeft(total - written, speed);
+	return (
+		<View className="gap-1.5">
+			<View className="h-2 overflow-hidden rounded-full bg-default">
+				<View
+					className={`h-full rounded-full ${label === "Downloading" ? "bg-accent" : "bg-muted"}`}
+					style={{ width: `${percent}%` }}
+				/>
+			</View>
+			<Text
+				className="text-center font-normal text-xs text-muted"
+				accessibilityLiveRegion="polite"
+			>
+				{`${label} · ${megabytes(written)} of ${megabytes(total)} · ${percent}%`}
+			</Text>
+			{label === "Downloading" && (
+				<Text className="text-center font-normal text-xs text-muted">
+					{left
+						? `${speedLabel(speed)} · ${left}`
+						: "Working out the time left…"}
+				</Text>
+			)}
+		</View>
 	);
 }
 
@@ -262,13 +397,14 @@ export function UpdateButton() {
 	const background = useThemeColor("background");
 	if (!update) return null;
 	const open = () => updateStore.set({ open: true });
-	if (download.status === "downloading") {
+	if (download.status === "downloading" || download.status === "paused") {
 		const share = download.total ? download.written / download.total : 0;
 		const around = 2 * Math.PI * 13;
+		const running = download.status === "downloading";
 		return (
 			<Pressable
 				accessibilityRole="button"
-				accessibilityLabel={`Downloading the update, ${Math.round(share * 100)}%`}
+				accessibilityLabel={`${running ? "Downloading" : "Paused"}: the update, ${Math.round(share * 100)}%`}
 				onPress={open}
 				className="size-9 items-center justify-center"
 			>
@@ -295,7 +431,11 @@ export function UpdateButton() {
 				</Svg>
 				<View className="absolute">
 					<Icon
-						name="solar:download-minimalistic-linear"
+						name={
+							running
+								? "solar:download-minimalistic-linear"
+								: "solar:pause-linear"
+						}
 						size={14}
 						color={accent}
 					/>
