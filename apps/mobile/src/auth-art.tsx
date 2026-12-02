@@ -1,59 +1,55 @@
+import { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { Cursor, PHOTO, Photo, TaskCard, useLoop } from "@/onboarding/parts";
+import {
+	Hand,
+	moveCursor,
+	PHOTO,
+	Photo,
+	PLAYERS,
+	pressCursor,
+	TaskCard,
+	TRAVEL,
+	useBeat,
+	useCursor,
+} from "@/onboarding/parts";
 
-// The sign-in screen's picture: a peek at the workspace you're about to open.
+// The sign-in screen's picture: a peek at the workspace you're about to open, with a teammate
+// already working in it.
+const STOPS = [
+	{ x: 120, y: 128, rot: -8 },
+	{ x: 60, y: 70, rot: 6 },
+	{ x: 250, y: 96, rot: -4 },
+];
 
-/** A thing that bobs gently in place. */
-function Bob({
-	children,
-	delay = 0,
-	size = 5,
-	style,
-}: {
-	children: React.ReactNode;
-	delay?: number;
-	size?: number;
-	style?: object;
-}) {
-	const y = useLoop(delay, size, 2000);
-	const animated = useAnimatedStyle(() => ({
-		transform: [{ translateY: y.value }],
-	}));
-	return <Animated.View style={[style, animated]}>{children}</Animated.View>;
-}
-
-/** Sign in: a peek at the workspace, photos and a task with a teammate's cursor on it. */
 export function SignInArt() {
+	const olive = useCursor(200, 160);
+	const beat = useBeat(true, 1800);
+	const done = beat % STOPS.length === 1;
+	useEffect(() => {
+		const stop = STOPS[beat % STOPS.length];
+		moveCursor(olive, stop.x, stop.y, stop.rot);
+		const t = setTimeout(() => pressCursor(olive), TRAVEL);
+		return () => clearTimeout(t);
+	}, [beat, olive]);
 	return (
 		<View className="h-48 overflow-hidden rounded-2xl bg-accent/10">
-			<Bob
-				style={{
-					position: "absolute",
-					left: 18,
-					top: 22,
-					transform: [{ rotate: "-8deg" }],
-				}}
-			>
+			<View className="absolute top-[22px] left-[18px] -rotate-[8deg]">
 				<Photo source={PHOTO.board} size={96} round={18} />
-			</Bob>
-			<Bob delay={500} style={{ position: "absolute", right: 16, top: 14 }}>
+			</View>
+			<View className="absolute top-[14px] right-4 rotate-[6deg]">
 				<Photo source={PHOTO.whiteboard} size={86} round={18} />
-			</Bob>
-			<Bob
-				delay={900}
-				size={4}
-				style={{ position: "absolute", left: 70, right: 54, bottom: 18 }}
-			>
+			</View>
+			<View className="absolute right-[54px] bottom-[18px] left-[70px]">
 				<TaskCard
 					title="Ship the new onboarding"
 					taskKey="ZAD-12"
 					labels={[{ name: "Frontend", color: "#3b82f6" }]}
-					subtasks="4/5"
+					subtasks={done ? "5/5" : "4/5"}
 					comments={6}
+					done={done}
 				/>
-			</Bob>
-			<Cursor name="Olive" color="#22c55e" x={236} y={150} path={[14, 6]} />
+			</View>
+			<Hand player={PLAYERS.olive} cursor={olive} />
 		</View>
 	);
 }

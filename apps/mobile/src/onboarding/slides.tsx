@@ -1,33 +1,41 @@
-import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Image, Text, View } from "react-native";
 import Animated, {
-	Easing,
 	interpolate,
 	useAnimatedStyle,
 	useReducedMotion,
 	useSharedValue,
 	withDelay,
+	withRepeat,
+	withSequence,
 	withTiming,
 } from "react-native-reanimated";
-import { Icon } from "@/icons";
-import { ZadaciMark } from "@/logo";
 import {
 	type ArtProps,
-	Bubble,
 	Card,
-	Cursor,
+	Caret,
 	Float,
+	Hand,
+	moveCursor,
 	PHOTO,
 	Photo,
-	PhotoCard,
+	PLAYERS,
+	pressCursor,
 	TaskCard,
+	TRAVEL,
+	useBeat,
+	useCursor,
+	useTyping,
 } from "./parts";
 
 // The words are the website's own (apps/web/src/components/home), so the app and the site sell
-// Zadaci the same way.
-export const SLIDES = [
+// Zadaci the same way. Slide 1's headline is its picture, as on the website's hero.
+export const SLIDES: {
+	title?: string;
+	lead: string;
+	Art: (props: ArtProps) => React.ReactNode;
+}[] = [
 	{
-		title: "Turning team productivity into a daily habit.",
 		lead: "Projects, tasks, notes and chat in one calm workspace. Built for teams, and for the AI agents they work with.",
 		Art: HeroArt,
 	},
@@ -39,11 +47,11 @@ export const SLIDES = [
 	{
 		title: "Work that keeps moving forward.",
 		lead: "Break a task into subtasks, assign it, @mention someone. They hear about it, and done means done.",
-		Art: MoveArt,
+		Art: TaskArt,
 	},
 	{
 		title: "Docs live right next to the work.",
-		lead: "Notion-style pages with headings, lists, tables, embeds and covers, linked to a project if you like.",
+		lead: "Notion-style pages with headings, lists, tables, embeds and covers, written together, live.",
 		Art: NotesArt,
 	},
 	{
@@ -53,118 +61,165 @@ export const SLIDES = [
 	},
 ];
 
-/**
- * 0 → 1 over `duration` once the slide is in view (after `delay`), back to 0 when it leaves, so
- * the moment plays again each time you return. Instantly 1 for reduced motion.
- */
-function useArrival(active: boolean, delay = 0, duration = 600) {
-	const reduceMotion = useReducedMotion();
-	const value = useSharedValue(0);
-	useEffect(() => {
-		value.value = !active
-			? 0
-			: reduceMotion
-				? 1
-				: withDelay(
-						delay,
-						withTiming(1, { duration, easing: Easing.out(Easing.cubic) }),
-					);
-	}, [active, delay, duration, value, reduceMotion]);
-	return value;
-}
-
-/** Slide 1: the team's photos, with teammates' cursors moving over them live. */
-function HeroArt({ index, progress, width, active }: ArtProps) {
-	const tile = Math.min(width * 0.34, 140);
-	const s = { index, progress };
-	return (
-		<View className="flex-1">
-			<Float {...s} x={width * 0.07} y={18} rotate={-8} depth={0.5}>
-				<Photo source={PHOTO.board} size={tile} />
-			</Float>
-			<Float {...s} x={width * 0.58} y={4} rotate={7} depth={0.25} delay={300}>
-				<Photo source={PHOTO.desk} size={tile * 0.88} />
-			</Float>
-			<Float
-				{...s}
-				x={width * 0.05}
-				y={tile + 64}
-				rotate={6}
-				depth={0.35}
-				delay={600}
-			>
-				<Photo source={PHOTO.meeting} size={tile * 0.92} />
-			</Float>
-			<Float
-				{...s}
-				x={width * 0.55}
-				y={tile + 44}
-				rotate={-6}
-				depth={0.6}
-				delay={900}
-			>
-				<Photo source={PHOTO.whiteboard} size={tile} />
-			</Float>
-			<Float {...s} x={width * 0.23} y={tile + 6} depth={0.12} delay={150}>
-				<Card className="flex-row items-center gap-3 py-2 pr-2 pl-3">
-					<ZadaciMark size={22} />
-					<Text className="font-medium text-sm text-foreground">
-						Plan the Q3 launch
-					</Text>
-					<View className="size-7 items-center justify-center rounded-lg bg-accent">
-						<Icon name="plus" size={15} color="#fff" />
-					</View>
-				</Card>
-			</Float>
-			{active && (
-				<>
-					<Cursor
-						name="Ebra"
-						color="#eab308"
-						x={width * 0.42}
-						y={tile * 0.55}
-						path={[18, 10]}
-					/>
-					<Cursor
-						name="Olive"
-						color="#22c55e"
-						x={width * 0.66}
-						y={tile * 1.75}
-						path={[14, 16]}
-						delay={500}
-					/>
-					<Cursor
-						name="Amina"
-						color="#ea5a32"
-						x={width * 0.2}
-						y={tile * 2.05}
-						path={[20, 8]}
-						delay={900}
-					/>
-				</>
-			)}
-		</View>
-	);
-}
-
 const FRONTEND = { name: "Frontend", color: "#3b82f6" };
 const CONTENT = { name: "Content", color: "#db2777" };
 const GROWTH = { name: "Growth", color: "#ea580c" };
 
-/** Slide 2: the board as the website draws it, and a card crossing from To do to Done. */
+// the same scatter on every render (the website's seeded() in multiplayer-text.tsx)
+function seeded(n: number) {
+	const x = Math.sin(n * 12.9898) * 43758.5453;
+	return x - Math.floor(x);
+}
+
+const HEADLINE = "Turning team productivity into a powerful daily habit";
+const HERO_PLAYERS = [PLAYERS.olive, PLAYERS.blackie, PLAYERS.molly];
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * Slide 1, the website's hero: the headline's words sit slightly askew, and on every beat a
+ * teammate's cursor travels to a free word, presses it, and the word takes their colour.
+ */
+function HeroArt({ active }: ArtProps) {
+	const reduceMotion = useReducedMotion();
+	const words = useMemo(() => HEADLINE.split(" "), []);
+	const boxes = useRef<Box[]>([]);
+	const [ready, setReady] = useState(false);
+	const [owners, setOwners] = useState<(number | null)[]>(() =>
+		words.map(() => null),
+	);
+	const [pressed, setPressed] = useState<number | null>(null);
+	const cursors = [
+		useCursor(24, 222),
+		useCursor(150, 232),
+		useCursor(262, 218),
+	];
+
+	useEffect(() => {
+		if (!active || !ready || reduceMotion) return;
+		const timers: ReturnType<typeof setTimeout>[] = [];
+		const targets: number[] = [];
+		let step = 0;
+		const tick = () => {
+			const p = step % HERO_PLAYERS.length;
+			let wi = Math.floor(seeded(step * 7.31 + 3) * words.length);
+			while (targets.includes(wi) && targets[p] !== wi)
+				wi = (wi + 1) % words.length;
+			const before = targets[p];
+			targets[p] = wi;
+			if (before !== undefined)
+				setOwners((o) => o.map((v, i) => (i === before && v === p ? null : v)));
+			const box = boxes.current[wi];
+			if (box)
+				moveCursor(
+					cursors[p],
+					box.x + box.w / 2 - 6 + (seeded(step * 3.7) - 0.5) * 18,
+					box.y + box.h - 6,
+					(seeded(step * 2.9) - 0.5) * 26,
+				);
+			timers.push(
+				setTimeout(() => {
+					pressCursor(cursors[p]);
+					setPressed(wi);
+					setOwners((o) => o.map((v, i) => (i === wi ? p : v)));
+					timers.push(setTimeout(() => setPressed(null), 170));
+				}, TRAVEL),
+			);
+			step += 1;
+			timers.push(setTimeout(tick, 1400));
+		};
+		timers.push(setTimeout(tick, 300));
+		return () => timers.forEach(clearTimeout);
+		// the cursors' shared values are stable for the screen's life
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
+	}, [active, ready, reduceMotion, words]);
+
+	return (
+		<View className="flex-1 justify-center px-6">
+			<View className="flex-row flex-wrap">
+				{words.map((word, i) => {
+					const owner = owners[i];
+					const rot = (seeded(i * 1.7 + 13) - 0.5) * 6;
+					return (
+						<View
+							key={word}
+							onLayout={(e) => {
+								const { x, y, width, height } = e.nativeEvent.layout;
+								boxes.current[i] = { x, y, w: width, h: height };
+								if (boxes.current.filter(Boolean).length === words.length)
+									setReady(true);
+							}}
+						>
+							<Text
+								className="font-display text-[44px] leading-[52px]"
+								style={{
+									letterSpacing: -1.5,
+									color: owner === null ? undefined : HERO_PLAYERS[owner].color,
+									transform: [
+										{ rotate: `${pressed === i ? rot - 5 : rot}deg` },
+										{ scale: pressed === i ? 0.88 : 1 },
+									],
+								}}
+							>
+								<Text className={owner === null ? "text-foreground" : ""}>
+									{word}
+								</Text>{" "}
+							</Text>
+						</View>
+					);
+				})}
+				{HERO_PLAYERS.map((player, i) => (
+					<Hand key={player.name} player={player} cursor={cursors[i]} />
+				))}
+			</View>
+		</View>
+	);
+}
+
+/** Slide 2: Molly grabs a card in To do and drags it to Done, again and again. */
 function BoardArt({ index, progress, width, active }: ArtProps) {
 	const s = { index, progress };
 	const board = Math.min(width - 40, 360);
 	const column = (board - 8) / 2;
 	const card = column - 16;
-	// where the moving card lands: under Done's card, once its height is known
 	const [landY, setLandY] = useState(120);
-	const move = useArrival(active, 600, 1300);
+	const move = useSharedValue(0);
+	const fade = useSharedValue(1);
+	const molly = useCursor(card / 2 + 30, 150);
+	const beat = useBeat(active, 4200);
+
+	useEffect(() => {
+		if (!active) {
+			move.value = 0;
+			return;
+		}
+		// the cursor comes to the card, grabs it, carries it over, lets go, and it all resets
+		fade.value = withTiming(1, { duration: 250 });
+		move.value = 0;
+		moveCursor(molly, card / 2 - 4, 46, -6);
+		const t1 = setTimeout(() => {
+			pressCursor(molly);
+			move.value = withTiming(1, { duration: 1200 });
+		}, TRAVEL + 200);
+		const t2 = setTimeout(
+			() => moveCursor(molly, card / 2 + 40, 150, 8),
+			TRAVEL + 1700,
+		);
+		const t3 = setTimeout(() => {
+			fade.value = withTiming(0, { duration: 300 });
+		}, 3700);
+		return () => [t1, t2, t3].forEach(clearTimeout);
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
+	}, [beat, active]);
+
 	const travel = useAnimatedStyle(() => ({
+		opacity: fade.value,
 		transform: [
 			{ translateX: interpolate(move.value, [0, 1], [0, column + 8]) },
-			{ translateY: interpolate(move.value, [0, 0.5, 1], [0, -18, landY]) },
-			{ rotate: `${interpolate(move.value, [0, 0.5, 1], [0, -3, 0])}deg` },
+			{ translateY: interpolate(move.value, [0, 0.5, 1], [0, -16, landY]) },
+			{
+				rotate: `${interpolate(move.value, [0, 0.15, 0.85, 1], [0, -4, -4, 0])}deg`,
+			},
 		],
 	}));
 	return (
@@ -202,7 +257,6 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 								</View>
 							) : (
 								<>
-									{/* the moving card's place; it travels on top */}
 									<View style={{ height: 118 }} />
 									<TaskCard
 										title="Onboarding emails"
@@ -216,7 +270,7 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 					))}
 				</View>
 			</Float>
-			<Float {...s} x={(width - board) / 2 + 8} y={6 + 38} depth={0.12}>
+			<Float {...s} x={(width - board) / 2 + 8} y={44} depth={0.12}>
 				<Animated.View style={[{ width: card }, travel]}>
 					<TaskCard
 						title="Public changelog page"
@@ -224,30 +278,42 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 						labels={[FRONTEND, CONTENT]}
 						comments={1}
 					/>
+					<Hand player={PLAYERS.molly} cursor={molly} />
 				</Animated.View>
 			</Float>
 		</View>
 	);
 }
 
-/** Slide 3: a task with its subtasks and people, between the photos of the work. */
-function MoveArt({ index, progress, width }: ArtProps) {
+const TASK_TITLE = "Ship the new onboarding";
+
+/**
+ * Slide 3: the task is typed in, its subtasks tick off one by one, and Blackie marks it done;
+ * then it starts over.
+ */
+function TaskArt({ index, progress, width, active }: ArtProps) {
 	const s = { index, progress };
 	const card = Math.min(width - 80, 300);
+	const typed = useTyping(TASK_TITLE, active, { hold: 4200 });
+	const complete = typed.length === TASK_TITLE.length;
+	const ticks = useBeat(complete, 650);
+	const subtasks = Math.min(2 + ticks, 5);
+	const done = complete && subtasks === 5;
+	const blackie = useCursor(card + 20, 180);
+	useEffect(() => {
+		if (!active) return;
+		if (complete && !done) moveCursor(blackie, 120, 56, -8);
+		else if (done) pressCursor(blackie);
+		else moveCursor(blackie, card - 30, 150, 10);
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
+	}, [active, complete, done]);
 	return (
 		<View className="flex-1">
-			<Float {...s} x={width * 0.56} y={10} rotate={8} depth={0.55} delay={400}>
-				<Photo source={PHOTO.focus} size={width * 0.34} />
+			<Float {...s} x={width * 0.58} y={0} rotate={8} depth={0.55}>
+				<Photo source={PHOTO.focus} size={width * 0.32} />
 			</Float>
-			<Float
-				{...s}
-				x={width * 0.05}
-				y={width * 0.62}
-				rotate={-6}
-				depth={0.45}
-				delay={800}
-			>
-				<Photo source={PHOTO.checklist} size={width * 0.26} round={18} />
+			<Float {...s} x={width * 0.05} y={width * 0.64} rotate={-6} depth={0.45}>
+				<Photo source={PHOTO.checklist} size={width * 0.25} round={18} />
 			</Float>
 			<Float
 				{...s}
@@ -256,109 +322,199 @@ function MoveArt({ index, progress, width }: ArtProps) {
 				rotate={-2}
 				depth={0.15}
 			>
-				<TaskCard
-					width={card}
-					title="Ship the new onboarding"
-					taskKey="ZAD-12"
-					labels={[FRONTEND, GROWTH]}
-					subtasks="4/5"
-					comments={6}
-				/>
+				<View>
+					<TaskCard
+						width={card}
+						title={typed}
+						taskKey="ZAD-12"
+						labels={[FRONTEND, GROWTH]}
+						subtasks={`${complete ? subtasks : 2}/5`}
+						comments={6}
+						done={done}
+						caret={complete ? undefined : PLAYERS.olive.color}
+					/>
+					<Hand player={PLAYERS.blackie} cursor={blackie} />
+				</View>
 			</Float>
 		</View>
 	);
 }
 
-/** Slide 4: a page with a cover, its lines writing themselves, and a slash command. */
+const NOTE =
+	"Goal: ship the onboarding by Friday\nOwner: Molly · Design: Olive\nLaunch checklist is ready";
+
+/** Slide 4: Olive writes the page as you watch, her caret and name moving with the words. */
 function NotesArt({ index, progress, width, active }: ArtProps) {
 	const s = { index, progress };
 	const page = Math.min(width - 64, 320);
-	const lines = [0.92, 0.78, 0.86, 0.55];
+	const typed = useTyping(NOTE, active, { speed: 45, hold: 2600, start: 500 });
+	const lines = typed.split("\n");
 	return (
 		<View className="flex-1">
 			<Float {...s} x={(width - page) / 2} y={6} rotate={-2} depth={0.15}>
 				<Card className="overflow-hidden" width={page}>
-					<Animated.Image
+					<Image
 						source={PHOTO.desk}
-						style={{ width: page, height: page * 0.3 }}
+						style={{ width: page, height: page * 0.28 }}
 						resizeMode="cover"
 						accessibilityIgnoresInvertColors
 					/>
-					<View className="gap-2.5 p-4">
+					<View className="gap-2 p-4" style={{ minHeight: 150 }}>
 						<Text className="font-semibold text-lg text-foreground">
 							Q3 launch plan
 						</Text>
-						{lines.map((w, i) => (
-							<Line key={w} width={w} active={active} delay={200 + i * 260} />
+						{lines.map((line, i) => (
+							// oxlint-disable-next-line react/no-array-index-key -- lines only grow at the end
+							<View key={i} className="flex-row items-center">
+								<Text className="font-normal text-sm text-foreground">
+									{line}
+								</Text>
+								{i === lines.length - 1 && (
+									<View className="flex-row items-center">
+										<Caret color={PLAYERS.olive.color} height={17} />
+										<View
+											className="ml-0.5 -translate-y-3 rounded-sm px-1"
+											style={{ backgroundColor: PLAYERS.olive.color }}
+										>
+											<Text className="font-bold text-[9px] text-[#141612]">
+												Olive
+											</Text>
+										</View>
+									</View>
+								)}
+							</View>
 						))}
 					</View>
 				</Card>
 			</Float>
-			<Float
-				{...s}
-				x={width * 0.08}
-				y={page * 0.86}
-				rotate={-7}
-				depth={0.6}
-				delay={800}
-			>
+			<Float {...s} x={width * 0.08} y={page * 0.9} rotate={-7} depth={0.6}>
 				<Photo source={PHOTO.board} size={width * 0.24} round={18} />
 			</Float>
 		</View>
 	);
 }
 
-/** A line of text being written: it grows to its width once the slide is in view. */
-function Line({
-	width,
-	active,
-	delay,
-}: {
-	width: number;
-	active: boolean;
-	delay: number;
-}) {
-	const grow = useArrival(active, delay, 500);
-	const style = useAnimatedStyle(() => ({
-		width: `${grow.value * width * 100}%`,
-	}));
+const CHAT = [
+	{ face: 2, name: "Amina", text: "Shipped it 🎉" },
+	{ face: 3, name: "Kofi", text: "The onboarding looks great" },
+	{ face: 0, name: "Molly", text: "Release notes are up" },
+	{ face: 1, name: "Brian", text: "Merging the docs now" },
+];
+
+/**
+ * Slide 5: the launch photo, and the team's chat beside it: someone's typing, then their
+ * message lands, one after another, round and round.
+ */
+function TeamArt({ index, progress, width, active }: ArtProps) {
+	const s = { index, progress };
+	const tile = Math.min(width * 0.46, 190);
+	const beat = useBeat(active, 2400);
+	// the last two messages, and the next one being typed
+	const shown = [beat - 1, beat].filter((b) => b >= 0);
+	const next = CHAT[(beat + 1) % CHAT.length];
 	return (
-		<View className="h-2 w-full">
-			<Animated.View
-				className="h-2 rounded-full bg-surface-tertiary"
-				style={style}
-			/>
+		<View className="flex-1">
+			<Float {...s} x={width * 0.06} y={10} rotate={-5} depth={0.4}>
+				<Card className="gap-2 p-2 pb-3" width={tile}>
+					<Image
+						source={PHOTO.laugh}
+						style={{ width: tile - 18, height: tile - 18, borderRadius: 10 }}
+						accessibilityIgnoresInvertColors
+					/>
+					<View className="px-1">
+						<Text className="font-semibold text-sm text-foreground">
+							Launch day
+						</Text>
+						<Text className="font-normal text-xs text-muted">
+							Shared 8 photos
+						</Text>
+					</View>
+				</Card>
+			</Float>
+			<Float {...s} x={width * 0.58} y={tile * 0.4} rotate={6} depth={0.6}>
+				<Photo source={PHOTO.office} size={tile * 0.62} round={18} />
+			</Float>
+			<View
+				className="absolute right-6 left-6 gap-2"
+				style={{ top: tile + 62 }}
+			>
+				{shown.map((b) => (
+					<Message key={b} {...CHAT[b % CHAT.length]} />
+				))}
+				{active && <Typing key={beat} name={next.name} face={next.face} />}
+			</View>
 		</View>
 	);
 }
 
-/** Slide 5: the team's moments, and the word that it shipped. */
-function TeamArt({ index, progress, width }: ArtProps) {
-	const s = { index, progress };
-	const tile = Math.min(width * 0.5, 200);
+function Message({
+	face,
+	name,
+	text,
+}: {
+	face: number;
+	name: string;
+	text: string;
+}) {
+	const enter = useSharedValue(0);
+	useEffect(() => {
+		enter.value = withTiming(1, { duration: 320 });
+	}, [enter]);
+	const style = useAnimatedStyle(() => ({
+		opacity: enter.value,
+		transform: [{ translateY: (1 - enter.value) * 10 }],
+	}));
 	return (
-		<View className="flex-1">
-			<Float {...s} x={width * 0.07} y={16} rotate={-5} depth={0.4}>
-				<PhotoCard
-					source={PHOTO.laugh}
-					size={tile}
-					title="Launch day"
-					detail="Shared 8 photos"
-				/>
-			</Float>
-			<Float {...s} x={width * 0.5} y={8} depth={0.6} delay={250}>
-				<Bubble face={PHOTO.faces[2]} text="Shipped it 🎉" />
-			</Float>
-			<Float
-				{...s}
-				x={width * 0.56}
-				y={tile * 0.62}
-				rotate={-6}
-				depth={0.7}
-				delay={600}
-			>
-				<Photo source={PHOTO.office} size={tile * 0.72} round={18} />
-			</Float>
+		<Animated.View className="flex-row items-center gap-2" style={style}>
+			<Image
+				source={PHOTO.faces[face]}
+				style={{ width: 28, height: 28, borderRadius: 14 }}
+			/>
+			<View className="rounded-xl rounded-bl-sm border border-border bg-surface px-3 py-1.5">
+				<Text className="font-semibold text-[11px] text-muted">{name}</Text>
+				<Text className="font-normal text-[13px] text-foreground">{text}</Text>
+			</View>
+		</Animated.View>
+	);
+}
+
+/** "Someone is typing": three dots taking turns. */
+function Typing({ face, name }: { face: number; name: string }) {
+	return (
+		<View className="flex-row items-center gap-2 opacity-80">
+			<Image
+				source={PHOTO.faces[face]}
+				style={{ width: 22, height: 22, borderRadius: 11 }}
+			/>
+			<View className="flex-row gap-1 rounded-full bg-surface-secondary px-3 py-2">
+				{[0, 1, 2].map((i) => (
+					<Dot key={i} delay={i * 160} />
+				))}
+			</View>
+			<Text className="font-normal text-xs text-muted">{name} is typing</Text>
 		</View>
+	);
+}
+
+function Dot({ delay }: { delay: number }) {
+	const lift = useSharedValue(0);
+	useEffect(() => {
+		lift.value = withDelay(
+			delay,
+			withRepeat(
+				withSequence(
+					withTiming(1, { duration: 300 }),
+					withTiming(0, { duration: 300 }),
+				),
+				-1,
+			),
+		);
+	}, [delay, lift]);
+	const style = useAnimatedStyle(() => ({
+		opacity: 0.35 + lift.value * 0.65,
+		transform: [{ translateY: -lift.value * 2 }],
+	}));
+	return (
+		<Animated.View className="size-1.5 rounded-full bg-muted" style={style} />
 	);
 }

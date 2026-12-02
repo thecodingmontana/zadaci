@@ -16,8 +16,8 @@
 			"package": "zadaci.thecodingmontana.app",
 			"versionCode": 1,
 			"adaptiveIcon": {
-				"backgroundColor": "#fbfaf8",
-				"foregroundImage": "./assets/icon.png"
+				"backgroundColor": "#F97452",
+				"foregroundImage": "./assets/android-icon-foreground.png"
 			},
 			"predictiveBackGestureEnabled": false
 		},

@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import {
 	Image,
 	type ImageSourcePropType,
@@ -13,8 +13,6 @@ import Animated, {
 	useAnimatedStyle,
 	useReducedMotion,
 	useSharedValue,
-	withDelay,
-	withRepeat,
 	withSequence,
 	withTiming,
 } from "react-native-reanimated";
@@ -40,6 +38,14 @@ export const PHOTO = {
 	],
 };
 
+/** The teammates whose cursors move around, in the website's hero colours. */
+export const PLAYERS = {
+	olive: { name: "Olive", color: "#3ecf8e" },
+	blackie: { name: "Blackie", color: "#f0883e" },
+	molly: { name: "Molly", color: "#ffb703" },
+};
+export type Player = (typeof PLAYERS)[keyof typeof PLAYERS];
+
 /** What every slide's picture gets: where the swipe is, and whether it's the slide in view. */
 export type ArtProps = {
 	index: number;
@@ -55,8 +61,8 @@ export function here(progress: number, index: number) {
 }
 
 /**
- * Something in a slide's picture: it springs in as its slide arrives (scale, tilt, fade), drifts
- * at its own depth as you swipe (parallax), and floats gently while it's on screen.
+ * Something in a slide's picture: it comes in as its slide arrives (scale, tilt, fade) and
+ * drifts at its own depth as you swipe (parallax). Still otherwise: the life is in what's on it.
  */
 export function Float({
 	index,
@@ -65,27 +71,24 @@ export function Float({
 	y,
 	rotate = 0,
 	depth = 0.3,
-	delay = 0,
 	children,
 }: Pick<ArtProps, "index" | "progress"> & {
 	x: number;
 	y: number;
 	rotate?: number;
 	depth?: number;
-	delay?: number;
 	children: ReactNode;
 }) {
 	const { width } = useWindowDimensions();
-	const drift = useLoop(delay, 7, 1800);
 	const style = useAnimatedStyle(() => {
 		const h = here(progress.value, index);
 		return {
 			opacity: interpolate(h, [0, 0.4, 1], [0, 0.6, 1]),
 			transform: [
 				{ translateX: (index - progress.value) * width * depth },
-				{ translateY: drift.value + (1 - h) * 40 },
+				{ translateY: (1 - h) * 40 },
 				{ rotate: `${rotate + (1 - h) * (rotate >= 0 ? 14 : -14)}deg` },
-				{ scale: interpolate(h, [0, 1], [0.7, 1]) },
+				{ scale: interpolate(h, [0, 1], [0.8, 1]) },
 			],
 		};
 	});
@@ -96,26 +99,166 @@ export function Float({
 	);
 }
 
-/** A value swinging between -size and size forever (still when the phone asks for less motion). */
-export function useLoop(delay: number, size: number, duration: number) {
-	const reduceMotion = useReducedMotion();
-	const value = useSharedValue(0);
+/** A number that counts up every `ms` while `active` (0 when not): the beat loops run on. */
+export function useBeat(active: boolean, ms: number) {
+	const [beat, setBeat] = useState(0);
 	useEffect(() => {
-		if (reduceMotion) return;
-		const ease = Easing.inOut(Easing.sin);
-		value.value = withDelay(
-			delay,
-			withRepeat(
-				withSequence(
-					withTiming(-size, { duration, easing: ease }),
-					withTiming(size, { duration, easing: ease }),
-				),
-				-1,
-				true,
-			),
-		);
-	}, [delay, size, duration, value, reduceMotion]);
-	return value;
+		setBeat(0);
+		if (!active) return;
+		const timer = setInterval(() => setBeat((b) => b + 1), ms);
+		return () => clearInterval(timer);
+	}, [active, ms]);
+	return beat;
+}
+
+/**
+ * `text` typed out a character at a time while `active`, held, cleared, and typed again: the
+ * whole of it at once for reduced motion.
+ */
+export function useTyping(
+	text: string,
+	active: boolean,
+	{ speed = 55, hold = 2200, start = 300 } = {},
+) {
+	const reduceMotion = useReducedMotion();
+	const [shown, setShown] = useState(0);
+	useEffect(() => {
+		if (!active || reduceMotion)
+			return setShown(reduceMotion ? text.length : 0);
+		let n = 0;
+		let timer: ReturnType<typeof setTimeout>;
+		const step = () => {
+			if (n < text.length) {
+				n += 1;
+				setShown(n);
+				timer = setTimeout(step, speed + Math.random() * speed * 0.6);
+			} else {
+				timer = setTimeout(() => {
+					n = 0;
+					setShown(0);
+					timer = setTimeout(step, 600);
+				}, hold);
+			}
+		};
+		timer = setTimeout(step, start);
+		return () => clearTimeout(timer);
+	}, [text, active, speed, hold, start, reduceMotion]);
+	return text.slice(0, shown);
+}
+
+/** A blinking text caret. */
+export function Caret({
+	color,
+	height = 16,
+}: {
+	color: string;
+	height?: number;
+}) {
+	const blink = useSharedValue(1);
+	useEffect(() => {
+		const id = setInterval(() => {
+			blink.value = blink.value ? 0 : 1;
+		}, 530);
+		return () => clearInterval(id);
+	}, [blink]);
+	const style = useAnimatedStyle(() => ({ opacity: blink.value }));
+	return (
+		<Animated.View
+			style={[
+				{ width: 2, height, backgroundColor: color, marginLeft: 1 },
+				style,
+			]}
+		/>
+	);
+}
+
+const HAND_POINT =
+	"M9 14 L9 4 A2.5 2.5 0 0 1 14 4 L14 12 L16 12 A6 6 0 0 1 22 18 L22 20 A7 7 0 0 1 15 27 L13 27 A8 8 0 0 1 5 19 L5 17.5 A4 4 0 0 1 9 14 Z";
+
+/** Where a cursor is and how it's pressing; move it with moveCursor and tap it with pressCursor. */
+export function useCursor(x = -60, y = -60) {
+	return {
+		x: useSharedValue(x),
+		y: useSharedValue(y),
+		rot: useSharedValue(0),
+		press: useSharedValue(0),
+	};
+}
+export type CursorState = ReturnType<typeof useCursor>;
+
+// the website's cursor timing (multiplayer-text.tsx): 0.65s travel on an ease-in-out
+export const TRAVEL = 650;
+const EASE = Easing.bezier(0.77, 0, 0.175, 1);
+
+export function moveCursor(
+	c: CursorState,
+	x: number,
+	y: number,
+	rot = 0,
+	duration = TRAVEL,
+) {
+	c.x.value = withTiming(x, { duration, easing: EASE });
+	c.y.value = withTiming(y, { duration, easing: EASE });
+	c.rot.value = withTiming(rot, { duration });
+}
+
+export function pressCursor(c: CursorState) {
+	c.press.value = withSequence(
+		withTiming(1, { duration: 90 }),
+		withTiming(0, { duration: 200 }),
+	);
+}
+
+/** A teammate's live cursor, the website's hand with their name: travels, tilts and presses. */
+export function Hand({
+	player,
+	cursor,
+}: {
+	player: Player;
+	cursor: CursorState;
+}) {
+	const move = useAnimatedStyle(() => ({
+		transform: [{ translateX: cursor.x.value }, { translateY: cursor.y.value }],
+	}));
+	const hand = useAnimatedStyle(() => ({
+		transform: [
+			{ rotate: `${cursor.rot.value}deg` },
+			{ scale: 1 - cursor.press.value * 0.12 },
+		],
+	}));
+	return (
+		<Animated.View
+			className="absolute top-0 left-0"
+			style={move}
+			pointerEvents="none"
+		>
+			<Animated.View style={hand}>
+				<Svg width={22} height={25} viewBox="0 0 26 30" fill="none">
+					<Path
+						d={HAND_POINT}
+						fill={player.color}
+						stroke="#141612"
+						strokeWidth={1.75}
+						strokeLinejoin="round"
+					/>
+					<Path
+						d="M12 17.5v4 M15 17.5v4 M18 17.5v4"
+						stroke="#141612"
+						strokeWidth={1.5}
+						strokeLinecap="round"
+					/>
+				</Svg>
+			</Animated.View>
+			<View
+				className="absolute top-[22px] left-[15px] rounded-full border-[1.5px] border-[#141612] px-2 py-0.5"
+				style={{ backgroundColor: player.color }}
+			>
+				<Text className="font-bold text-[11px] text-[#141612]">
+					{player.name}
+				</Text>
+			</View>
+		</Animated.View>
+	);
 }
 
 export function Photo({
@@ -141,7 +284,7 @@ export function Photo({
 	);
 }
 
-/** A white card, as the website's surfaces: 10px corners, a hairline and a soft shadow. */
+/** A white card, as the website's surfaces: rounded corners, a hairline and a soft shadow. */
 export function Card({
 	children,
 	className = "",
@@ -161,102 +304,6 @@ export function Card({
 	);
 }
 
-export function PhotoCard({
-	source,
-	size,
-	title,
-	detail,
-}: {
-	source: ImageSourcePropType;
-	size: number;
-	title: string;
-	detail: string;
-}) {
-	return (
-		<Card className="gap-2 p-2 pb-3" width={size}>
-			<Image
-				source={source}
-				style={{ width: size - 18, height: size - 18, borderRadius: 10 }}
-				accessibilityIgnoresInvertColors
-			/>
-			<View className="px-1">
-				<Text className="font-semibold text-sm text-foreground">{title}</Text>
-				<Text className="font-normal text-xs text-muted">{detail}</Text>
-			</View>
-		</Card>
-	);
-}
-
-export function Bubble({
-	face,
-	text,
-}: {
-	face: ImageSourcePropType;
-	text: string;
-}) {
-	return (
-		<View className="flex-row items-center gap-2">
-			<Image
-				source={face}
-				className="border-2 border-surface"
-				style={{ width: 32, height: 32, borderRadius: 16 }}
-			/>
-			<View
-				className="rounded-xl rounded-bl-sm border border-border bg-surface px-3 py-2 shadow-md"
-				style={{ elevation: 4 }}
-			>
-				<Text className="font-medium text-xs text-foreground">{text}</Text>
-			</View>
-		</View>
-	);
-}
-
-/**
- * A teammate's cursor with their name, wandering over the picture: the website's hero shows the
- * same live cursors.
- */
-export function Cursor({
-	name,
-	color,
-	x,
-	y,
-	path,
-	delay = 0,
-}: {
-	name: string;
-	color: string;
-	x: number;
-	y: number;
-	/** how far it wanders, [dx, dy] */
-	path: [number, number];
-	delay?: number;
-}) {
-	const dx = useLoop(delay, path[0], 2400);
-	const dy = useLoop(delay + 400, path[1], 2000);
-	const style = useAnimatedStyle(() => ({
-		transform: [{ translateX: dx.value }, { translateY: dy.value }],
-	}));
-	return (
-		<Animated.View className="absolute" style={[{ left: x, top: y }, style]}>
-			<Svg width={20} height={20} viewBox="0 0 24 24">
-				<Path
-					d="M4 2l15 8.5-6.6 1.7L9.5 19z"
-					fill={color}
-					stroke="#fff"
-					strokeWidth={1.6}
-					strokeLinejoin="round"
-				/>
-			</Svg>
-			<View
-				className="ml-3 rounded-md px-2 py-0.5"
-				style={{ backgroundColor: color, marginTop: -2 }}
-			>
-				<Text className="font-semibold text-[11px] text-white">{name}</Text>
-			</View>
-		</Animated.View>
-	);
-}
-
 export type Label = { name: string; color: string };
 
 /**
@@ -271,6 +318,8 @@ export function TaskCard({
 	comments,
 	face = 0,
 	width,
+	done = false,
+	caret,
 }: {
 	title: string;
 	taskKey: string;
@@ -279,6 +328,9 @@ export function TaskCard({
 	comments?: number;
 	face?: number;
 	width?: number;
+	done?: boolean;
+	/** a caret's colour after the title, while it's being typed */
+	caret?: string;
 }) {
 	return (
 		<View
@@ -303,9 +355,19 @@ export function TaskCard({
 					))}
 				</View>
 			)}
-			<Text className="font-normal text-[13.5px] leading-[19px] text-foreground">
-				{title}
-			</Text>
+			<View className="min-h-[19px] flex-row items-center">
+				{done && (
+					<View className="mr-1.5">
+						<Icon name="checkCircle" size={15} color="#16a34a" />
+					</View>
+				)}
+				<Text
+					className={`shrink font-normal text-[13.5px] leading-[19px] ${done ? "text-muted line-through" : "text-foreground"}`}
+				>
+					{title}
+				</Text>
+				{caret && <Caret color={caret} />}
+			</View>
 			<View className="flex-row items-center gap-2.5">
 				<Text className="font-mono text-[11px] text-muted">{taskKey}</Text>
 				<PriorityBars />

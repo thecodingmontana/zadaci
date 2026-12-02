@@ -13,6 +13,7 @@ const ICONS = {
 	listChecks: "solar:checklist-minimalistic-linear",
 	message: "solar:chat-round-line-linear",
 	logOut: "solar:logout-2-linear",
+	checkCircle: "solar:check-circle-bold",
 };
 
 const require = createRequire(import.meta.url);

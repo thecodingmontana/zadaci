@@ -81,7 +81,7 @@ export default function Welcome() {
 				className="flex-1"
 			>
 				{SLIDES.map(({ title, lead, Art }, i) => (
-					<View key={title} style={{ width }}>
+					<View key={lead} style={{ width }}>
 						<View className="pt-5" style={{ height: artHeight }}>
 							<Art
 								index={i}
@@ -155,7 +155,7 @@ function Words({
 	progress,
 	title,
 	lead,
-}: Slide & { title: string; lead: string }) {
+}: Slide & { title?: string; lead: string }) {
 	const style = useAnimatedStyle(() => ({
 		opacity: interpolate(
 			progress.value,
@@ -175,12 +175,14 @@ function Words({
 	}));
 	return (
 		<Animated.View className="gap-3 px-6 pt-4" style={style}>
-			<Text
-				className="font-display text-[32px] leading-[36px] text-foreground"
-				style={{ letterSpacing: -1.1 }}
-			>
-				{title}
-			</Text>
+			{title && (
+				<Text
+					className="font-display text-[32px] leading-[36px] text-foreground"
+					style={{ letterSpacing: -1.1 }}
+				>
+					{title}
+				</Text>
+			)}
 			<Text className="font-normal text-base leading-6 text-muted">{lead}</Text>
 		</Animated.View>
 	);
