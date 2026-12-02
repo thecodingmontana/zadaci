@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import {
@@ -44,8 +45,9 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
+import * as SecureStore from "@/lib/storage";
 import { toggleTheme } from "@/lib/theme";
-import { setHasWorkspace } from "@/lib/workspaces";
+import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { SITE_URL } from "@/lib/config";
 import { ZadaciLogo } from "@/logo";
 
@@ -59,6 +61,21 @@ const iconOf = (cls: string) =>
 	cls.slice("icon-[".length, -1).replace("--", ":") as IconName;
 
 type Created = { slug: string; inviteCode: string; invites: number };
+
+/** The answers so far, kept on the phone while setting up (the website keeps them in the browser). */
+type Draft = {
+	step: number;
+	use: string[];
+	ws: string;
+	url: string;
+	urlTouched: boolean;
+	view: string;
+	size: string;
+	proj: string;
+	projTouched: boolean;
+	tmpl: string;
+	invites: string[];
+};
 
 export default function Onboarding() {
 	const insets = useSafeAreaInsets();
@@ -83,11 +100,87 @@ export default function Onboarding() {
 	const [created, setCreated] = useState<Created | null>(null);
 	const slugStatus = useSlugStatus(url);
 	const { theme } = useUniwind();
+	const hasWorkspace = useHasWorkspace();
+	const userId = authClient.useSession().data?.user.id;
 
-	// as on the website: with no workspace to go back to yet, leaving setup signs out
+	// where you got to, kept on this phone so leaving and coming back picks up there
+	const draftKey = `zadaci.onboarding.${userId}`;
+	const [restored, setRestored] = useState(false);
+	// oxlint-disable-next-line react-hooks/exhaustive-deps -- read once, when the account is known
+	useEffect(() => {
+		if (!userId) return;
+		SecureStore.getItemAsync(draftKey)
+			.then((saved) => {
+				const d = saved ? (JSON.parse(saved) as Draft) : null;
+				if (!d) return;
+				setStep(Math.min(d.step, 4));
+				setUse(d.use);
+				setWs(d.ws);
+				setUrl(d.url);
+				setUrlTouched(d.urlTouched);
+				setView(d.view);
+				setSize(d.size);
+				setProj(d.proj);
+				setProjTouched(d.projTouched);
+				setTmpl(d.tmpl);
+				setInvites(d.invites);
+			})
+			.catch(() => {})
+			.finally(() => setRestored(true));
+	}, [userId]);
+	// oxlint-disable-next-line react-hooks/exhaustive-deps -- save whenever an answer changes
+	useEffect(() => {
+		if (!restored) return;
+		const save =
+			step === STEPS
+				? SecureStore.deleteItemAsync(draftKey)
+				: SecureStore.setItemAsync(
+						draftKey,
+						JSON.stringify({
+							step,
+							use,
+							ws,
+							url,
+							urlTouched,
+							view,
+							size,
+							proj,
+							projTouched,
+							tmpl,
+							invites,
+						} satisfies Draft),
+					);
+		save.catch(() => {});
+	}, [
+		restored,
+		step,
+		use,
+		ws,
+		url,
+		urlTouched,
+		view,
+		size,
+		proj,
+		projTouched,
+		tmpl,
+		invites,
+	]);
+
+	// as on the website: back to your workspaces if you have one, otherwise leaving signs out
 	async function exit() {
-		if (created) return router.replace("/");
+		if (created || hasWorkspace) return router.replace("/");
 		await authClient.signOut();
+	}
+
+	const inviteLink = created ? `${SITE_URL}/join/${created.inviteCode}` : "";
+	function copyInvite() {
+		void toast
+			.promise(Clipboard.setStringAsync(inviteLink), {
+				loading: "Copying invite link…",
+				success: "Invite link copied",
+				error: "Couldn't copy the invite link",
+			})
+			.catch(() => {});
 	}
 
 	const template = TEMPLATES.find((t) => t.id === tmpl) ?? TEMPLATES[1];
@@ -197,6 +290,7 @@ export default function Onboarding() {
 							if (!urlTouched) setUrl(slugify(value));
 						}}
 						returnKeyType="next"
+						onSubmitEditing={next}
 					/>
 					{errors.ws && <Hint tone="danger">{errors.ws}</Hint>}
 				</TextField>
@@ -284,6 +378,8 @@ export default function Onboarding() {
 							setProj(value);
 							setProjTouched(true);
 						}}
+						returnKeyType="next"
+						onSubmitEditing={next}
 					/>
 				</TextField>
 				<Grid>
@@ -326,6 +422,8 @@ export default function Onboarding() {
 							onChangeText={(text) =>
 								setInvites((list) => list.map((v, j) => (j === i ? text : v)))
 							}
+							returnKeyType={i === MAX_INVITES - 1 ? "send" : "next"}
+							onSubmitEditing={i === MAX_INVITES - 1 ? next : undefined}
 						/>
 					</TextField>
 				))}
@@ -488,19 +586,22 @@ export default function Onboarding() {
 					{body}
 					{ready ? (
 						<View className="gap-2">
-							<Button
-								variant="ghost"
-								size="sm"
-								className="self-start"
-								onPress={() =>
-									Share.share({
-										message: `Join me on Zadaci: ${SITE_URL}/join/${created.inviteCode}`,
-									})
-								}
-							>
-								<Icon name="share" size={15} color={foreground} />
-								<Button.Label>Share invite link</Button.Label>
-							</Button>
+							<View className="flex-row items-center justify-between">
+								<Button variant="ghost" size="sm" onPress={copyInvite}>
+									<Icon name="link" size={15} color={foreground} />
+									<Button.Label>Copy invite link</Button.Label>
+								</Button>
+								<Button
+									variant="ghost"
+									size="sm"
+									onPress={() =>
+										Share.share({ message: `Join me on Zadaci: ${inviteLink}` })
+									}
+								>
+									<Icon name="share" size={15} color={foreground} />
+									<Button.Label>Share</Button.Label>
+								</Button>
+							</View>
 							<Button size="lg" onPress={() => router.replace("/")}>
 								<Button.Label>Open workspace</Button.Label>
 								<Icon name="arrowRight" size={16} color={onAccent} />

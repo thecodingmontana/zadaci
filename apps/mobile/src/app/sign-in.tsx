@@ -9,7 +9,7 @@ import {
 	useThemeColor,
 } from "heroui-native";
 import { useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, Text } from "react-native";
 import { SignInArt } from "@/auth-art";
 import { AuthShell, Fine, FormError } from "@/auth-shell";
 import { GoogleLogo, Icon } from "@/icons";
@@ -25,6 +25,9 @@ import { SITE_URL } from "@/lib/config";
 export default function SignIn() {
 	const params = useLocalSearchParams<{ email?: string }>();
 	const onAccent = useThemeColor("accent-foreground");
+	const muted = useThemeColor("muted");
+	// as on the website: "Continue with email" swaps the buttons for the email step
+	const [withEmail, setWithEmail] = useState(params.email === "1");
 	const [email, setEmail] = useState("");
 	const [busy, setBusy] = useState<"google" | "email" | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -82,50 +85,70 @@ export default function SignIn() {
 				</Fine>
 			}
 		>
-			<Button
-				variant="outline"
-				size="lg"
-				onPress={google}
-				isDisabled={busy !== null}
-			>
-				{busy === "google" ? <Spinner /> : <GoogleLogo />}
-				<Button.Label>Continue with Google</Button.Label>
-			</Button>
-
-			<View className="flex-row items-center gap-3">
-				<View className="h-px flex-1 bg-border" />
-				<Text className="font-normal text-xs text-muted">
-					or with your email
-				</Text>
-				<View className="h-px flex-1 bg-border" />
-			</View>
-
-			<TextField isInvalid={Boolean(error)}>
-				<Label>Email</Label>
-				<Input
-					value={email}
-					onChangeText={setEmail}
-					placeholder="you@example.com"
-					keyboardType="email-address"
-					autoCapitalize="none"
-					autoComplete="email"
-					autoFocus={params.email === "1"}
-					textContentType="emailAddress"
-					returnKeyType="send"
-					onSubmitEditing={send}
-				/>
-			</TextField>
-			<FormError message={error} />
-			<Button size="lg" onPress={send} isDisabled={!valid || busy !== null}>
-				{busy === "email" ? (
-					<Spinner color={onAccent} />
-				) : (
-					<>
+			{withEmail ? (
+				<>
+					<TextField isInvalid={Boolean(error)}>
+						<Label>Email</Label>
+						<Input
+							value={email}
+							onChangeText={setEmail}
+							placeholder="you@example.com"
+							keyboardType="email-address"
+							autoCapitalize="none"
+							autoComplete="email"
+							autoFocus
+							textContentType="emailAddress"
+							returnKeyType="send"
+							onSubmitEditing={send}
+						/>
+					</TextField>
+					<FormError message={error} />
+					<Button size="lg" onPress={send} isDisabled={!valid || busy !== null}>
+						{busy === "email" ? (
+							<Spinner color={onAccent} />
+						) : (
+							<>
+								<Icon name="mail" size={18} color={onAccent} />
+								<Button.Label>Email me a code</Button.Label>
+							</>
+						)}
+					</Button>
+					<Text className="text-center font-normal text-xs text-muted">
+						We'll email you a code that signs you in. No password needed.
+					</Text>
+					<Pressable
+						accessibilityRole="button"
+						onPress={() => {
+							setWithEmail(false);
+							setError(null);
+						}}
+						hitSlop={8}
+						className="flex-row items-center justify-center gap-1"
+					>
+						<Icon name="arrowLeft" size={14} color={muted} />
+						<Text className="font-normal text-sm text-muted">
+							Other ways to sign in
+						</Text>
+					</Pressable>
+				</>
+			) : (
+				<>
+					<Button
+						variant="outline"
+						size="lg"
+						onPress={google}
+						isDisabled={busy !== null}
+					>
+						{busy === "google" ? <Spinner /> : <GoogleLogo />}
+						<Button.Label>Continue with Google</Button.Label>
+					</Button>
+					<Button size="lg" onPress={() => setWithEmail(true)}>
 						<Icon name="mail" size={18} color={onAccent} />
-						<Button.Label>Email me a code</Button.Label>
-					</>
-				)}
-			</Button>
+						<Button.Label>Continue with email</Button.Label>
+					</Button>
+					<FormError message={error} />
+				</>
+			)}
 		</AuthShell>
 	);
 }

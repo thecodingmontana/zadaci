@@ -1,6 +1,6 @@
 import "../global.css";
 import { useFonts } from "expo-font";
-import { Redirect, Stack, useSegments } from "expo-router";
+import { Redirect, router, Stack, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
@@ -13,6 +13,7 @@ import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { introSeen } from "@/lib/intro";
+import { pendingCode } from "@/lib/pending-code";
 import { loadTheme } from "@/lib/theme";
 import { Toaster } from "@/toast";
 
@@ -42,8 +43,19 @@ const SIGNED_OUT = ["welcome", "sign-in", "verify", "two-factor"];
 function Gate() {
 	const session = authClient.useSession();
 	const [seen, setSeen] = useState<boolean>();
+	// a code emailed before Android closed the app: back to the code screen
+	const [codeFor, setCodeFor] = useState<string | null>(null);
 	// the theme picked before comes back before the first screen shows
-	useEffect(() => void loadTheme().then(introSeen).then(setSeen), []);
+	useEffect(
+		() =>
+			void loadTheme()
+				.then(() => Promise.all([introSeen(), pendingCode()]))
+				.then(([intro, email]) => {
+					setCodeFor(email);
+					setSeen(intro);
+				}),
+		[],
+	);
 	const segments = useSegments();
 	// the route pattern, e.g. /p/[id]: which screens get used, not whose
 	const route = `/${segments.join("/")}`;
@@ -63,11 +75,22 @@ function Gate() {
 	const { theme } = useUniwind();
 	const background = useThemeColor("background");
 
-	if (
-		session.isPending ||
-		seen === undefined ||
-		(session.data && hasWorkspace === undefined)
-	)
+	// the spinner is for opening the app only: the session is checked again whenever the app comes
+	// back to the front, and swapping the screens out then would lose where you were
+	const starting = session.isPending || seen === undefined;
+	const [started, setStarted] = useState(false);
+	useEffect(() => {
+		if (!starting) setStarted(true);
+	}, [starting]);
+	useEffect(() => {
+		if (!started || !codeFor) return;
+		setCodeFor(null);
+		// on top of sign-in, so back still goes there
+		if (!session.data)
+			router.push({ pathname: "/verify", params: { email: codeFor } });
+	}, [started, codeFor, session.data]);
+
+	if ((!started && starting) || (session.data && hasWorkspace === undefined))
 		return (
 			<View className="flex-1 items-center justify-center bg-background">
 				<Spinner />

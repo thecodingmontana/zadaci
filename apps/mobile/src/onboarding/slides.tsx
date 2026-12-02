@@ -175,7 +175,8 @@ export function MultiplayerTitle({
 	}, [active, ready, reduceMotion, text]);
 
 	return (
-		<View className="flex-row flex-wrap">
+		// room under the headline for the cursors' name tags, so they never cover the lead
+		<View className="flex-row flex-wrap pb-9">
 			{words.map((word, i) => {
 				const owner = owners[i];
 				const rot = (seeded(i * 1.7 + 13) - 0.5) * 5;
@@ -262,6 +263,11 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 			},
 		],
 	}));
+	// the moved card's place in To do closes up as it goes, so the card under it moves up
+	const gap = useAnimatedStyle(() => ({
+		height: interpolate(move.value, [0.3, 1], [cardH, 0], "clamp"),
+		marginBottom: interpolate(move.value, [0.3, 1], [0, -8], "clamp"),
+	}));
 	return (
 		<View className="flex-1">
 			<Float {...s} x={(width - board) / 2} y={6} depth={0.12}>
@@ -297,7 +303,7 @@ function BoardArt({ index, progress, width, active }: ArtProps) {
 								</View>
 							) : (
 								<>
-									<View style={{ height: cardH }} />
+									<Animated.View style={gap} />
 									<TaskCard
 										title="Onboarding emails"
 										taskKey="ZAD-31"

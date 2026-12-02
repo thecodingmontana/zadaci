@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { AuthShell, Fine, FormError } from "@/auth-shell";
 import { toast } from "@zadaci/shared/lib/toast";
 import { authClient, authError, refreshSession } from "@/lib/auth";
+import { forgetCodeSent, rememberCodeSent } from "@/lib/pending-code";
 
 const WAIT = 30;
 
@@ -22,6 +23,8 @@ export default function Verify() {
 		return () => clearTimeout(timer);
 	}, [wait]);
 
+	useEffect(() => void rememberCodeSent(email), [email]);
+
 	async function check(otp: string) {
 		setBusy(true);
 		setError(null);
@@ -31,6 +34,7 @@ export default function Verify() {
 			setCode("");
 			return setError(authError(error));
 		}
+		void forgetCodeSent();
 		// the account has a second step
 		const second = data as {
 			twoFactorRedirect?: boolean;
@@ -52,6 +56,7 @@ export default function Verify() {
 		});
 		if (error) return setError(authError(error));
 		setWait(WAIT);
+		void rememberCodeSent(email);
 		toast.success("A new code is on its way", { desc: email });
 	}
 

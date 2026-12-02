@@ -36,6 +36,7 @@ const ICONS = {
 	buildings: "solar:buildings-2-bold",
 	userPlus: "solar:user-plus-bold",
 	share: "solar:share-linear",
+	link: "solar:link-bold",
 	arrowLeft: "solar:arrow-left-linear",
 	sun: "solar:sun-2-linear",
 	moon: "solar:moon-linear",
