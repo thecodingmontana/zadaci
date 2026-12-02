@@ -13,6 +13,7 @@ import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { introSeen } from "@/lib/intro";
+import { loadTheme } from "@/lib/theme";
 import { Toaster } from "@/toast";
 
 export default function RootLayout() {
@@ -41,7 +42,8 @@ const SIGNED_OUT = ["welcome", "sign-in", "verify", "two-factor"];
 function Gate() {
 	const session = authClient.useSession();
 	const [seen, setSeen] = useState<boolean>();
-	useEffect(() => void introSeen().then(setSeen), []);
+	// the theme picked before comes back before the first screen shows
+	useEffect(() => void loadTheme().then(introSeen).then(setSeen), []);
 	const segments = useSegments();
 	// the route pattern, e.g. /p/[id]: which screens get used, not whose
 	const route = `/${segments.join("/")}`;

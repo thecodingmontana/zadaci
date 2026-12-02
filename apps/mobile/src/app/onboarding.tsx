@@ -17,7 +17,15 @@ import {
 	Text,
 	View,
 } from "react-native";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import Animated, {
+	Easing,
+	FadeInDown,
+	FadeInRight,
+	useAnimatedStyle,
+	useSharedValue,
+	withTiming,
+} from "react-native-reanimated";
+import { useUniwind } from "uniwind";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	COMPLETE_ONBOARDING,
@@ -35,6 +43,8 @@ import {
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
+import { authClient } from "@/lib/auth";
+import { toggleTheme } from "@/lib/theme";
 import { setHasWorkspace } from "@/lib/workspaces";
 import { SITE_URL } from "@/lib/config";
 import { ZadaciLogo } from "@/logo";
@@ -43,7 +53,6 @@ import { ZadaciLogo } from "@/logo";
 // you work on, your workspace, how you work, a first project and your team, then it's made.
 
 const STEPS = 5;
-const SITE = SITE_URL.replace(/^https?:\/\//, "");
 
 /** The shared choices name Iconify classes ("icon-[solar--target-bold]"); the app's icons are named by their id. */
 const iconOf = (cls: string) =>
@@ -73,6 +82,13 @@ export default function Onboarding() {
 	const [saving, setSaving] = useState(false);
 	const [created, setCreated] = useState<Created | null>(null);
 	const slugStatus = useSlugStatus(url);
+	const { theme } = useUniwind();
+
+	// as on the website: with no workspace to go back to yet, leaving setup signs out
+	async function exit() {
+		if (created) return router.replace("/");
+		await authClient.signOut();
+	}
 
 	const template = TEMPLATES.find((t) => t.id === tmpl) ?? TEMPLATES[1];
 	const viewLabel = VIEWS.find((v) => v.id === view)?.label ?? "Board";
@@ -186,19 +202,25 @@ export default function Onboarding() {
 				</TextField>
 				<TextField isInvalid={Boolean(errors.url) || slugStatus === "taken"}>
 					<Label>Workspace URL</Label>
-					<Input
-						value={url}
-						placeholder="acme-inc"
-						autoCapitalize="none"
-						autoCorrect={false}
-						onChangeText={(value) => {
-							setUrl(slugify(value));
-							setUrlTouched(true);
-							setErrors({});
-						}}
-						returnKeyType="next"
-						onSubmitEditing={next}
-					/>
+					<View className="flex-row items-stretch">
+						<View className="justify-center rounded-l-xl border border-r-0 border-border bg-surface-secondary px-3">
+							<Text className="font-normal text-sm text-muted">/w/</Text>
+						</View>
+						<Input
+							className="flex-1 rounded-l-none"
+							value={url}
+							placeholder="acme-inc"
+							autoCapitalize="none"
+							autoCorrect={false}
+							onChangeText={(value) => {
+								setUrl(slugify(value));
+								setUrlTouched(true);
+								setErrors({});
+							}}
+							returnKeyType="next"
+							onSubmitEditing={next}
+						/>
+					</View>
 					{errors.url ? (
 						<Hint tone="danger">{errors.url}</Hint>
 					) : (
@@ -366,108 +388,150 @@ export default function Onboarding() {
 	}
 
 	const ready = step === STEPS && created;
+	const nav = (
+		<View className="mt-2 flex-row items-center justify-between">
+			{step > 0 ? (
+				<Button variant="ghost" size="sm" onPress={() => go(step - 1)}>
+					<Icon name="arrowLeft" size={15} color={foreground} />
+					<Button.Label>Back</Button.Label>
+				</Button>
+			) : (
+				<View />
+			)}
+			<View className="flex-row items-center gap-1">
+				{step === 4 && (
+					<Button
+						variant="ghost"
+						size="sm"
+						onPress={() => finish(false)}
+						isDisabled={saving}
+					>
+						<Button.Label>Skip for now</Button.Label>
+					</Button>
+				)}
+				<Button size="sm" onPress={next} isDisabled={saving}>
+					{saving ? (
+						<Spinner size="sm" color={onAccent} />
+					) : (
+						<>
+							<Button.Label>
+								{step === 4 ? "Send invites" : "Continue"}
+							</Button.Label>
+							<Icon name="arrowRight" size={15} color={onAccent} />
+						</>
+					)}
+				</Button>
+			</View>
+		</View>
+	);
 	return (
 		<KeyboardAvoidingView className="flex-1 bg-background" behavior="padding">
+			<View
+				className="flex-row items-center justify-between px-5 pb-2"
+				style={{ paddingTop: insets.top + 10 }}
+			>
+				<ZadaciLogo size={22} />
+				<View className="flex-row items-center gap-1">
+					<Button variant="ghost" size="sm" onPress={exit}>
+						<Button.Label>Exit setup</Button.Label>
+					</Button>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel={theme === "dark" ? "Light theme" : "Dark theme"}
+						onPress={() => toggleTheme(theme)}
+						hitSlop={8}
+						className="size-9 items-center justify-center"
+					>
+						<Icon
+							name={theme === "dark" ? "sun" : "moon"}
+							size={18}
+							color={foreground}
+						/>
+					</Pressable>
+				</View>
+			</View>
 			<ScrollView
-				contentContainerClassName="grow px-6"
-				contentContainerStyle={{ paddingTop: insets.top + 8 }}
+				contentContainerClassName="grow px-5 pt-8"
+				contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
 				keyboardShouldPersistTaps="handled"
 			>
-				<View className="h-12 flex-row items-center justify-between">
-					{step > 0 && step < STEPS ? (
-						<Pressable
-							accessibilityRole="button"
-							accessibilityLabel="Back"
-							onPress={() => go(step - 1)}
-							className="size-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
-							style={{ elevation: 2 }}
-						>
-							<Icon name="chevronLeft" size={18} color={foreground} />
-						</Pressable>
-					) : (
-						<View />
-					)}
-					<ZadaciLogo size={22} />
+				<View className="mb-4 flex-row justify-center gap-1.5" aria-hidden>
+					{Array.from({ length: STEPS + 1 }, (_, i) => (
+						<Bar key={i} on={i <= step} current={i === step} />
+					))}
 				</View>
+				<Text className="text-center font-normal text-xs text-muted">
+					Step {step + 1} of {STEPS + 1}
+				</Text>
 
 				<Animated.View
 					key={step}
-					entering={FadeIn.duration(260)}
-					className="gap-6 pt-5 pb-6"
+					entering={FadeInRight.duration(360).easing(EASE_OUT)}
+					className="gap-4 pt-3"
 				>
-					<View className="gap-2">
-						{ready ? (
+					<View className="items-center gap-1.5">
+						{ready && (
 							<View className="mb-2 size-12 items-center justify-center rounded-xl bg-[#16a34a]/15">
 								<Icon name="checkCircle" size={24} color="#16a34a" />
 							</View>
-						) : (
-							<Text className="font-semibold text-[11px] uppercase tracking-[1.5px] text-accent">
-								Step {step + 1} of {STEPS}
-							</Text>
 						)}
 						<Text
-							className="font-display text-[26px] leading-[30px] text-foreground"
-							style={{ letterSpacing: -0.8 }}
+							className="text-center font-semibold text-2xl text-foreground"
+							style={{ letterSpacing: -0.5 }}
 						>
 							{title}
 						</Text>
-						<Text className="font-normal text-sm leading-5 text-muted">
+						<Text className="text-center font-normal text-sm leading-5 text-muted">
 							{lead}
 						</Text>
 					</View>
 					{body}
-				</Animated.View>
-			</ScrollView>
-
-			<View
-				className="gap-2 border-t border-border bg-background px-6 pt-3"
-				style={{ paddingBottom: insets.bottom + 12 }}
-			>
-				{ready ? (
-					<>
-						<Button
-							variant="outline"
-							onPress={() =>
-								Share.share({
-									message: `Join me on Zadaci: ${SITE_URL}/join/${created.inviteCode}`,
-								})
-							}
-						>
-							<Icon name="share" size={16} color={foreground} />
-							<Button.Label>Share invite link</Button.Label>
-						</Button>
-						<Button size="lg" onPress={() => router.replace("/")}>
-							<Button.Label>Open Zadaci</Button.Label>
-							<Icon name="arrowRight" size={16} color={onAccent} />
-						</Button>
-					</>
-				) : (
-					<>
-						<Button size="lg" onPress={next} isDisabled={saving}>
-							{saving ? (
-								<Spinner color={onAccent} />
-							) : (
-								<>
-									<Button.Label>
-										{step === 4 ? "Send invites" : "Continue"}
-									</Button.Label>
-									<Icon name="arrowRight" size={16} color={onAccent} />
-								</>
-							)}
-						</Button>
-						{step === 4 && (
+					{ready ? (
+						<View className="gap-2">
 							<Button
 								variant="ghost"
-								onPress={() => finish(false)}
-								isDisabled={saving}
+								size="sm"
+								className="self-start"
+								onPress={() =>
+									Share.share({
+										message: `Join me on Zadaci: ${SITE_URL}/join/${created.inviteCode}`,
+									})
+								}
 							>
-								<Button.Label>Skip for now</Button.Label>
+								<Icon name="share" size={15} color={foreground} />
+								<Button.Label>Share invite link</Button.Label>
 							</Button>
-						)}
-					</>
-				)}
-			</View>
+							<Button size="lg" onPress={() => router.replace("/")}>
+								<Button.Label>Open workspace</Button.Label>
+								<Icon name="arrowRight" size={16} color={onAccent} />
+							</Button>
+						</View>
+					) : (
+						nav
+					)}
+				</Animated.View>
+			</ScrollView>
 		</KeyboardAvoidingView>
+	);
+}
+
+const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+
+/** One of the website's progress dashes: the current one draws in from the left. */
+function Bar({ on, current }: { on: boolean; current: boolean }) {
+	const grow = useSharedValue(current ? 0 : 1);
+	useEffect(() => {
+		if (current)
+			grow.value = withTiming(1, { duration: 450, easing: EASE_OUT });
+	}, [current, grow]);
+	const style = useAnimatedStyle(() => ({
+		transform: [{ scaleX: grow.value }],
+	}));
+	return (
+		<Animated.View
+			className={`h-[3px] w-7 rounded-full ${on ? "bg-accent" : "bg-border"}`}
+			style={[{ transformOrigin: "left" }, style]}
+		/>
 	);
 }
 
@@ -537,19 +601,11 @@ function Hint({
 
 function SlugHint({ slug, status }: { slug: string; status: SlugStatus }) {
 	if (status === "checking" || status === "idle")
-		return (
-			<Hint tone="muted">
-				Checking {SITE}/w/{slug}…
-			</Hint>
-		);
+		return <Hint tone="muted">Checking /w/{slug}…</Hint>;
 	return status === "available" ? (
-		<Hint tone="ok">
-			{SITE}/w/{slug} is available
-		</Hint>
+		<Hint tone="ok">/w/{slug} is available</Hint>
 	) : (
-		<Hint tone="danger">
-			{SITE}/w/{slug} is taken
-		</Hint>
+		<Hint tone="danger">/w/{slug} is taken</Hint>
 	);
 }
 
