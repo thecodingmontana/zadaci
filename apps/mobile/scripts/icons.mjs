@@ -1,7 +1,7 @@
 // Generates src/icons.generated.ts: the app's icons, the same Iconify Solar glyphs the website
 // draws (icon-[solar--…] classes), as SVG for react-native-svg.
 // Add one to ICONS below, then: pnpm --filter @zadaci/mobile icons
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { getIconData, iconToSVG } from "@iconify/utils";
 
@@ -135,16 +135,27 @@ const ICONS = {
 	"solar:add-circle-linear": "solar:add-circle-linear",
 };
 
-// and every icon the website's shared lists name (project, team and template icons, file types)
-for (const file of ["projects", "onboarding", "files"]) {
-	const source = readFileSync(
-		new URL(`../../../packages/shared/src/lib/${file}.ts`, import.meta.url),
-		"utf8",
-	);
+// and every icon the website's shared lists name (project, team and template icons, file types),
+// and its settings pages use, so the app's settings can draw the same ones
+for (const url of [
+	...["projects", "onboarding", "files"].map(
+		(file) =>
+			new URL(`../../../packages/shared/src/lib/${file}.ts`, import.meta.url),
+	),
+	...readdirSync(
+		new URL("../../web/src/components/settings/", import.meta.url),
+	).map(
+		(file) =>
+			new URL(`../../web/src/components/settings/${file}`, import.meta.url),
+	),
+]) {
+	const source = readFileSync(url, "utf8");
 	for (const [, set, name] of source.matchAll(
 		/icon-\[([a-z0-9]+)--([a-z0-9-]+)\]/g,
 	))
-		ICONS[`${set}:${name}`] ??= `${set}:${name}`;
+		// only the icon sets the app ships (the website's brand logos aren't among them)
+		if (set === "solar" || set === "hugeicons")
+			ICONS[`${set}:${name}`] ??= `${set}:${name}`;
 }
 
 const require = createRequire(import.meta.url);
