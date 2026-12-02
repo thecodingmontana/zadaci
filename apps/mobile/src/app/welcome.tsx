@@ -17,7 +17,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { GoogleLogo, Icon } from "@/icons";
 import { refreshSession, signInWithGoogle } from "@/lib/auth";
 import { markIntroSeen } from "@/lib/intro";
-import { ZadaciLogo } from "@/logo";
 import { SLIDES } from "@/onboarding/slides";
 
 /** First launch: what Zadaci does, in animated slides, then sign-in. */
@@ -71,26 +70,6 @@ export default function Welcome() {
 
 	return (
 		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
-			<View className="gap-3 px-6 pt-2">
-				<View className="h-9 flex-row items-center justify-between">
-					<ZadaciLogo size={26} />
-					<Pressable
-						accessibilityRole="button"
-						onPress={() => toSignIn(false)}
-						hitSlop={12}
-						disabled={last}
-						style={{ opacity: last ? 0 : 1 }}
-					>
-						<Text className="font-medium text-[14.5px] text-muted">Skip</Text>
-					</Pressable>
-				</View>
-				<View className="flex-row gap-1.5">
-					{SLIDES.map((slide, i) => (
-						<Segment key={slide.title} index={i} progress={progress} />
-					))}
-				</View>
-			</View>
-
 			<Animated.ScrollView
 				ref={scroll}
 				horizontal
@@ -169,18 +148,6 @@ export default function Welcome() {
 }
 
 type Slide = { index: number; progress: SharedValue<number> };
-
-/** One part of the progress bar, filling as you swipe. */
-function Segment({ index, progress }: Slide) {
-	const fill = useAnimatedStyle(() => ({
-		width: `${interpolate(progress.value, [index - 1, index], [0, 100], "clamp")}%`,
-	}));
-	return (
-		<View className="h-1 flex-1 overflow-hidden rounded-full bg-surface-tertiary">
-			<Animated.View className="h-full rounded-full bg-accent" style={fill} />
-		</View>
-	);
-}
 
 /** The headline and lead, in the website's type: they fade and slide with the swipe. */
 function Words({

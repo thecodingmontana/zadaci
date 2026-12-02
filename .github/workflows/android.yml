@@ -81,7 +81,8 @@ jobs:
 
       - name: Build the APK
         working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease --no-daemon
+        # phones only (the x86 builds are for emulators): about half the download
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk zadaci.apk
       - uses: actions/upload-artifact@v5
