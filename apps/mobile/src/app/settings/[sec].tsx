@@ -16,6 +16,12 @@ import {
 	ShortcutsSection,
 } from "@/settings/personal";
 import { SECTIONS } from "@/settings/sections";
+import {
+	MembersSection,
+	PermissionsSection,
+	ProjectsSection,
+	TeamsSection,
+} from "@/settings/workspace-group";
 import { SettingsHeader, SettingsPage } from "@/settings/ui";
 import { SkeletonCards } from "@/workspace/parts";
 
@@ -61,6 +67,10 @@ export default function SettingsSection() {
 				<NotificationsSection {...props} sec={sec} />
 			)}
 			{sec === "profile" && <ProfileSection {...props} />}
+			{sec === "members" && <MembersSection {...props} />}
+			{sec === "teams" && <TeamsSection {...props} />}
+			{sec === "projects" && <ProjectsSection {...props} />}
+			{sec === "permissions" && <PermissionsSection {...props} />}
 			{sec === "preferences" && <PreferencesSection {...props} />}
 		</SettingsPage>
 	);

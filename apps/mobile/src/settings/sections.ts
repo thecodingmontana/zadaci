@@ -149,4 +149,8 @@ export const BUILT = new Set([
 	"profile",
 	"preferences",
 	"shortcuts",
+	"members",
+	"teams",
+	"projects",
+	"permissions",
 ]);
