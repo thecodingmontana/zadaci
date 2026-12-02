@@ -74,7 +74,7 @@ export function AuthShell({
 					</Animated.Text>
 					<Animated.Text
 						entering={enter(2)}
-						className="font-display text-[28px] leading-[32px] text-foreground"
+						className="font-display text-[24px] leading-[30px] text-foreground"
 						style={{ letterSpacing: -1.1 }}
 					>
 						{title}

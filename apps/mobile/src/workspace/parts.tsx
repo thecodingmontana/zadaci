@@ -212,7 +212,7 @@ export function TabScreen({
 			<View className="flex-row items-center justify-between gap-3">
 				<View className="min-w-0 flex-1 gap-1">
 					<Text
-						className="font-display text-[26px] leading-[30px] text-foreground"
+						className="font-display text-[24px] leading-[28px] text-foreground"
 						style={{ letterSpacing: -0.9 }}
 						numberOfLines={2}
 					>

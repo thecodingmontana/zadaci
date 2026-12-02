@@ -99,7 +99,7 @@ export function Picture({
 }
 
 const field =
-	"h-11 rounded-lg border border-border bg-field px-3 font-normal text-[15px] text-foreground";
+	"h-11 rounded-lg border border-border bg-field px-3 font-normal text-[14px] text-foreground";
 
 export function WorkspaceSection({
 	slug,
@@ -282,7 +282,7 @@ export function WorkspaceSection({
 								style={{ backgroundColor: q.surface2 }}
 							>
 								<Text
-									className="font-normal text-[15px]"
+									className="font-normal text-[14px]"
 									style={{ color: q.text2 }}
 								>
 									{new URL(SITE_URL).host}/w/
@@ -332,7 +332,7 @@ export function WorkspaceSection({
 								style={{ borderColor: `${q.red}59` }}
 							>
 								<Text
-									className="font-medium text-[15px]"
+									className="font-medium text-[14px]"
 									style={{ color: q.red }}
 								>
 									Delete workspace
@@ -491,7 +491,7 @@ export function AppearanceSection({ title }: { title: string }) {
 								</View>
 								<View className="flex-row items-center gap-2 px-1">
 									<Icon name={icon} size={16} color={q.text2} />
-									<Text className="flex-1 font-medium text-[15px] text-foreground">
+									<Text className="flex-1 font-medium text-[14px] text-foreground">
 										{n}
 									</Text>
 									{on && (

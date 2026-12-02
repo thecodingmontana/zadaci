@@ -68,7 +68,7 @@ export function ConfirmModal({
 							/>
 						</View>
 						<View className="flex-1 gap-1.5">
-							<Text className="mt-1 font-semibold text-[15px] text-foreground">
+							<Text className="mt-1 font-semibold text-[14px] text-foreground">
 								{title}
 							</Text>
 							<Text
@@ -94,7 +94,7 @@ export function ConfirmModal({
 								autoCapitalize="none"
 								autoCorrect={false}
 								style={noOutline}
-								className="h-10 rounded-lg border border-border px-3 font-normal text-[15px] text-foreground"
+								className="h-10 rounded-lg border border-border px-3 font-normal text-[14px] text-foreground"
 							/>
 						</View>
 					)}

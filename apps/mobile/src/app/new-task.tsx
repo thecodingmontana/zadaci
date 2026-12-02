@@ -271,7 +271,7 @@ export default function NewTask() {
 						}}
 						maxLength={500}
 						autoFocus
-						className={`${field} h-11 font-medium text-[15px]`}
+						className={`${field} h-11 font-medium text-[14px]`}
 						onFocus={() => setFocus(true)}
 						onBlur={() => setFocus(false)}
 						style={{

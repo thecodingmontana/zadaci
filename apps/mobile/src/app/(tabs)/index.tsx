@@ -44,7 +44,7 @@ function Panel({
 	return (
 		<View className="overflow-hidden rounded-2xl border border-border bg-surface">
 			<View className="min-h-12 flex-row items-center justify-between gap-2 px-4 pt-3 pb-2">
-				<Text className="font-semibold text-[15px] text-foreground">
+				<Text className="font-semibold text-[14px] text-foreground">
 					{title}
 				</Text>
 				{action}
@@ -336,7 +336,7 @@ export default function Home() {
 								<StatusIcon status={x.status} />
 								<Text
 									numberOfLines={1}
-									className={`min-w-0 flex-1 font-normal text-[15px] ${done ? "text-muted line-through" : "text-foreground"}`}
+									className={`min-w-0 flex-1 font-normal text-[14px] ${done ? "text-muted line-through" : "text-foreground"}`}
 								>
 									{x.name}
 								</Text>
@@ -430,7 +430,7 @@ export default function Home() {
 										</View>
 										<Text
 											numberOfLines={1}
-											className="flex-1 font-medium text-[15px] text-foreground"
+											className="flex-1 font-medium text-[14px] text-foreground"
 										>
 											{p.title}
 										</Text>

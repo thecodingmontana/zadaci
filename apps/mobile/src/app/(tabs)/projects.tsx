@@ -171,7 +171,7 @@ export default function Projects() {
 							<View className="min-w-0 flex-1 flex-row items-center gap-1.5">
 								<Text
 									numberOfLines={1}
-									className="font-semibold text-[15px] text-foreground"
+									className="font-semibold text-[14px] text-foreground"
 								>
 									{p.title}
 								</Text>

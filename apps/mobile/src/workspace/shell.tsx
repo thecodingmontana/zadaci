@@ -109,7 +109,7 @@ export function PageHead({
 			<View className="gap-1">
 				<View className="flex-row items-center gap-2">
 					<Text
-						className="font-semibold text-[22px] text-foreground"
+						className="font-semibold text-[20px] text-foreground"
 						style={{ letterSpacing: -0.3 }}
 					>
 						{title}
@@ -117,7 +117,7 @@ export function PageHead({
 					{badge}
 				</View>
 				{sub && (
-					<Text className="font-normal text-[15px] leading-5 text-muted">
+					<Text className="font-normal text-[14px] leading-5 text-muted">
 						{sub}
 					</Text>
 				)}

@@ -10,7 +10,7 @@ export default function Settings() {
 	return (
 		<SettingsPage>
 			<Text
-				className="mb-5 font-display text-[26px] leading-[30px] text-foreground"
+				className="mb-5 font-display text-[24px] leading-[28px] text-foreground"
 				style={{ letterSpacing: -0.9 }}
 			>
 				Settings

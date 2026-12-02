@@ -182,7 +182,7 @@ export default function Inbox() {
 			<TopBar />
 			<View className="flex-row items-center gap-2 px-4 pt-3">
 				<Text
-					className="flex-1 font-semibold text-[22px] text-foreground"
+					className="flex-1 font-semibold text-[20px] text-foreground"
 					style={{ letterSpacing: -0.3 }}
 				>
 					Inbox
@@ -234,7 +234,7 @@ export default function Inbox() {
 							className="h-11 flex-row items-center gap-1.5"
 						>
 							<Text
-								className="font-medium text-[15px]"
+								className="font-medium text-[14px]"
 								style={{ color: on ? foreground : q.text2 }}
 							>
 								{label}

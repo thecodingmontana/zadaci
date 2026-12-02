@@ -673,7 +673,9 @@ function Option({
 				{checked && <Icon name="tick" size={14} color={accent} />}
 			</View>
 			<View className="gap-0.5">
-				<Text className="font-medium text-[13px] text-foreground">{title}</Text>
+				<Text className="font-medium text-[12.5px] text-foreground">
+					{title}
+				</Text>
 				<Text className="font-normal text-[11.5px] leading-4 text-muted">
 					{desc}
 				</Text>

@@ -482,7 +482,7 @@ function ConnectSheet({
 											}}
 										>
 											<Text
-												className="font-medium text-[13px]"
+												className="font-medium text-[12.5px]"
 												style={{ color: on ? accent : q.text2 }}
 											>
 												{m.label}

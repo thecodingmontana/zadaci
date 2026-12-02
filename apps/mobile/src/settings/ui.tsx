@@ -48,14 +48,14 @@ export function SettingsHeader({
 	return (
 		<View className="mb-5 gap-1">
 			<Text
-				className="font-semibold text-[22px] text-foreground"
+				className="font-semibold text-[20px] text-foreground"
 				style={{ letterSpacing: -0.3 }}
 			>
 				{title}
 			</Text>
 			{lead && (
 				<Text
-					className="font-normal text-[15px] leading-5"
+					className="font-normal text-[14px] leading-5"
 					style={{ color: q.text2 }}
 				>
 					{lead}
@@ -80,7 +80,7 @@ export function SBlock({
 		<View className="mb-6">
 			{title && (
 				<Text
-					className="border-b border-border pb-3 font-semibold text-[15px] text-foreground"
+					className="border-b border-border pb-3 font-semibold text-[14px] text-foreground"
 					style={danger ? { color: q.red } : undefined}
 				>
 					{title}
@@ -105,7 +105,7 @@ export function SRow({
 	return (
 		<View className="gap-3 border-b border-border py-4">
 			<View className="gap-1">
-				<Text className="font-medium text-[15px] text-foreground">{t}</Text>
+				<Text className="font-medium text-[14px] text-foreground">{t}</Text>
 				{d && (
 					<Text
 						className="font-normal text-sm leading-5"
@@ -138,7 +138,7 @@ export function SToggle({
 	return (
 		<View className="flex-row items-center gap-4 border-b border-border py-4">
 			<View className="min-w-0 flex-1 gap-1">
-				<Text className="font-medium text-[15px] text-foreground">{t}</Text>
+				<Text className="font-medium text-[14px] text-foreground">{t}</Text>
 				{d && (
 					<Text
 						className="font-normal text-sm leading-5"
@@ -181,7 +181,7 @@ export function Select({
 					<>
 						<Text
 							numberOfLines={1}
-							className="font-normal text-[15px] text-foreground"
+							className="font-normal text-[14px] text-foreground"
 						>
 							{options.find(([k]) => k === value)?.[1] ?? value}
 						</Text>

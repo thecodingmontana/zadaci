@@ -128,7 +128,7 @@ function ItemRow({
 			<View className="gap-1">
 				<View className="flex-row flex-wrap items-center gap-2">
 					<Icon name={icon} size={15} color={q.text2} />
-					<Text className="font-medium text-[15px] text-foreground">
+					<Text className="font-medium text-[14px] text-foreground">
 						{name}
 					</Text>
 					{badge}
@@ -325,7 +325,7 @@ function RenamePasskey({
 					onPress={onClose}
 				/>
 				<View className="gap-3 rounded-2xl bg-surface p-5">
-					<Text className="font-semibold text-[15px] text-foreground">
+					<Text className="font-semibold text-[14px] text-foreground">
 						Rename passkey
 					</Text>
 					<View className="gap-1.5">
@@ -340,7 +340,7 @@ function RenamePasskey({
 							placeholderTextColor={q.text3}
 							onSubmitEditing={save}
 							style={noOutline}
-							className="h-10 rounded-lg border border-border bg-field px-3 font-normal text-[15px] text-foreground"
+							className="h-10 rounded-lg border border-border bg-field px-3 font-normal text-[14px] text-foreground"
 						/>
 					</View>
 					<View className="mt-1 flex-row justify-end gap-2">
@@ -544,7 +544,7 @@ function ConnectAgent() {
 	const code = setup.code(MCP_URL);
 	return (
 		<View className="mt-6 gap-3 rounded-2xl border border-border bg-surface p-4">
-			<Text className="font-medium text-[15px] text-foreground">
+			<Text className="font-medium text-[14px] text-foreground">
 				Connect an agent
 			</Text>
 			<View
@@ -584,7 +584,7 @@ function ConnectAgent() {
 				style={{ backgroundColor: q.surface2 }}
 				contentContainerClassName="p-3"
 			>
-				<Text selectable className="font-mono text-[13px] text-foreground">
+				<Text selectable className="font-mono text-[12.5px] text-foreground">
 					{code}
 				</Text>
 			</ScrollView>
@@ -831,7 +831,7 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
 					<Text
 						key={c}
 						selectable
-						className="w-[42%] font-mono text-[13px] text-foreground"
+						className="w-[42%] font-mono text-[12.5px] text-foreground"
 					>
 						{c}
 					</Text>
@@ -1052,7 +1052,7 @@ export function TwoFactorSection({ title }: { title: string }) {
 						<View className="flex-row items-center gap-2">
 							<Text
 								selectable
-								className="flex-1 font-mono text-[13px] text-foreground"
+								className="flex-1 font-mono text-[12.5px] text-foreground"
 							>
 								{secret}
 							</Text>
@@ -1084,7 +1084,7 @@ export function TwoFactorSection({ title }: { title: string }) {
 								if (err) setErr("");
 							}}
 							onSubmitEditing={verify}
-							className="h-10 w-[130px] rounded-lg border bg-field px-3 font-mono text-[15px] text-foreground"
+							className="h-10 w-[130px] rounded-lg border bg-field px-3 font-mono text-[14px] text-foreground"
 							style={{
 								...noOutline,
 								letterSpacing: 3,

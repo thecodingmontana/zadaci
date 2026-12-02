@@ -180,7 +180,7 @@ export default function MyTasks() {
 					>
 						{done && <Icon name="tick" size={10} color="#fff" />}
 					</Pressable>
-					<Text className="min-w-0 flex-1 font-normal text-[15px] leading-5 text-foreground">
+					<Text className="min-w-0 flex-1 font-normal text-[14px] leading-5 text-foreground">
 						<Text
 							style={{ fontFamily: "PlexMono-Medium", color: q.text3 }}
 							className="text-xs"

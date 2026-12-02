@@ -50,7 +50,10 @@ import { SBlock, Select, SettingsHeader, SRow } from "./ui";
 function Empty({ text }: { text: string }) {
 	const q = useQ();
 	return (
-		<Text className="py-2.5 font-normal text-[13px]" style={{ color: q.text3 }}>
+		<Text
+			className="py-2.5 font-normal text-[12.5px]"
+			style={{ color: q.text3 }}
+		>
 			{text}
 		</Text>
 	);
@@ -101,7 +104,7 @@ function ItemRow({
 				<View className="min-w-0 flex-1">
 					<Text
 						numberOfLines={1}
-						className="font-medium text-[15px] text-foreground"
+						className="font-medium text-[14px] text-foreground"
 					>
 						{name}
 					</Text>
@@ -167,7 +170,7 @@ function WhoCanAdd({ workspace }: Pick<SectionProps, "workspace">) {
 				</>
 			}
 		>
-			<Text className="font-normal text-[13px]" style={{ color: q.text2 }}>
+			<Text className="font-normal text-[12.5px]" style={{ color: q.text2 }}>
 				{guests
 					? "Everyone, guests too"
 					: members
@@ -737,7 +740,7 @@ function CollectionSheet({
 								setName(v);
 								if (err) setErr("");
 							}}
-							className="h-11 rounded-lg border border-border bg-field px-3 font-normal text-[15px] text-foreground"
+							className="h-11 rounded-lg border border-border bg-field px-3 font-normal text-[14px] text-foreground"
 							style={{ ...noOutline, ...(err && { borderColor: danger }) }}
 						/>
 						{!!err && (
@@ -760,7 +763,7 @@ function CollectionSheet({
 						</Text>
 						{locked ? (
 							<Text
-								className="font-normal text-[15px]"
+								className="font-normal text-[14px]"
 								style={{ color: q.text2 }}
 							>
 								{options.find(([k]) => k === share)?.[1] ?? "—"}

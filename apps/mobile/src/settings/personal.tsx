@@ -225,7 +225,7 @@ export function NotificationsSection({
 }
 
 const field =
-	"h-11 rounded-lg border border-border bg-field px-3 font-normal text-[15px] text-foreground";
+	"h-11 rounded-lg border border-border bg-field px-3 font-normal text-[14px] text-foreground";
 
 /** How you appear to others: picture, avatar colour, name, title; then your data. */
 export function ProfileSection({ me, title, reload }: SectionProps) {

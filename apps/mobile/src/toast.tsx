@@ -188,7 +188,7 @@ function Card({
 							<View className="min-w-0 flex-1">
 								<Text
 									numberOfLines={1}
-									className="font-medium text-[13px]"
+									className="font-medium text-[12.5px]"
 									style={{ color: colors.text }}
 								>
 									{t.title}
@@ -210,7 +210,7 @@ function Card({
 								onPress={close}
 								className="size-6 items-center justify-center rounded-[7px]"
 							>
-								<Text className="text-[13px]" style={{ color: colors.faint }}>
+								<Text className="text-[12.5px]" style={{ color: colors.faint }}>
 									✕
 								</Text>
 							</Pressable>

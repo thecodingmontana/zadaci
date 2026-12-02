@@ -170,7 +170,7 @@ export default function NewProject() {
 							autoFocus
 							onFocus={() => setFocus(true)}
 							onBlur={() => setFocus(false)}
-							className={`${field} h-11 font-normal text-[15px]`}
+							className={`${field} h-11 font-normal text-[14px]`}
 							style={{
 								...noOutline,
 								...((err || focus) && { borderColor: err ? danger : accent }),
@@ -329,7 +329,7 @@ export default function NewProject() {
 										size={16}
 										color={on ? accent : q.text2}
 									/>
-									<Text className="font-semibold text-[13px] text-foreground">
+									<Text className="font-semibold text-[12.5px] text-foreground">
 										{t.name}
 									</Text>
 									<Text

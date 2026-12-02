@@ -164,10 +164,10 @@ export function UpdatePrompt() {
 						<Image
 							source={require("../assets/icon.png")}
 							accessibilityIgnoresInvertColors
-							style={{ width: 72, height: 72 }}
+							style={{ width: 52, height: 52 }}
 						/>
 						<Text
-							className="text-center font-display text-[30px] leading-[34px] text-foreground"
+							className="text-center font-display text-[26px] leading-[32px] text-foreground"
 							style={{ letterSpacing: -1 }}
 						>
 							A new Zadaci{"\n"}

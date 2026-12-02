@@ -87,7 +87,7 @@ function SmallButton({
 			) : (
 				icon && <Icon name={icon} size={13} color={color} />
 			)}
-			<Text className="font-medium text-[13px]" style={{ color }}>
+			<Text className="font-medium text-[12.5px]" style={{ color }}>
 				{label}
 			</Text>
 		</Pressable>
@@ -135,7 +135,7 @@ function MemberRole({
 				{m.role === "owner" && (
 					<Icon name="solar:crown-linear" size={13} color={q.text2} />
 				)}
-				<Text className="font-medium text-[13px]" style={{ color: q.text2 }}>
+				<Text className="font-medium text-[12.5px]" style={{ color: q.text2 }}>
 					{ROLE_LABEL[m.role]}
 				</Text>
 			</View>
@@ -614,7 +614,7 @@ function InviteSheet({
 				>
 					<Icon name="solar:info-circle-linear" size={14} color={accent} />
 					<Text
-						className="flex-1 font-normal text-[13px] leading-5"
+						className="flex-1 font-normal text-[12.5px] leading-5"
 						style={{ color: q.text2 }}
 					>
 						<Text className="font-semibold text-foreground">Guests</Text>{" "}
@@ -665,7 +665,7 @@ export function TeamsSection({ slug, workspace, title }: SectionProps) {
 								</View>
 								{!!t.description && (
 									<Text
-										className="font-normal text-[13px] leading-5"
+										className="font-normal text-[12.5px] leading-5"
 										style={{ color: q.text2 }}
 									>
 										{t.description}
@@ -715,7 +715,7 @@ export function TeamsSection({ slug, workspace, title }: SectionProps) {
 							color={q.text2}
 						/>
 					</View>
-					<Text className="font-semibold text-[15px] text-foreground">
+					<Text className="font-semibold text-[14px] text-foreground">
 						No teams yet
 					</Text>
 					<Text
@@ -792,7 +792,7 @@ export function ProjectsSection({
 						label="Default project view"
 					/>
 				) : (
-					<Text className="font-normal text-[15px]" style={{ color: q.text2 }}>
+					<Text className="font-normal text-[14px]" style={{ color: q.text2 }}>
 						{VIEWS.find(([k]) => k === workspace.defaultView)?.[1] ??
 							workspace.defaultView}
 					</Text>
@@ -973,7 +973,7 @@ export function PermissionsSection({
 					/>
 				</View>
 				<Text
-					className="mt-2 font-normal text-[13px] leading-5"
+					className="mt-2 font-normal text-[12.5px] leading-5"
 					style={{ color: q.text3 }}
 				>
 					Private notes, bookmarks and collections are only visible to the
@@ -983,7 +983,7 @@ export function PermissionsSection({
 			</SBlock>
 			<SBlock title="Project access">
 				<Text
-					className="mt-1 font-normal text-[13px] leading-5"
+					className="mt-1 font-normal text-[12.5px] leading-5"
 					style={{ color: q.text3 }}
 				>
 					Inside a project, people have one of these rights. Admins and the
@@ -1145,7 +1145,7 @@ function PermissionsTable({
 					key,
 					label: (
 						<View className="flex-row items-center gap-1.5">
-							<Text className="shrink font-normal text-[13px] text-foreground">
+							<Text className="shrink font-normal text-[12.5px] text-foreground">
 								{PERMISSIONS[key].label}
 							</Text>
 							{locked && onChange && (
