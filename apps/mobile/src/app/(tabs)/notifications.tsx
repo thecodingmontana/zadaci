@@ -72,7 +72,7 @@ export default function Notifications() {
 	};
 
 	return (
-		<Page title="Notifications" refreshing={n.refreshing} onRefresh={n.refresh}>
+		<Page refreshing={n.refreshing} onRefresh={n.refresh}>
 			<PageHead
 				title="Notifications"
 				sub="Updates on tasks and projects you follow."

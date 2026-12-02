@@ -90,7 +90,7 @@ export default function Inbox() {
 	};
 
 	return (
-		<Page title="Inbox" flush refreshing={n.refreshing} onRefresh={n.refresh}>
+		<Page flush refreshing={n.refreshing} onRefresh={n.refresh}>
 			<View className="flex-row items-center gap-2 px-4 pt-[18px]">
 				<Text
 					className="flex-1 font-semibold text-[22px] text-foreground"

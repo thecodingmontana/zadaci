@@ -109,7 +109,7 @@ export default function Home() {
 
 	if (!t.ws || !projects)
 		return (
-			<Page title="Home">
+			<Page>
 				<PageHead
 					title={title}
 					sub={`${date} · Here's what's happening across your workspace.`}
@@ -201,11 +201,7 @@ export default function Home() {
 	);
 
 	return (
-		<Page
-			title="Home"
-			refreshing={t.refreshing || pj.refreshing}
-			onRefresh={refresh}
-		>
+		<Page refreshing={t.refreshing || pj.refreshing} onRefresh={refresh}>
 			<PageHead
 				title={title}
 				sub={`${date} · Here's what's happening across your workspace.`}

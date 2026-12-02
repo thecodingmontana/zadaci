@@ -27,7 +27,7 @@ export function Sheet({
 	title: string;
 	/** while saving, the sheet stays put */
 	busy?: boolean;
-	footer: ReactNode;
+	footer?: ReactNode;
 	children: ReactNode;
 }) {
 	const insets = useSafeAreaInsets();

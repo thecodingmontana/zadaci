@@ -142,6 +142,14 @@ function Gate() {
 				<Stack.Screen name="welcome" options={{ animation: "fade" }} />
 				{/* the sheet draws its own backdrop and slide, over the page it was opened from */}
 				<Stack.Screen
+					name="create"
+					options={{
+						presentation: "transparentModal",
+						animation: "none",
+						contentStyle: { backgroundColor: "transparent" },
+					}}
+				/>
+				<Stack.Screen
 					name="new-task"
 					options={{
 						presentation: "transparentModal",

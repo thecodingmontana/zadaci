@@ -44,7 +44,7 @@ export default function Projects() {
 	const ws = pj.data?.workspace;
 	if (!ws)
 		return (
-			<Page title="Projects">
+			<Page>
 				<PageHead title="Projects" />
 				{pj.error ? (
 					<Text className="font-normal text-sm text-danger">{pj.error}</Text>
@@ -87,7 +87,7 @@ export default function Projects() {
 	);
 
 	return (
-		<Page title="Projects" refreshing={pj.refreshing} onRefresh={pj.refresh}>
+		<Page refreshing={pj.refreshing} onRefresh={pj.refresh}>
 			<PageHead
 				title="Projects"
 				sub={`${active} active · ${ws.projects.length - active} completed`}
