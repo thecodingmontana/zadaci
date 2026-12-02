@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -13,6 +14,7 @@ import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
+import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
 import { SkeletonRows } from "@/workspace/parts";
@@ -67,8 +69,9 @@ export default function Notifications() {
 				.catch((e: Error) =>
 					toast.error("Couldn't update the notification", { desc: e.message }),
 				);
-		// shortcut: project pages open on the website until the app has them
-		if (x.projectId) openOnWebsite(`/w/${slug}/p/${x.projectId}`);
+		if (x.taskId) openTask(x.taskId);
+		else if (x.projectId)
+			router.push({ pathname: "/p/[id]", params: { id: x.projectId } });
 	};
 
 	return (

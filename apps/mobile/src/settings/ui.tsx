@@ -1,7 +1,13 @@
 import { router } from "expo-router";
 import { Switch, useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import {
+	Pressable,
+	RefreshControl,
+	ScrollView,
+	Text,
+	View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { PickPill, useQ } from "@/workspace/task-bits";
@@ -10,9 +16,19 @@ import { PickPill, useQ } from "@/workspace/task-bits";
 // heading, blocks with a title, and rows of a setting with its control under it.
 
 /** A settings page: back, then the section scrolling under it. */
-export function SettingsPage({ children }: { children: ReactNode }) {
+export function SettingsPage({
+	children,
+	refreshing = false,
+	onRefresh,
+}: {
+	children: ReactNode;
+	/** pull to refresh, where the page shows what's on the server */
+	refreshing?: boolean;
+	onRefresh?: () => void;
+}) {
 	const insets = useSafeAreaInsets();
 	const foreground = useThemeColor("foreground");
+	const accent = useThemeColor("accent");
 	return (
 		<View className="flex-1 bg-background">
 			<View className="px-3" style={{ paddingTop: insets.top + 6 }}>
@@ -29,6 +45,16 @@ export function SettingsPage({ children }: { children: ReactNode }) {
 				contentContainerClassName="px-4 pt-2"
 				contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
 				keyboardShouldPersistTaps="handled"
+				refreshControl={
+					onRefresh && (
+						<RefreshControl
+							refreshing={refreshing}
+							onRefresh={onRefresh}
+							tintColor={accent}
+							colors={[accent]}
+						/>
+					)
+				}
 			>
 				{children}
 			</ScrollView>

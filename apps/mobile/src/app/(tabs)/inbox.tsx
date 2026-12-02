@@ -21,6 +21,7 @@ import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
+import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
 import { Empty, projectColor, SkeletonRows } from "@/workspace/parts";
@@ -108,8 +109,10 @@ export default function Inbox() {
 				.catch((e: Error) =>
 					toast.error("Couldn't update the notification", { desc: e.message }),
 				);
-		// shortcut: the conversation opens on the website until the app has the task screen
-		openOnWebsite(`/w/${slug}/inbox?sel=${x.id}`);
+		// a task's conversation opens on its page; a chat message on the website for now
+		if (x.taskId) openTask(x.taskId);
+		// shortcut: chat messages open on the website until the app has Chat
+		else openOnWebsite(`/w/${slug}/inbox?sel=${x.id}`);
 	};
 
 	const row = (x: NotificationItem) => (

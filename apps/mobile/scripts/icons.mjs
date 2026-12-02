@@ -142,11 +142,17 @@ for (const url of [
 		(file) =>
 			new URL(`../../../packages/shared/src/lib/${file}.ts`, import.meta.url),
 	),
-	...readdirSync(
-		new URL("../../web/src/components/settings/", import.meta.url),
-	).map(
-		(file) =>
-			new URL(`../../web/src/components/settings/${file}`, import.meta.url),
+	...["settings", "tasks", "projects"].flatMap((dir) =>
+		readdirSync(
+			new URL(`../../web/src/components/${dir}/`, import.meta.url),
+		).map(
+			(file) =>
+				new URL(`../../web/src/components/${dir}/${file}`, import.meta.url),
+		),
+	),
+	new URL(
+		"../../web/src/routes/_authed/w/$slug/p.$projectId.tsx",
+		import.meta.url,
 	),
 ]) {
 	const source = readFileSync(url, "utf8");

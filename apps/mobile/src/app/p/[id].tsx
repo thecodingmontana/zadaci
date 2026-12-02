@@ -1,0 +1,290 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { useThemeColor } from "heroui-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+	ACTIVITY,
+	PROJECT_PAGE,
+	TOGGLE_FAVORITE,
+} from "@zadaci/shared/graphql/operations";
+import { hasRight } from "@zadaci/shared/lib/permissions";
+import { toast } from "@zadaci/shared/lib/toast";
+import { Icon, iconOf, type IconName } from "@/icons";
+import { graphql } from "@/lib/api";
+import { useQuery } from "@/lib/query";
+import { useWorkspace } from "@/lib/workspaces";
+import { ProjectActivity } from "@/project/activity";
+import { ProjectEditSheet, ShareSheet } from "@/project/edit";
+import { FilesView } from "@/project/files";
+import { ProjectOverview } from "@/project/overview";
+import { ProjectTasks, type TaskViewType } from "@/tasks/project-tasks";
+import { Empty, projectColor } from "@/workspace/parts";
+import { useQ } from "@/workspace/task-bits";
+
+// A project, as the website's project page (routes/_authed/w/$slug/p.$projectId.tsx): its header,
+// a scrolling strip of tabs (Overview, the task views, Files, Activity, and saved views), and the
+// open tab below. Every tab pulls to refresh.
+
+const TABS: { tab: string; label: string; icon: IconName }[] = [
+	{ tab: "overview", label: "Overview", icon: "solar:widget-2-linear" },
+	{ tab: "board", label: "Board", icon: "hugeicons:kanban" },
+	{ tab: "list", label: "List", icon: "solar:list-linear" },
+	{ tab: "table", label: "Table", icon: "solar:table-linear" },
+	{ tab: "calendar", label: "Calendar", icon: "solar:calendar-linear" },
+	{ tab: "timeline", label: "Timeline", icon: "hugeicons:chart-gantt" },
+	{ tab: "files", label: "Files", icon: "solar:paperclip-linear" },
+	{ tab: "activity", label: "Activity", icon: "hugeicons:activity-01" },
+];
+
+export default function ProjectPage() {
+	const { id, tab: startTab } = useLocalSearchParams<{
+		id: string;
+		tab?: string;
+	}>();
+	const slug = useWorkspace();
+	const insets = useSafeAreaInsets();
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	const [tab, setTab] = useState(startTab ?? "board");
+	const [editing, setEditing] = useState(false);
+	const [sharing, setSharing] = useState(false);
+	const page = useQuery(PROJECT_PAGE, slug ? { slug, projectId: id } : null);
+	const feed = useQuery(
+		ACTIVITY,
+		slug ? { slug, filter: "all", projectId: id } : null,
+	);
+	const [star, setStar] = useState<boolean | null>(null);
+	const strip = useRef<ComponentRef<typeof ScrollView>>(null);
+	const at = useRef<Record<string, number>>({});
+	// the open tab stays in sight in the scrolling strip
+	useEffect(() => {
+		const x = at.current[tab];
+		if (x !== undefined)
+			strip.current?.scrollTo({ x: Math.max(0, x - 24), animated: true });
+	}, [tab]);
+
+	const workspace = page.data?.workspace;
+	const project = workspace?.project;
+	const refreshing = page.refreshing || feed.refreshing;
+	const refresh = async () => {
+		await Promise.all([page.refresh(), feed.refresh()]);
+	};
+	const color = projectColor(project?.color);
+	const starred = star ?? project?.isFavorite ?? false;
+
+	async function toggleStar() {
+		if (!slug || !project) return;
+		setStar(!starred);
+		try {
+			const { toggleFavorite } = await graphql(TOGGLE_FAVORITE, {
+				slug,
+				projectId: project.id,
+			});
+			setStar(toggleFavorite);
+		} catch (error) {
+			setStar(null);
+			toast.error("Couldn't change favorites", {
+				desc: (error as Error).message,
+			});
+		}
+	}
+
+	const tabs = [
+		...TABS,
+		...(project?.savedViews ?? []).map((v) => ({
+			tab: `v:${v.id}`,
+			label: v.name,
+			icon: "hugeicons:filter" as IconName,
+		})),
+	];
+	const savedView = project?.savedViews.find((v) => tab === `v:${v.id}`);
+	const canEdit = !!project && hasRight(project.myAccess, "edit");
+
+	return (
+		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
+			<View className="flex-row items-center gap-2 px-2 pt-1.5 pb-2">
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Back"
+					onPress={() => router.back()}
+					className="size-9 items-center justify-center"
+				>
+					<Icon name="chevronLeft" size={20} color={q.text2} />
+				</Pressable>
+				<View
+					className="size-8 items-center justify-center rounded-lg"
+					style={{ backgroundColor: `${color}22` }}
+				>
+					<Icon
+						name={iconOf(project?.icon ?? "icon-[solar--folder-linear]")}
+						size={16}
+						color={color}
+					/>
+				</View>
+				<View className="min-w-0 flex-1">
+					{project ? (
+						<Text
+							numberOfLines={1}
+							className="font-semibold text-base text-foreground"
+						>
+							{project.title}
+						</Text>
+					) : (
+						<View className="h-4 w-1/2 rounded-md bg-default" />
+					)}
+				</View>
+				{project && (
+					<>
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={
+								starred ? "Remove from favorites" : "Add to favorites"
+							}
+							onPress={toggleStar}
+							className="size-9 items-center justify-center"
+						>
+							<Icon
+								name={starred ? "solar:star-bold" : "solar:star-linear"}
+								size={18}
+								color={starred ? q.amber : q.text2}
+							/>
+						</Pressable>
+						{canEdit && (
+							<Pressable
+								accessibilityRole="button"
+								accessibilityLabel="Project settings"
+								onPress={() => setEditing(true)}
+								className="size-9 items-center justify-center"
+							>
+								<Icon name="solar:settings-linear" size={18} color={q.text2} />
+							</Pressable>
+						)}
+					</>
+				)}
+			</View>
+
+			<ScrollView
+				ref={strip}
+				horizontal
+				showsHorizontalScrollIndicator={false}
+				style={{ flexGrow: 0, flexShrink: 0 }}
+				contentContainerClassName="gap-1 px-3"
+				className="border-b border-border"
+			>
+				{tabs.map((t) => {
+					const on = t.tab === tab;
+					return (
+						<Pressable
+							key={t.tab}
+							accessibilityRole="tab"
+							accessibilityState={{ selected: on }}
+							onLayout={(e) => {
+								at.current[t.tab] = e.nativeEvent.layout.x;
+							}}
+							onPress={() => setTab(t.tab)}
+							className="flex-row items-center gap-1.5 px-2.5 pt-1.5 pb-2.5"
+							style={{
+								borderBottomWidth: 2,
+								borderBottomColor: on ? accent : "transparent",
+							}}
+						>
+							<Icon name={t.icon} size={14} color={on ? accent : q.text2} />
+							<Text
+								className="font-medium text-sm"
+								style={{ color: on ? accent : q.text2 }}
+							>
+								{t.label}
+							</Text>
+						</Pressable>
+					);
+				})}
+			</ScrollView>
+
+			<View className="flex-1">
+				{page.error && !workspace ? (
+					<Text className="p-4 font-normal text-sm text-danger">
+						{page.error}
+					</Text>
+				) : workspace && !project ? (
+					<Empty
+						icon="solar:lock-keyhole-linear"
+						title="You don't have access to this project"
+						hint="Ask its lead to share it with you."
+					/>
+				) : !slug ? null : tab === "overview" ? (
+					project && (
+						<ProjectOverview
+							slug={slug}
+							project={project}
+							stats={workspace?.projectStats.find(
+								(s) => s.projectId === project.id,
+							)}
+							members={workspace?.members ?? []}
+							teams={workspace?.teams ?? []}
+							activity={feed.data?.workspace?.activity ?? []}
+							onEdit={() => setEditing(true)}
+							onShare={() => setSharing(true)}
+							refreshing={refreshing}
+							onRefresh={refresh}
+						/>
+					)
+				) : tab === "activity" ? (
+					<ProjectActivity
+						slug={slug}
+						activity={feed.data?.workspace?.activity}
+						refreshing={feed.refreshing}
+						onRefresh={feed.refresh}
+					/>
+				) : tab === "files" ? (
+					<FilesView
+						slug={slug}
+						projectId={id}
+						members={workspace?.members ?? []}
+					/>
+				) : tab.startsWith("v:") && !savedView ? (
+					project && (
+						<Empty
+							icon="hugeicons:filter"
+							title="This view was deleted"
+							hint="Pick another tab to keep going."
+						/>
+					)
+				) : (
+					<ProjectTasks
+						key={tab}
+						slug={slug}
+						projectId={id}
+						type={(savedView?.type ?? tab) as TaskViewType}
+						milestones={project?.milestones ?? []}
+						color={color}
+						savedView={savedView}
+					/>
+				)}
+			</View>
+			{project && editing && (
+				<ProjectEditSheet
+					slug={slug ?? ""}
+					project={project}
+					members={workspace?.members ?? []}
+					teams={workspace?.teams ?? []}
+					onClose={() => {
+						setEditing(false);
+						void page.reload();
+					}}
+				/>
+			)}
+			{project && sharing && (
+				<ShareSheet
+					slug={slug ?? ""}
+					project={project}
+					members={workspace?.members ?? []}
+					onClose={() => {
+						setSharing(false);
+						void page.reload();
+					}}
+				/>
+			)}
+		</View>
+	);
+}

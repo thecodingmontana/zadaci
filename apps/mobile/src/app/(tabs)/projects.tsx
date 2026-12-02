@@ -11,7 +11,6 @@ import { PSTAT } from "@zadaci/shared/lib/projects";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { Icon, iconOf } from "@/icons";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import {
 	SkeletonCards,
@@ -154,7 +153,9 @@ export default function Projects() {
 						key={p.id}
 						accessibilityRole="link"
 						// shortcut: the project page opens on the website until the app has it
-						onPress={() => openOnWebsite(`/w/${slug}/p/${p.id}`)}
+						onPress={() =>
+							router.push({ pathname: "/p/[id]", params: { id: p.id } })
+						}
 						className="gap-4 rounded-2xl border border-border bg-surface p-4"
 					>
 						<View className="flex-row items-center gap-2.5">

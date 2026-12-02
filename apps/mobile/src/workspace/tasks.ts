@@ -7,7 +7,7 @@ import {
 import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
+import { openTask } from "@/tasks/context";
 
 /**
  * The workspace's tasks with the people and projects they refer to, and completing one (shown at
@@ -41,9 +41,7 @@ export function useTasks(slug: string | null) {
 		setPending(({ [t.id]: _, ...rest }) => rest);
 	}
 
-	// shortcut: a task opens on the website until the app has its own task screen
-	const open = (t: TaskItem) =>
-		openOnWebsite(`/w/${slug}/my-tasks?task=${t.id}`);
+	const open = (t: TaskItem) => openTask(t.id);
 
 	return { ...q, ws, tasks, project, meId, canEdit, toggle, open };
 }

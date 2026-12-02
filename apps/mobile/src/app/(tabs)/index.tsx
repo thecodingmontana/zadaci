@@ -411,7 +411,9 @@ export default function Home() {
 							return (
 								<Pressable
 									key={p.id}
-									onPress={() => openOnWebsite(`/w/${slug}/p/${p.id}`)}
+									onPress={() =>
+										router.push({ pathname: "/p/[id]", params: { id: p.id } })
+									}
 									className="flex-row items-center border-t border-border px-4 py-2.5"
 								>
 									<View

@@ -91,6 +91,12 @@ export function openLink(url: string) {
 	if (rest.startsWith("/notifications"))
 		return router.navigate("/notifications");
 	if (rest.startsWith("/chat")) return router.navigate("/chat");
+	const [, projectId, query = ""] = /^\/p\/([^/?#]+)(.*)$/.exec(rest) ?? [];
+	const taskId = /[?&]task=([^&#]+)/.exec(query)?.[1];
+	if (taskId)
+		return router.push({ pathname: "/task/[id]", params: { id: taskId } });
+	if (projectId)
+		return router.push({ pathname: "/p/[id]", params: { id: projectId } });
 	// shortcut: tasks and projects open on the website until the app has their pages
 	openOnWebsite(path);
 }
