@@ -8,7 +8,8 @@
 		"android": "expo run:android",
 		"typecheck": "tsc --noEmit",
 		"bundle": "expo export --platform android --output-dir dist",
-		"preview": "expo export --platform web --output-dir dist-web"
+		"preview": "expo export --platform web --output-dir dist-web",
+		"icons": "node scripts/icons.mjs"
 	},
 	"dependencies": {
 		"@better-auth/expo": "1.7.18",
@@ -40,6 +41,8 @@
 		"uniwind": "^1.14.0"
 	},
 	"devDependencies": {
+		"@iconify-json/solar": "^1.2.18",
+		"@iconify/utils": "^3.1.7",
 		"@types/react": "~19.3.0"
 	}
 }

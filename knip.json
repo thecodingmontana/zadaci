@@ -18,8 +18,8 @@
 			"entry": ["src/**/*.test.ts"]
 		},
 		"apps/mobile": {
-			"entry": ["src/app/**/*.tsx", "plugins/*.js"],
-			"ignoreDependencies": ["expo-updates"]
+			"entry": ["src/app/**/*.tsx", "plugins/*.js", "scripts/*.mjs"],
+			"ignoreDependencies": ["@iconify-json/.*", "expo-updates"]
 		}
 	},
 	"ignoreExportsUsedInFile": true,

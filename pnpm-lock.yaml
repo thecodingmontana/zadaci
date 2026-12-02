@@ -506,6 +506,12 @@ importers:
         specifier: ^1.14.0
         version: 1.14.0(@expo/metro-config@58.0.24(expo@58.0.26)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.87.3(supports-color@8.1.1))(metro-transform-worker@0.87.3(supports-color@8.1.1))(metro@0.87.3(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(tailwindcss@4.3.5)
     devDependencies:
+      '@iconify-json/solar':
+        specifier: ^1.2.18
+        version: 1.2.18
+      '@iconify/utils':
+        specifier: ^3.1.7
+        version: 3.1.7
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.3

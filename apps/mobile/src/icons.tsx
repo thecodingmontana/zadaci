@@ -1,46 +1,32 @@
-import Svg, { Path } from "react-native-svg";
+import { useThemeColor } from "heroui-native";
+import Svg, { Path, SvgXml } from "react-native-svg";
+import { ICONS, type IconName } from "./icons.generated";
 
-// The few icons the sign-in screens need: Lucide's outlines (ISC), and Google's own "G" as their
-// sign-in branding asks for.
-const LUCIDE = {
-	mail: "M22 7l-8.99 5.73a2 2 0 0 1-2.02 0L2 7M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
-	arrowRight: "M5 12h14M12 5l7 7-7 7",
-	chevronLeft: "M15 18l-6-6 6-6",
-	plus: "M12 5v14M5 12h14",
-	check: "M20 6 9 17l-5-5",
-	key: "M2.59 18.59A2 2 0 0 0 2 20v2a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.17a2 2 0 0 0 1.42-.59l.81-.81a6.5 6.5 0 1 0-4.24-4.24zM16.5 7.5h.01",
-	message: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z",
-	listChecks: "m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8",
-	logOut: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
-} as const;
+export type { IconName };
 
-export type IconName = keyof typeof LUCIDE;
-
+/** The website's icons (Iconify Solar, scripts/icons.mjs), by name. */
 export function Icon({
 	name,
 	size = 20,
-	color = "currentColor",
+	color,
 }: {
 	name: IconName;
 	size?: number;
 	color?: string;
 }) {
+	const foreground = useThemeColor("foreground");
+	const { body, viewBox } = ICONS[name];
 	return (
-		<Svg
+		<SvgXml
+			xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`}
 			width={size}
 			height={size}
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke={color}
-			strokeWidth={2}
-			strokeLinecap="round"
-			strokeLinejoin="round"
-		>
-			<Path d={LUCIDE[name]} />
-		</Svg>
+			color={color ?? foreground}
+		/>
 	);
 }
 
+/** Google's own four-colour "G", as their sign-in branding asks for. */
 export function GoogleLogo({ size = 18 }: { size?: number }) {
 	return (
 		<Svg width={size} height={size} viewBox="0 0 48 48">
