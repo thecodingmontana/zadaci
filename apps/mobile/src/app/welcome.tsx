@@ -17,7 +17,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { GoogleLogo, Icon } from "@/icons";
 import { refreshSession, signInWithGoogle } from "@/lib/auth";
 import { markIntroSeen } from "@/lib/intro";
-import { useTyping } from "@/onboarding/parts";
 import { MultiplayerTitle, SLIDES } from "@/onboarding/slides";
 
 /** First launch: what Zadaci does, in animated slides, then sign-in. */
@@ -161,13 +160,6 @@ function Words({
 	lead,
 	active,
 }: Slide & { title?: string; lead: string; active: boolean }) {
-	// typed in each time the slide arrives, and left there
-	const typed = useTyping(title ?? "", active, {
-		speed: 38,
-		hold: 1e9,
-		start: 250,
-	});
-	const typing = typed.length < (title ?? "").length;
 	const style = useAnimatedStyle(() => ({
 		opacity: interpolate(
 			progress.value,
@@ -187,7 +179,7 @@ function Words({
 	}));
 	return (
 		<Animated.View className="gap-3 px-6 pt-4" style={style}>
-			{/* slide 1's headline is the website's multiplayer hero; the others type in */}
+			{/* slide 1's headline is the website's multiplayer hero */}
 			{index === 0 && title ? (
 				<MultiplayerTitle text={title} active={active} />
 			) : (
@@ -196,12 +188,7 @@ function Words({
 						className="font-display text-[32px] leading-[36px] text-foreground"
 						style={{ letterSpacing: -1.1 }}
 					>
-						{typed}
-						{typing && <Text className="text-accent">|</Text>}
-						{/* the rest, invisible, so the lead below doesn't jump as the words come */}
-						<Text style={{ color: "transparent" }}>
-							{title.slice(typed.length)}
-						</Text>
+						{title}
 					</Text>
 				)
 			)}
