@@ -166,10 +166,18 @@ function confirmLinkFirst(
 	throw ctx.redirect(`/auth/confirm-sign-in?${query}`);
 }
 
+/**
+ * The Android app, as a passkey ceremony reports its origin: the SHA-256 of the APK's release
+ * signing certificate (also in /.well-known/assetlinks.json). Changes only if the signing key does.
+ */
+export const ANDROID_APP_ORIGIN =
+	"android:apk-key-hash:51Tjhlq5i8ETa7xUfwZHgq7LaRQA-Yadb6kqnw9vtxA";
+
 export const auth = betterAuth({
 	appName: "Zadaci",
-	// the mobile app (apps/mobile): its requests and Google's return trip come from its scheme
-	trustedOrigins: ["zadaci://"],
+	// the mobile app (apps/mobile): its requests and Google's return trip come from its scheme;
+	// its passkeys report the APK's key instead
+	trustedOrigins: ["zadaci://", ANDROID_APP_ORIGIN],
 	secret: env.BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: "pg", schema: tables }),
 	advanced: { database: { generateId: () => generateNanoId() } },

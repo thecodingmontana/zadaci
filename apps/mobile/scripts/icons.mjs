@@ -40,6 +40,7 @@ const ICONS = {
 	arrowLeft: "solar:arrow-left-linear",
 	sun: "solar:sun-2-linear",
 	moon: "solar:moon-linear",
+	key: "solar:key-minimalistic-bold",
 	tick: "hugeicons:tick-02",
 	danger: "solar:danger-circle-bold",
 };

@@ -82,15 +82,15 @@ export default function Verify() {
 					}}
 				>
 					<InputOTP.Group>
-						<InputOTP.Slot index={0} />
-						<InputOTP.Slot index={1} />
-						<InputOTP.Slot index={2} />
+						<InputOTP.Slot index={0} className="w-10" />
+						<InputOTP.Slot index={1} className="w-10" />
+						<InputOTP.Slot index={2} className="w-10" />
 					</InputOTP.Group>
 					<InputOTP.Separator />
 					<InputOTP.Group>
-						<InputOTP.Slot index={3} />
-						<InputOTP.Slot index={4} />
-						<InputOTP.Slot index={5} />
+						<InputOTP.Slot index={3} className="w-10" />
+						<InputOTP.Slot index={4} className="w-10" />
+						<InputOTP.Slot index={5} className="w-10" />
 					</InputOTP.Group>
 				</InputOTP>
 			</View>
