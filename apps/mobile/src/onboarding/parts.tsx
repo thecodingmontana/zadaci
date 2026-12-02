@@ -19,6 +19,7 @@ import Animated, {
 	withTiming,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { Icon } from "@/icons";
 
 // Photos from Unsplash (downloaded through its API; photographers in assets/onboarding/credits.json).
 export const PHOTO = {
@@ -279,5 +280,94 @@ export function Cursor({
 				<Text className="font-semibold text-[11px] text-white">{name}</Text>
 			</View>
 		</Animated.View>
+	);
+}
+
+export type Label = { name: string; color: string };
+
+/**
+ * A task as the website's board draws it (ui.css .kcard): label tags with a coloured square,
+ * the title, then the key in mono, priority bars, subtasks, comments and who it's assigned to.
+ */
+export function TaskCard({
+	title,
+	taskKey,
+	labels = [],
+	subtasks,
+	comments,
+	face = 0,
+	width,
+}: {
+	title: string;
+	taskKey: string;
+	labels?: Label[];
+	subtasks?: string;
+	comments?: number;
+	face?: number;
+	width?: number;
+}) {
+	return (
+		<View
+			className="gap-2 rounded-lg border border-border bg-surface px-3 py-2.5 shadow-sm"
+			style={{ width, elevation: 2 }}
+		>
+			{labels.length > 0 && (
+				<View className="flex-row flex-wrap gap-1">
+					{labels.map((label) => (
+						<View
+							key={label.name}
+							className="h-5 flex-row items-center gap-1.5 rounded-[5px] border border-border bg-surface pr-[7px] pl-1.5"
+						>
+							<View
+								className="size-1.5 rounded-[2px]"
+								style={{ backgroundColor: label.color }}
+							/>
+							<Text className="font-normal text-xs text-[#57544e]">
+								{label.name}
+							</Text>
+						</View>
+					))}
+				</View>
+			)}
+			<Text className="font-normal text-[13.5px] leading-[19px] text-foreground">
+				{title}
+			</Text>
+			<View className="flex-row items-center gap-2.5">
+				<Text className="font-mono text-[11px] text-muted">{taskKey}</Text>
+				<PriorityBars />
+				{subtasks && (
+					<View className="flex-row items-center gap-[3px]">
+						<Icon name="listChecks" size={12} color="#6b6760" />
+						<Text className="font-normal text-xs text-muted">{subtasks}</Text>
+					</View>
+				)}
+				{comments ? (
+					<View className="flex-row items-center gap-[3px]">
+						<Icon name="message" size={12} color="#6b6760" />
+						<Text className="font-normal text-xs text-muted">{comments}</Text>
+					</View>
+				) : null}
+				<Image
+					source={PHOTO.faces[face]}
+					className="ml-auto"
+					style={{ width: 20, height: 20, borderRadius: 10 }}
+				/>
+			</View>
+		</View>
+	);
+}
+
+/** The website's priority icon: three bars, the first two filled (medium). */
+function PriorityBars() {
+	return (
+		<View className="h-2.5 flex-row items-end gap-[1.5px]">
+			{[4, 7, 10].map((h, i) => (
+				<View
+					key={h}
+					className={`w-[3px] rounded-[1px] ${i < 2 ? "bg-foreground" : "bg-surface-tertiary"}`}
+					style={{ height: h }}
+				/>
+			))}
+		</View>
 	);
 }

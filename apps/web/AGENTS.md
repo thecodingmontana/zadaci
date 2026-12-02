@@ -41,14 +41,3 @@ in production, but it is a safety net — not a substitute for choosing the fiel
 Check coverage with `npx @evlog/cli map --no-write`. Diagnose setup with `npx @evlog/cli doctor`.
 Deeper guidance is in the `review-logging-patterns` skill — read it before a logging change.
 <!-- evlog:end -->
-
-## UI components with ui-sdk
-
-Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read
-`node_modules/@ui-sdk/web/docs/llms.txt`. To build a new component, also search
-`node_modules/@ui-sdk/web/docs/core.md` by heading, and read `rendering.md` next to it.
-
-- Each component registers its custom elements when you import its entry, e.g. `import "@ui-sdk/web/dialog"`.
-  Import it in the module that renders the tags; the import is safe during SSR.
-- Default styles come from `@ui-sdk/core/web.css`, imported in `src/styles.css` inside the `components` layer
-  so Tailwind's base styles don't reset them.

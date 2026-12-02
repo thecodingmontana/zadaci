@@ -614,12 +614,6 @@ importers:
       '@tiptap/suggestion':
         specifier: catalog:tiptap
         version: 3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
-      '@ui-sdk/core':
-        specifier: 0.1.0-beta.20
-        version: 0.1.0-beta.20
-      '@ui-sdk/web':
-        specifier: 0.1.0-beta.20
-        version: 0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)
       '@zadaci/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -5303,14 +5297,6 @@ packages:
     engines: {node: '>=16.20.0'}
     cpu: [x64]
     os: [win32]
-
-  '@ui-sdk/core@0.1.0-beta.20':
-    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
-
-  '@ui-sdk/web@0.1.0-beta.20':
-    resolution: {integrity: sha512-1v5JyC6F2NIQw4epoBu9AvxcSCz1X0CEPtITKEAB8ItxO4UyEvLHmOX4LS659PfO0L1hu4JtObSjqlNNVWDiRg==}
-    peerDependencies:
-      '@ui-sdk/core': ^0.1.0-beta.20
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
@@ -14276,12 +14262,6 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
-
-  '@ui-sdk/core@0.1.0-beta.20': {}
-
-  '@ui-sdk/web@0.1.0-beta.20(@ui-sdk/core@0.1.0-beta.20)':
-    dependencies:
-      '@ui-sdk/core': 0.1.0-beta.20
 
   '@ungap/structured-clone@1.4.0': {}
 

@@ -7,13 +7,6 @@
 			"sourceType": "github",
 			"skillPath": "skills/heroui-native/SKILL.md",
 			"computedHash": "d61f68d3a14fc444ddbb9c7341656c767982cb83fc7c9e1e71352dde74eec07d"
-		},
-		"ui-sdk": {
-			"source": "vercel-labs/ui",
-			"commit": "b5468c6018aa8c22279adfc3f29b443525686c6a",
-			"sourceType": "github",
-			"skillPath": "packages/core/skills/ui-sdk/SKILL.md",
-			"computedHash": "780dfb7ccc0917df009a10faee5dc13118d67b168d90b5befba9b86340688587"
 		}
 	}
 }
