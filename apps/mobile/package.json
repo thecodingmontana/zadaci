@@ -13,6 +13,9 @@
 	},
 	"dependencies": {
 		"@better-auth/expo": "1.7.18",
+		"@react-native-firebase/analytics": "27.1.1",
+		"@react-native-firebase/app": "27.1.1",
+		"@react-native-google-signin/google-signin": "17.0.0",
 		"@zadaci/shared": "workspace:*",
 		"better-auth": "catalog:",
 		"expo": "~58.0.26",

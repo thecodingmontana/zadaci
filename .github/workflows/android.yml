@@ -41,6 +41,13 @@ jobs:
           java-version: 17
       - run: pnpm install --frozen-lockfile
 
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then echo "No Firebase: no analytics"; exit 0; fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > apps/mobile/google-services.json
+
       - name: Generate the Android project
         working-directory: apps/mobile
         env:

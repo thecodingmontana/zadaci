@@ -35,7 +35,8 @@
 			"typedRoutes": true
 		},
 		"extra": {
-			"siteUrl": "https://zadaci.vercel.app"
+			"siteUrl": "https://zadaci.vercel.app",
+			"googleWebClientId": "535359153835-cab29cvjfoahq9snhb0tetklln3t8k00.apps.googleusercontent.com"
 		}
 	}
 }

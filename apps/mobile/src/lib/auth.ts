@@ -1,8 +1,15 @@
 import { expoClient } from "@better-auth/expo/client";
 import { emailOTPClient, twoFactorClient } from "better-auth/client/plugins";
+import {
+	GoogleSignin,
+	isErrorWithCode,
+	isSuccessResponse,
+	statusCodes,
+} from "@react-native-google-signin/google-signin";
 import { createAuthClient } from "better-auth/react";
+import { Platform } from "react-native";
+import { GOOGLE_WEB_CLIENT_ID, SITE_URL } from "./config";
 import * as SecureStore from "./storage";
-import { SITE_URL } from "./config";
 
 /**
  * Zadaci accounts, signed in from the app: Google, or a 6-digit code by email, then the second
@@ -26,10 +33,50 @@ export const authError = (error: { message?: string } | null | undefined) =>
 	error?.message || "Something went wrong. Try again.";
 
 /**
- * Google's page in an in-app browser, then back here: "signed-in", "two-factor" (the account has
- * a second step), "cancelled", or an error sentence.
+ * "Continue with Google": Android's own account picker gives a Google ID token for the website's
+ * client, which the server checks. Falls back to the browser where that can't run. Returns
+ * "signed-in", "two-factor" (the account has a second step), "cancelled", or an error sentence.
  */
 export async function signInWithGoogle(): Promise<string> {
+	return (await nativeGoogle()) ?? browserGoogle();
+}
+
+let configured = false;
+
+/** null when the native way can't run here (no Play services, app not registered with Google). */
+async function nativeGoogle(): Promise<string | null> {
+	if (Platform.OS !== "android" || !GOOGLE_WEB_CLIENT_ID) return null;
+	if (!configured) {
+		GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID });
+		configured = true;
+	}
+	let token: string | null;
+	try {
+		await GoogleSignin.hasPlayServices();
+		const picked = await GoogleSignin.signIn();
+		if (!isSuccessResponse(picked)) return "cancelled";
+		token = picked.data.idToken;
+	} catch (error) {
+		if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED)
+			return "cancelled";
+		return null;
+	} finally {
+		// the account is chosen each time, as on the website
+		void GoogleSignin.signOut().catch(() => {});
+	}
+	if (!token) return null;
+	const { data, error } = await authClient.signIn.social({
+		provider: "google",
+		idToken: { token },
+	});
+	if (error) return authError(error);
+	return (data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect
+		? "two-factor"
+		: "signed-in";
+}
+
+/** Google's page in an in-app browser, then back here. */
+async function browserGoogle(): Promise<string> {
 	const { error } = await authClient.signIn.social({
 		provider: "google",
 		callbackURL: "/",

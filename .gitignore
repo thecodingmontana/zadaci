@@ -26,3 +26,4 @@ apps/mobile/dist/
 apps/mobile/.expo/
 apps/mobile/expo-env.d.ts
 apps/mobile/dist-web/
+apps/mobile/google-services.json

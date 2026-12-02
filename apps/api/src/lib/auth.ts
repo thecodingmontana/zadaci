@@ -222,8 +222,6 @@ export const auth = betterAuth({
 		google: {
 			clientId: env.GOOGLE_CLIENT_ID,
 			clientSecret: env.GOOGLE_CLIENT_SECRET,
-			// ID-token sign-in creates a session without the /callback hook below, which would skip 2FA.
-			disableIdTokenSignIn: true,
 		},
 	},
 	hooks: {
@@ -275,13 +273,15 @@ export const auth = betterAuth({
 				return { context: { body: { ...body, application_type: "native" } } };
 		}),
 		// better-auth only challenges 2FA after credential sign-in; mirror its hook for the Google
-		// callback, signing in from an emailed link and the app's emailed code, so none skips the
-		// second step.
+		// callback, the app's Google ID token, signing in from an emailed link and the app's emailed
+		// code, so none skips the second step.
 		after: createAuthMiddleware(async (ctx) => {
+			const fromApp =
+				ctx.path === "/sign-in/email-otp" || ctx.path === "/sign-in/social";
 			if (
+				!fromApp &&
 				!ctx.path.startsWith("/callback/") &&
-				ctx.path !== "/magic-link/verify" &&
-				ctx.path !== "/sign-in/email-otp"
+				ctx.path !== "/magic-link/verify"
 			)
 				return;
 			const data = ctx.context.newSession;
@@ -316,7 +316,7 @@ export const auth = betterAuth({
 				twoFactorCookie.attributes,
 			);
 			// the app asked over the API (not a browser redirect): tell it, as better-auth's own does
-			if (ctx.path === "/sign-in/email-otp")
+			if (fromApp)
 				return ctx.json({ twoFactorRedirect: true, twoFactorMethods: methods });
 			throw ctx.redirect(`/auth/two-factor?methods=${methods.join(",")}`);
 		}),

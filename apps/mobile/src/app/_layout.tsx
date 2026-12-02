@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUniwind } from "uniwind";
+import { trackScreen, trackUser } from "@/lib/analytics";
 import { authClient } from "@/lib/auth";
 import { introSeen } from "@/lib/intro";
 import { Toaster } from "@/toast";
@@ -39,6 +40,11 @@ function Gate() {
 	const [seen, setSeen] = useState<boolean>();
 	useEffect(() => void introSeen().then(setSeen), []);
 	const segments = useSegments();
+	// the route pattern, e.g. /p/[id]: which screens get used, not whose
+	const route = `/${segments.join("/")}`;
+	useEffect(() => trackScreen(route), [route]);
+	const userId = session.data?.user.id ?? null;
+	useEffect(() => trackUser(userId), [userId]);
 	const { theme } = useUniwind();
 	const background = useThemeColor("background");
 
