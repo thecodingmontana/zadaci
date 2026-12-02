@@ -23,19 +23,3 @@ export function toggleTheme(current: string) {
 		duration: 1800,
 	});
 }
-
-export type Appearance = "light" | "dark" | "system";
-
-/** The website's account-menu choice: Light, Dark, or follow the phone (System). */
-export function setAppearance(mode: Appearance) {
-	Uniwind.setTheme(mode);
-	void SecureStore.setItemAsync(KEY, mode).catch(() => {});
-}
-
-/** What's chosen now: "system" while the app follows the phone. */
-export const appearance = (): Appearance =>
-	Uniwind.hasAdaptiveThemes
-		? "system"
-		: Uniwind.currentTheme === "dark"
-			? "dark"
-			: "light";

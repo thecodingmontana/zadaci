@@ -1,5 +1,16 @@
 import { Skeleton, useThemeColor } from "heroui-native";
-import { Pressable, Text, View } from "react-native";
+import { router } from "expo-router";
+import type { ReactNode } from "react";
+import {
+	Image,
+	Pressable,
+	RefreshControl,
+	ScrollView,
+	Text,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { authClient } from "@/lib/auth";
 import { useUniwind } from "uniwind";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { pstat } from "@zadaci/shared/lib/projects";
@@ -122,6 +133,107 @@ export function LoadingCards() {
 				<Skeleton className="h-24 flex-1 rounded-2xl" />
 			</View>
 			<Skeleton className="h-64 rounded-2xl" />
+		</View>
+	);
+}
+
+/**
+ * A tab's page: a big title with the account's picture beside it (tapping it opens More, as the
+ * image on the website's top bar does), then the content, pulled down to refresh.
+ */
+export function TabScreen({
+	title,
+	subtitle,
+	children,
+	refreshing = false,
+	onRefresh,
+}: {
+	title: string;
+	subtitle?: string;
+	children: ReactNode;
+	refreshing?: boolean;
+	onRefresh?: () => void;
+}) {
+	const insets = useSafeAreaInsets();
+	const accent = useThemeColor("accent");
+	return (
+		<ScrollView
+			className="flex-1 bg-background"
+			contentContainerClassName="gap-5 px-5"
+			contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}
+			refreshControl={
+				onRefresh && (
+					<RefreshControl
+						refreshing={refreshing}
+						onRefresh={onRefresh}
+						tintColor={accent}
+						colors={[accent]}
+					/>
+				)
+			}
+		>
+			<View className="flex-row items-center justify-between gap-3">
+				<View className="min-w-0 flex-1 gap-1">
+					<Text
+						className="font-display text-[26px] leading-[30px] text-foreground"
+						style={{ letterSpacing: -0.9 }}
+						numberOfLines={2}
+					>
+						{title}
+					</Text>
+					{subtitle && (
+						<Text className="font-normal text-sm text-muted">{subtitle}</Text>
+					)}
+				</View>
+				<Me />
+			</View>
+			{children}
+		</ScrollView>
+	);
+}
+
+/** The signed-in person's picture or initial. */
+export function Me({ size = 36 }: { size?: number }) {
+	const user = authClient.useSession().data?.user;
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel="Account and workspace"
+			onPress={() => router.navigate("/more")}
+			hitSlop={6}
+		>
+			<Avatar name={user?.name ?? ""} image={user?.image} size={size} />
+		</Pressable>
+	);
+}
+
+export function Avatar({
+	name,
+	image,
+	size = 28,
+}: {
+	name: string;
+	image?: string | null;
+	size?: number;
+}) {
+	if (image)
+		return (
+			<Image
+				source={{ uri: image }}
+				style={{ width: size, height: size, borderRadius: size / 2 }}
+			/>
+		);
+	return (
+		<View
+			className="items-center justify-center rounded-full bg-accent"
+			style={{ width: size, height: size }}
+		>
+			<Text
+				className="font-semibold text-accent-foreground"
+				style={{ fontSize: size * 0.42 }}
+			>
+				{name.trim()[0]?.toUpperCase() ?? "?"}
+			</Text>
 		</View>
 	);
 }
