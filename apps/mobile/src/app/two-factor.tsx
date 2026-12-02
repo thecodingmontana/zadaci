@@ -11,7 +11,7 @@ import {
 	useThemeColor,
 } from "heroui-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { AuthShell, FormError } from "@/auth-shell";
 import { Icon } from "@/icons";
 import { authClient, authError, refreshSession } from "@/lib/auth";
@@ -25,6 +25,7 @@ export default function TwoFactor() {
 	const { methods = "" } = useLocalSearchParams<{ methods?: string }>();
 	const onAccent = useThemeColor("accent-foreground");
 	const foreground = useThemeColor("foreground");
+	const muted = useThemeColor("muted");
 	const [backup, setBackup] = useState(false);
 	const [code, setCode] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -79,6 +80,19 @@ export default function TwoFactor() {
 		refreshSession();
 	}
 
+	// after Google there's no screen behind this one: a way out, to sign in another way
+	const backToSignIn = (
+		<Pressable
+			accessibilityRole="button"
+			onPress={() => router.replace("/sign-in")}
+			hitSlop={8}
+			className="flex-row items-center justify-center gap-1"
+		>
+			<Icon name="arrowLeft" size={14} color={muted} />
+			<Text className="font-normal text-sm text-muted">Back to sign in</Text>
+		</Pressable>
+	);
+
 	const passkeyButton = (label: string) => (
 		<Button variant="outline" size="lg" onPress={passkey} isDisabled={busy}>
 			<Icon name="key" size={18} color={foreground} />
@@ -101,6 +115,7 @@ export default function TwoFactor() {
 			>
 				{hasPasskey && passkeyButton("Continue with your passkey")}
 				<FormError message={error} />
+				{backToSignIn}
 			</AuthShell>
 		);
 
@@ -192,6 +207,7 @@ export default function TwoFactor() {
 					? "Use your authenticator app instead"
 					: "Use a backup code instead"}
 			</Button>
+			{backToSignIn}
 		</AuthShell>
 	);
 }

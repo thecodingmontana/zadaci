@@ -49,7 +49,6 @@ import * as SecureStore from "@/lib/storage";
 import { toggleTheme } from "@/lib/theme";
 import { setHasWorkspace, useHasWorkspace } from "@/lib/workspaces";
 import { SITE_URL } from "@/lib/config";
-import { ZadaciLogo } from "@/logo";
 
 // A new account's first stop (the website's routes/_authed/onboarding.tsx, for the phone): what
 // you work on, your workspace, how you work, a first project and your team, then it's made.
@@ -525,10 +524,9 @@ export default function Onboarding() {
 	return (
 		<KeyboardAvoidingView className="flex-1 bg-background" behavior="padding">
 			<View
-				className="flex-row items-center justify-between px-5 pb-2"
+				className="flex-row items-center justify-end px-5 pb-2"
 				style={{ paddingTop: insets.top + 10 }}
 			>
-				<ZadaciLogo size={22} />
 				<View className="flex-row items-center gap-1">
 					<Button variant="ghost" size="sm" onPress={exit}>
 						<Button.Label>Exit setup</Button.Label>
