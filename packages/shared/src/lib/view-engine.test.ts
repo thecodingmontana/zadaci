@@ -106,6 +106,20 @@ assert.deepEqual(
 
 const byStatus = groupTasks(all, "status");
 assert.equal(byStatus.length, 5, "every status column shows, even empty");
+// a status with no column of its own (abandoned) still shows: in Backlog, as its icon says
+assert.deepEqual(
+	groupTasks([t({ id: "dropped", status: "abandoned" })], "status")
+		.filter((g) => g.tasks.length)
+		.map((g) => g.key),
+	["idea"],
+);
+// grouping by due date places every task: one finished after its date goes under Overdue
+assert.ok(
+	groupTasks(all, "due", { today })
+		.find((g) => g.key === "overdue")
+		?.tasks.includes(doneLate),
+	"a late finished task isn't lost",
+);
 assert.deepEqual(
 	byStatus.find((g) => g.key === "completed")?.tasks.map((x) => x.id),
 	["c"],

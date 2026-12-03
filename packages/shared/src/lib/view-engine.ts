@@ -1,5 +1,11 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { isClosed, PRIORITIES, priority, TASK_STATUSES } from "./tasks";
+import {
+	isClosed,
+	PRIORITIES,
+	priority,
+	TASK_STATUSES,
+	taskStatus,
+} from "./tasks";
 
 // Task view engine (reference shell/view-engine.js): filters, search, sort and grouping,
 // as pure functions over task rows so every view (list, board, table, calendar, timeline)
@@ -290,8 +296,15 @@ export function groupTasks<T extends ViewTask>(
 		...g,
 		tasks: tasks.filter((t) => {
 			if (by === "assignee") return (t.assigneeId ?? "none") === g.key;
-			if (by === "due") return dueBucket(t, g.key, today);
+			// grouping, unlike the Overdue filter, has to place a finished task that was due in
+			// the past too: under Overdue, where its date belongs (no other group takes it)
+			if (by === "due")
+				return g.key === "overdue"
+					? !!t.dueDate && dueIn(t.dueDate, today) < 0
+					: dueBucket(t, g.key, today);
 			if (by === "project") return t.projectId === g.key;
+			// a status with no column of its own (abandoned) shows where taskStatus puts it
+			if (by === "status") return taskStatus(t.status).id === g.key;
 			return t[by] === g.key;
 		}),
 	}));
