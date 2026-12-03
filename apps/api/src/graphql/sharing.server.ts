@@ -379,7 +379,10 @@ export const sharingResolvers = {
 							role: USER_ROLE.GUEST,
 							workspace_id: workspace.id,
 							invited_by: user.id,
-							team_id: project.team_id,
+							// the project's team (and its chat) only when the inviter could add them to it
+							team_id: can(workspace.role, "manageTeams", workspace.settings)
+								? project.team_id
+								: null,
 						})
 						.returning({
 							id: tables.workspace_invite_request.id,

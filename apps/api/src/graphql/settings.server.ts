@@ -560,6 +560,9 @@ export const settingsResolvers = {
 				role === USER_ROLE.GUEST ? "inviteGuests" : "inviteMembers";
 			if (!can(workspace.role, needed, workspace.settings)) forbidden();
 			if (args.teamId) {
+				// joining a team opens its chat: only people who manage teams may put someone in one
+				if (!can(workspace.role, "manageTeams", workspace.settings))
+					forbidden();
 				const [team] = await db
 					.select({ id: tables.team.id })
 					.from(tables.team)

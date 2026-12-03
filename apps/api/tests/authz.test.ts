@@ -226,3 +226,39 @@ test("favorites are per user", async () => {
 		false,
 	);
 });
+
+test("only people who manage teams can invite someone into a team (and its chat)", async () => {
+	const owner = await makeUser("owner");
+	const member = await makeUser("member");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(member, inviteCode);
+	const teamId = (
+		await gql(
+			owner,
+			`mutation($s: String!, $i: TeamInput!) { createTeam(slug: $s, input: $i) { id } }`,
+			{
+				s: slug,
+				i: {
+					name: "Leadership",
+					icon: "icon-[solar--code-linear]",
+					color: "teal",
+					memberIds: [],
+				},
+			},
+		)
+	).data?.createTeam.id;
+	const INVITE = `mutation($s: String!, $e: [String!]!, $t: ID) { inviteMembers(slug: $s, emails: $e, role: "guest", teamId: $t) { id } }`;
+	// a member may invite guests, but not straight into a team they don't run
+	assert.equal(
+		code(await gql(member, INVITE, { s: slug, e: ["alias@x.dev"], t: teamId })),
+		"FORBIDDEN",
+	);
+	assert.ok(
+		(await gql(member, INVITE, { s: slug, e: ["alias@x.dev"] })).data
+			?.inviteMembers,
+	);
+	assert.ok(
+		(await gql(owner, INVITE, { s: slug, e: ["lead@x.dev"], t: teamId })).data
+			?.inviteMembers,
+	);
+});
