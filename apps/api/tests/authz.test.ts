@@ -292,3 +292,23 @@ test("copying a project needs full access, like sharing it does", async () => {
 	assert.equal(code(await gql(editor, DUP, { s: slug, p })), "FORBIDDEN");
 	assert.ok((await gql(owner, DUP, { s: slug, p })).data?.duplicateProject.id);
 });
+
+test("joining twice at once still answers with the role the invite gave (a guest stays a guest)", async () => {
+	const owner = await makeUser("owner");
+	const guest = await makeUser("guest");
+	const { slug } = await makeWorkspace(owner);
+	const [invite] = (
+		await gql(
+			owner,
+			`mutation($s: String!, $e: [String!]!) { inviteMembers(slug: $s, emails: $e, role: "guest") { id } }`,
+			{ s: slug, e: [guest.email] },
+		)
+	).data?.inviteMembers;
+	const JOIN = `mutation($c: String!) { joinWorkspace(code: $c) { role } }`;
+	const roles = (
+		await Promise.all(
+			Array.from({ length: 4 }, () => gql(guest, JOIN, { c: invite.id })),
+		)
+	).map((r) => r.data?.joinWorkspace?.role);
+	assert.deepEqual(roles, ["guest", "guest", "guest", "guest"]);
+});

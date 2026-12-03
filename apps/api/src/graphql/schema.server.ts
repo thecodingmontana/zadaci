@@ -698,7 +698,25 @@ const resolvers = {
 					// A concurrent join already added them: the unique index rejects this row.
 					.onConflictDoNothing()
 					.returning();
-				if (!member) return { ...workspace, role: USER_ROLE.MEMBER };
+				// a join at the same moment already added them: answer with what that one made (a
+				// guest stays a guest for the projects and tasks this same response returns)
+				if (!member) {
+					const [existing] = await tx
+						.select({
+							id: tables.workspace_members.id,
+							role: tables.workspace_members.role,
+						})
+						.from(tables.workspace_members)
+						.where(
+							and(
+								eq(tables.workspace_members.user_id, user.id),
+								eq(tables.workspace_members.workspace_id, workspace.id),
+								isNull(tables.workspace_members.deleted_at),
+							),
+						);
+					if (!existing) throw new Error("Couldn't join the workspace");
+					return { ...workspace, role: existing.role, memberId: existing.id };
+				}
 				if (invite?.teamId)
 					await tx
 						.insert(tables.team_members)
@@ -743,7 +761,7 @@ const resolvers = {
 							text: `joined ${workspace.name}`,
 						})),
 				);
-				return { ...workspace, role: member.role };
+				return { ...workspace, role: member.role, memberId: member.id };
 			});
 			// the join names a code, not the workspace, so tell its open pages here: the new person
 			// appears in member lists and pickers without a reload
