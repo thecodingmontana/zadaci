@@ -847,11 +847,14 @@ test("github sync: a run that hits its time limit stops, says so, and leaves the
 	// Vercel would stop the function: past its deadline, the run starts nothing new
 	assert.equal(await syncLinkedProject(project.id, Date.now() - 1), "stopped");
 	assert.equal(writes().filter((c) => c.method === "POST").length, 0);
+	calls.length = 0;
 	const result = await syncAllLinkedProjects(Date.now() - 1);
-	assert.ok(
-		result.unfinished >= 1 && result.unfinished <= result.linked,
-		JSON.stringify(result),
+	assert.equal(
+		calls.length,
+		0,
+		"past its deadline, the run calls GitHub no more",
 	);
+	assert.equal(result.unfinished, result.linked, JSON.stringify(result));
 	// with time to spare, the next run finishes it
 	assert.equal(await syncLinkedProject(project.id), "done");
 	assert.ok(

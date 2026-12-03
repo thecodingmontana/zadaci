@@ -1,7 +1,10 @@
 import type { Handlers } from "../../handler";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { runDaily } from "../../../lib/daily.server";
-import { syncAllLinkedProjects } from "../../../lib/github-sync.server";
+import {
+	syncAllLinkedProjects,
+	syncDeadline,
+} from "../../../lib/github-sync.server";
 import { recordError } from "../../../lib/ops.server";
 import { env } from "../../../env";
 
@@ -19,10 +22,13 @@ export const handlers = {
 	POST: async ({ request }) => {
 		if (!authorized(request.headers.get("authorization")))
 			return new Response("Unauthorized", { status: 401 });
+		// one deadline for the whole run, set now: reminders and digests use part of the time
+		// Vercel gives the function, and the GitHub pass gets only what's left of it
+		const deadline = syncDeadline();
 		try {
 			const result = {
 				...(await runDaily()),
-				github: await syncAllLinkedProjects(),
+				github: await syncAllLinkedProjects(deadline),
 			};
 			return Response.json(result);
 		} catch (error) {

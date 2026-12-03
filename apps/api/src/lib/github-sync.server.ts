@@ -397,9 +397,16 @@ export async function syncAllLinkedProjects(deadline = syncDeadline()) {
 	const links = await db
 		.select({ id: tables.project_github.project_id })
 		.from(tables.project_github)
-		.where(eq(tables.project_github.via_app, true));
+		.where(eq(tables.project_github.via_app, true))
+		// a different order each run, so projects late in the list aren't always the ones cut off
+		.orderBy(sql`random()`);
 	let unfinished = 0;
 	for (const { id } of links) {
+		// out of time: the rest wait for the next run rather than start calling GitHub now
+		if (Date.now() > deadline) {
+			unfinished++;
+			continue;
+		}
 		const outcome = await syncLinkedProject(id, deadline).catch(
 			async (error) => {
 				await recordError(
