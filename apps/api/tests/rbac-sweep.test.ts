@@ -39,6 +39,8 @@ const ACCOUNT_LEVEL = new Set([
 	"subscribePush",
 	"unsubscribePush",
 	"testPush",
+	"registerAppPush",
+	"unregisterAppPush",
 	"expandMapLink",
 	// your own AI keys and free allowance: personal, not workspace data
 	"aiStatus",
