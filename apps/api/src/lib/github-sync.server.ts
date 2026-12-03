@@ -472,10 +472,23 @@ async function importIssue(
 		),
 	);
 	if (!("data" in made)) return null;
+	const id = made.data.createTask.id;
 	// mapped first, so writing it back (adding the Zadaci footer) edits this issue, not a new one
-	await remember(made.data.createTask.id, repo, issue.number, "");
-	await syncTask(made.data.createTask.id);
-	return made.data.createTask.id;
+	try {
+		await remember(id, repo, issue.number, "");
+	} catch (error) {
+		const code = error as { cause?: { code?: string }; code?: string };
+		if ((code.cause?.code ?? code.code) !== "23505") throw error;
+		// another task got this issue first (a second project on the repo, or the hourly sync and
+		// a webhook at once): drop ours, else its next sync opens a new issue and the loop goes on
+		await db
+			.update(tables.task)
+			.set({ deleted_at: new Date() })
+			.where(eq(tables.task.id, id));
+		return null;
+	}
+	await syncTask(id);
+	return id;
 }
 
 /** The task's description inside an issue body: what's above the subtasks and Zadaci footer. */

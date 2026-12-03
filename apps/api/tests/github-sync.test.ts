@@ -2,7 +2,7 @@ import "./env/github-app";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, test } from "node:test";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { sealKey } from "../src/lib/ai/keys.server";
 import { withEmails } from "../src/lib/email.server";
@@ -1131,5 +1131,68 @@ test("github comments: task comments go onto the issue, issue comments come back
 				c.method === "DELETE" &&
 				c.path === `/repos/octo/board/issues/comments/${twin.github_id}`,
 		),
+	);
+});
+
+test("github sync: two projects on one repo importing the same issue leave no unlinked copy", async () => {
+	const owner = await makeUser("ghs-two", false);
+	const { slug } = await makeWorkspace(owner);
+	await db.insert(tables.github_account).values({
+		user_id: owner.id,
+		login: "octo",
+		token: sealKey("ghu_fake", owner.id, "github"),
+	});
+	const first = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { projects { id } } }`,
+			{
+				s: slug,
+			},
+		)
+	).data?.workspace.projects[0].id as string;
+	const second = (
+		await gql(
+			owner,
+			`mutation($s: String!, $i: ProjectInput!) { createProject(slug: $s, input: $i) { id } }`,
+			{
+				s: slug,
+				i: { title: "Two", icon: "icon-[solar--global-linear]", color: "teal" },
+			},
+		)
+	).data?.createProject.id as string;
+	await githubSyncSettled();
+	// #41 not linked anywhere yet (earlier tests linked it), so both projects import it at once
+	await db
+		.delete(tables.task_github_issue)
+		.where(eq(tables.task_github_issue.number, 41));
+	for (const id of [first, second])
+		await db.insert(tables.project_github).values({
+			project_id: id,
+			repo: "octo/board",
+			nonce: `n-${id}`,
+			via_app: true,
+			connected_by: owner.id,
+		});
+	await Promise.all([syncLinkedProject(first), syncLinkedProject(second)]);
+	const copies = await db
+		.select({ id: tables.task.id, link: tables.task_github_issue.number })
+		.from(tables.task)
+		.leftJoin(
+			tables.task_github_issue,
+			eq(tables.task_github_issue.task_id, tables.task.id),
+		)
+		.where(
+			and(
+				eq(tables.task.name, "Existing bug"),
+				isNull(tables.task.deleted_at),
+				inArray(tables.task.project_id, [first, second]),
+			),
+		);
+	assert.equal(copies.length, 1, "one live copy of the issue");
+	assert.equal(
+		copies[0]?.link,
+		41,
+		"and it's linked, so no new issue is opened for it",
 	);
 });
