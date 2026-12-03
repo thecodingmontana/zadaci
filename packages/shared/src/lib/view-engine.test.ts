@@ -5,6 +5,7 @@ import {
 	groupTasks,
 	isOverdue,
 	matchFilter,
+	myTaskGroups,
 	orderBetween,
 	planDrop,
 	type ViewTask,
@@ -147,3 +148,28 @@ assert.deepEqual(
 	"into an empty column",
 );
 console.log("view engine ok");
+
+// My Tasks groups: overdue, today, upcoming (incl. no date) and completed
+{
+	const groups = myTaskGroups(
+		[
+			t({ id: "late", dueDate: "2026-10-10" }),
+			t({ id: "now", dueDate: "2026-10-16" }),
+			t({ id: "soon", dueDate: "2026-10-20" }),
+			t({ id: "someday" }),
+			t({ id: "done", status: "completed", dueDate: "2026-10-01" }),
+		],
+		today,
+	);
+	assert.deepEqual(
+		groups.map((g) => [g.key, g.tasks.map((x) => x.id)]),
+		[
+			["overdue", ["late"]],
+			["today", ["now"]],
+			["upcoming", ["soon", "someday"]],
+			["completed", ["done"]],
+		],
+	);
+	assert.equal(groups[1]?.set.dueDate, "2026-10-16");
+	assert.equal(groups[3]?.collapsed, true);
+}

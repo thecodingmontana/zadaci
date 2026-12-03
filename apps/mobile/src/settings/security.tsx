@@ -15,9 +15,10 @@ import {
 	DISCONNECT_GITHUB_ACCOUNT,
 	GITHUB_ACCOUNT,
 } from "@zadaci/shared/graphql/github-operations";
+import { describeDevice } from "@zadaci/shared/lib/devices";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
-import { Icon, type IconName } from "@/icons";
+import { Icon, type IconName, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
@@ -45,59 +46,6 @@ const copy = (text: string, what: string) =>
 		() => toast.success(`Copied ${what}`),
 		() => toast.error(`Couldn't copy the ${what}`),
 	);
-
-// first match wins: Edge, Opera and the rest also say "Chrome", and Chrome also says "Safari";
-// each with the browser's logo, as on the website
-const BROWSERS: [RegExp, string, IconName][] = [
-	[/Edg(e|A|iOS)?\//, "Edge", "logos:microsoft-edge"],
-	[/OPR\/|Opera/, "Opera", "logos:opera"],
-	[/Vivaldi\//, "Vivaldi", "logos:vivaldi-icon"],
-	[/SamsungBrowser\//, "Samsung Internet", "solar:global-linear"],
-	[/YaBrowser\//, "Yandex", "logos:yandex-ru"],
-	[/DuckDuckGo\//, "DuckDuckGo", "logos:duckduckgo"],
-	[/Firefox\/|FxiOS\//, "Firefox", "logos:firefox"],
-	[/Chrome\/|CriOS\//, "Chrome", "logos:chrome"],
-	[/Safari\//, "Safari", "logos:safari"],
-];
-
-/** "Chrome on macOS" and the browser's logo (the app's own sign-ins: Zadaci's icon). */
-export function describeDevice(ua: string | null | undefined): {
-	label: string;
-	icon: IconName | "zadaci";
-} {
-	const s = ua ?? "";
-	const phone = /iPhone|iPad|Android|Mobile|okhttp|Dalvik|Expo|CFNetwork/.test(
-		s,
-	);
-	const os = !s
-		? ""
-		: /iPhone|iPad|CFNetwork|Darwin/.test(s) && !/Mac OS X/.test(s)
-			? "iOS"
-			: /Android|okhttp|Dalvik/.test(s)
-				? "Android"
-				: /Mac OS X/.test(s)
-					? "macOS"
-					: /Windows/.test(s)
-						? "Windows"
-						: /Linux/.test(s)
-							? "Linux"
-							: "";
-	const browser = BROWSERS.find(([re]) => re.test(s));
-	// the Zadaci app's own requests don't name a browser
-	const app = !browser && /okhttp|Dalvik|Expo|CFNetwork|Zadaci/i.test(s);
-	const name =
-		browser?.[1] ?? (app ? "Zadaci app" : s ? "Browser" : "Unknown device");
-	return {
-		label: os ? `${name} on ${os}` : name,
-		icon:
-			browser?.[2] ??
-			(app
-				? "zadaci"
-				: phone
-					? "solar:smartphone-linear"
-					: "solar:monitor-linear"),
-	};
-}
 
 // an AI agent's logo when we know it by name, as on the website
 const BRANDS: [RegExp, IconName][] = [
@@ -448,10 +396,12 @@ export function SessionsSection({ title }: { title: string }) {
 				sorted.map((s) => {
 					const mine = s.id === currentId;
 					const device = describeDevice(s.userAgent);
+					// the app's own sign-ins show its icon; browsers their logo
+					const icon = device.app ? "zadaci" : iconOf(device.icon);
 					return (
 						<ItemRow
 							key={s.id}
-							icon={device.icon}
+							icon={icon}
 							name={device.label}
 							badge={mine && <Badge color={q.green}>This device</Badge>}
 							d={`${s.ipAddress || "Unknown location"} · ${mine ? "Active now" : ago(s.updatedAt)}`}

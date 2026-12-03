@@ -1,20 +1,5 @@
+import { avatarColor } from "@zadaci/shared/lib/preferences";
 import { cn } from "@zadaci/shared/lib/utils";
-
-const COLORS = [
-	"#5A67D8",
-	"#C54B78",
-	"#3B82C4",
-	"#23918A",
-	"#C48A1E",
-	"#8662C9",
-];
-
-/** Stable colour per person so the same initials always look the same. */
-export function avatarColor(seed: string) {
-	let h = 0;
-	for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) | 0;
-	return COLORS[Math.abs(h) % COLORS.length];
-}
 
 export function Av({
 	name,

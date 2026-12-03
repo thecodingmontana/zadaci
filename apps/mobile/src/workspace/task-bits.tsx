@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import Svg, { Circle, Path, Rect, SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
+import { avatarColor } from "@zadaci/shared/lib/preferences";
 import { LABELS, priority } from "@zadaci/shared/lib/tasks";
 import { Icon, type IconName } from "@/icons";
 
@@ -192,21 +193,6 @@ export function PrIcon({ p, size = 14 }: { p: string; size?: number }) {
 			{bar(9.6, 10.5, w >= 3)}
 		</Svg>
 	);
-}
-
-const AV_COLORS = [
-	"#5A67D8",
-	"#C54B78",
-	"#3B82C4",
-	"#23918A",
-	"#C48A1E",
-	"#8662C9",
-];
-/** The same colour for the same person, as the website's avatarColor. */
-export function avatarColor(seed: string) {
-	let h = 0;
-	for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) | 0;
-	return AV_COLORS[Math.abs(h) % AV_COLORS.length] ?? "#5A67D8";
 }
 
 /** A person: picture, or initials in their colour on a soft tint of it (the website's .av). */

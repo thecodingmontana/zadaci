@@ -7,6 +7,7 @@ import {
 	TASK_STATUSES,
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
+import { dueBucket } from "@zadaci/shared/lib/view-engine";
 import { type AiContext, run } from "./gql.server";
 
 // The assistant's read-only tools. Each one runs a GraphQL operation as the signed-in person,
@@ -14,11 +15,6 @@ import { type AiContext, run } from "./gql.server";
 
 const trim = (text: string | null | undefined, max = 280) =>
 	!text ? "" : text.length > max ? `${text.slice(0, max)}…` : text;
-
-export const addDays = (day: string, n: number) =>
-	new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000)
-		.toISOString()
-		.slice(0, 10);
 
 const STATUS_IDS = TASK_STATUSES.map((s) => s.id) as [string, ...string[]];
 const LABEL_NAMES = LABELS.map((l) => l.name.toLowerCase());
@@ -146,7 +142,7 @@ export const listTasks = toolDefinition({
 		due: z
 			.enum(["overdue", "today", "this_week", "no_date", "any"])
 			.optional()
-			.describe("this_week means today through the next 6 days"),
+			.describe("this_week means today through the next 7 days"),
 		status: z.enum(STATUS_IDS).optional(),
 		assignee: z
 			.enum(["me", "anyone"])
@@ -168,8 +164,9 @@ export const listTasks = toolDefinition({
 	const people = new Map(ws.members.map((m) => [m.id, m.name]));
 	const projects = new Map(ws.projects.map((p) => [p.id, p.title]));
 	const me = ws.members.find((m) => m.isMe)?.id;
-	const today = context.today;
-	const weekEnd = addDays(today, 6);
+	// the same due buckets as the app's Due filter, on the person's own day
+	const bucket = input.due && DUE_FOR_TOOL[input.due];
+	const day = new Date(`${context.today}T00:00:00`);
 	const tag = input.tag?.toLowerCase();
 	const tagId = tag
 		? LABELS.find((l) => l.name.toLowerCase() === tag)?.id
@@ -185,12 +182,7 @@ export const listTasks = toolDefinition({
 			return false;
 		if (tagId && !t.labels.includes(tagId)) return false;
 		if (input.projectId && t.projectId !== input.projectId) return false;
-		const d = t.dueDate;
-		if (input.due === "overdue") return !!d && d < today;
-		if (input.due === "today") return d === today;
-		if (input.due === "this_week") return !!d && d >= today && d <= weekEnd;
-		if (input.due === "no_date") return !d;
-		return true;
+		return !bucket || dueBucket(t, bucket, day);
 	});
 	const limit = input.limit ?? 15;
 	return {
@@ -199,6 +191,13 @@ export const listTasks = toolDefinition({
 		...(rows.length > limit && { note: `Showing ${limit} of ${rows.length}` }),
 	};
 });
+
+const DUE_FOR_TOOL: Record<string, string> = {
+	overdue: "overdue",
+	today: "today",
+	this_week: "week",
+	no_date: "nodate",
+};
 
 export const listProjects = toolDefinition({
 	name: "listProjects",

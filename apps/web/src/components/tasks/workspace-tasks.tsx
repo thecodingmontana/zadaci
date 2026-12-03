@@ -1,6 +1,5 @@
 import { useStored } from "#/lib/stored";
 import { useQuery } from "@apollo/client/react";
-import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { type ReactNode, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import {
@@ -8,12 +7,10 @@ import {
 	TASKS,
 	type TaskItem,
 } from "@zadaci/shared/graphql/operations";
-import { isClosed } from "@zadaci/shared/lib/tasks";
 import {
 	applyView,
-	type Group,
 	groupTasks,
-	isOverdue,
+	myTaskGroups,
 } from "@zadaci/shared/lib/view-engine";
 import { NoResults } from "./bits";
 import { BoardView } from "./board-view";
@@ -229,46 +226,13 @@ function MyTasks({ tasks }: { tasks: TaskItem[] }) {
 	const [view, setView] = useViewState("mytasks", { group: "none" });
 	const [mode, setMode] = useMode<"list" | "calendar">("my", "list");
 	const today = new Date();
-	const days = (t: TaskItem) =>
-		t.dueDate ? differenceInCalendarDays(parseISO(t.dueDate), today) : null;
 	// "manual" order means nothing across projects; mine sort by due date unless chosen
 	const mine = applyView(
 		tasks.filter((t) => t.assigneeIds.includes(meId)),
 		view.sort.f === "manual" ? { ...view, sort: { f: "due", dir: 1 } } : view,
 		names,
 	);
-	const iso = (n: number) =>
-		format(new Date(today.getTime() + n * 86_400_000), "yyyy-MM-dd");
-	const groups: Group<TaskItem>[] = [
-		{
-			key: "overdue",
-			name: "Overdue",
-			tasks: mine.filter((t) => isOverdue(t)),
-			set: {},
-		},
-		{
-			key: "today",
-			name: "Today",
-			tasks: mine.filter((t) => !isClosed(t.status) && days(t) === 0),
-			set: { dueDate: iso(0) },
-		},
-		{
-			key: "upcoming",
-			name: "Upcoming",
-			tasks: mine.filter(
-				(t) =>
-					!isClosed(t.status) && (days(t) === null || (days(t) as number) > 0),
-			),
-			set: { dueDate: iso(3) },
-		},
-		{
-			key: "completed",
-			name: "Completed",
-			tasks: mine.filter((t) => t.status === "completed"),
-			set: { status: "completed" },
-			collapsed: true,
-		},
-	];
+	const groups = myTaskGroups(mine, today);
 	const icons: Record<string, ReactNode> = {
 		overdue: (
 			<span

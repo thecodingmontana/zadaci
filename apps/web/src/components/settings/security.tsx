@@ -5,6 +5,7 @@ import { AddPasskeyButton } from "#/components/auth/passkey-buttons";
 import { ConfirmModal } from "#/components/q/confirm";
 import { Modal } from "#/components/q/modal";
 import { authClient } from "#/lib/auth-client";
+import { describeDevice } from "@zadaci/shared/lib/devices";
 import { ago } from "@zadaci/shared/lib/time";
 import { copy, toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
@@ -18,44 +19,6 @@ async function unwrap<T>(
 	const { data, error } = await call;
 	if (error) throw new Error(error.message ?? "Something went wrong");
 	return data;
-}
-
-// first match wins: Edge, Opera and the rest also say "Chrome", and Chrome also says "Safari"
-const BROWSERS: [RegExp, string, string][] = [
-	[/Edg(e|A|iOS)?\//, "Edge", "icon-[logos--microsoft-edge]"],
-	[/OPR\/|Opera/, "Opera", "icon-[logos--opera]"],
-	[/Vivaldi\//, "Vivaldi", "icon-[logos--vivaldi-icon]"],
-	[/SamsungBrowser\//, "Samsung Internet", "icon-[solar--global-linear]"],
-	[/YaBrowser\//, "Yandex", "icon-[logos--yandex-ru]"],
-	[/DuckDuckGo\//, "DuckDuckGo", "icon-[logos--duckduckgo]"],
-	[/Firefox\/|FxiOS\//, "Firefox", "icon-[logos--firefox]"],
-	[/Chrome\/|CriOS\//, "Chrome", "icon-[logos--chrome]"],
-	[/Safari\//, "Safari", "icon-[logos--safari]"],
-];
-
-/** "Chrome on macOS" and the browser's logo, from a user agent string. */
-export function describeDevice(ua: string | null | undefined) {
-	const [, browser, icon] = BROWSERS.find(([re]) => re.test(ua ?? "")) ?? [
-		null,
-		ua ? "Browser" : "Unknown device",
-		/iPhone|iPad|Android|Mobile/.test(ua ?? "")
-			? "icon-[solar--smartphone-linear]"
-			: "icon-[solar--monitor-linear]",
-	];
-	const os = !ua
-		? ""
-		: /iPhone|iPad/.test(ua)
-			? "iOS"
-			: /Android/.test(ua)
-				? "Android"
-				: /Mac OS X/.test(ua)
-					? "macOS"
-					: /Windows/.test(ua)
-						? "Windows"
-						: /Linux/.test(ua)
-							? "Linux"
-							: "";
-	return { label: os ? `${browser} on ${os}` : browser, icon };
 }
 
 type Passkey = {

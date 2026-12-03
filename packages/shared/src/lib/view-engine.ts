@@ -1,4 +1,4 @@
-import { differenceInCalendarDays, parseISO } from "date-fns";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { isClosed, PRIORITIES, priority, TASK_STATUSES } from "./tasks";
 
 // Task view engine (reference shell/view-engine.js): filters, search, sort and grouping,
@@ -99,7 +99,12 @@ export const isOverdue = (
 	today = new Date(),
 ) => !!t.dueDate && !isClosed(t.status) && dueIn(t.dueDate, today) < 0;
 
-function dueBucket(t: ViewTask, bucket: string, today: Date) {
+/** Whether a task falls in one of DUE_BUCKETS (the Due filter, and the assistant's due search). */
+export function dueBucket(
+	t: Pick<ViewTask, "dueDate" | "status">,
+	bucket: string,
+	today: Date,
+) {
 	if (bucket === "nodate") return !t.dueDate;
 	if (!t.dueDate) return false;
 	const n = dueIn(t.dueDate, today);
@@ -194,6 +199,48 @@ export type Group<T> = {
 	/** starts folded (My Tasks "Completed") */
 	collapsed?: boolean;
 };
+
+/**
+ * My Tasks' four groups, on the website and in the app: Overdue, Today, Upcoming (later or no
+ * date) and Completed (folded). `mine` is already the person's tasks, filtered and sorted; a task
+ * added to a group gets its due date (today, or three days out for Upcoming).
+ */
+export function myTaskGroups<T extends ViewTask>(
+	mine: T[],
+	today = new Date(),
+): Group<T>[] {
+	const open = (t: T) => !isClosed(t.status);
+	const days = (t: T) => (t.dueDate ? dueIn(t.dueDate, today) : null);
+	const iso = (n: number) =>
+		format(new Date(today.getTime() + n * 86_400_000), "yyyy-MM-dd");
+	return [
+		{
+			key: "overdue",
+			name: "Overdue",
+			tasks: mine.filter((t) => isOverdue(t, today)),
+			set: {},
+		},
+		{
+			key: "today",
+			name: "Today",
+			tasks: mine.filter((t) => open(t) && days(t) === 0),
+			set: { dueDate: iso(0) },
+		},
+		{
+			key: "upcoming",
+			name: "Upcoming",
+			tasks: mine.filter((t) => open(t) && (days(t) ?? 1) > 0),
+			set: { dueDate: iso(3) },
+		},
+		{
+			key: "completed",
+			name: "Completed",
+			tasks: mine.filter((t) => t.status === "completed"),
+			set: { status: "completed" },
+			collapsed: true,
+		},
+	];
+}
 
 /**
  * Splits tasks into groups (reference groupTasks). Status and priority always show every

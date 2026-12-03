@@ -1,4 +1,3 @@
-import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useState } from "react";
@@ -19,7 +18,7 @@ import {
 	DUE_BUCKETS,
 	type Filter,
 	type FilterField,
-	isOverdue,
+	myTaskGroups,
 	type SortField,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
@@ -75,10 +74,6 @@ export default function MyTasks() {
 		completed: true,
 	});
 	const today = new Date();
-	const days = (x: TaskItem) =>
-		x.dueDate ? differenceInCalendarDays(parseISO(x.dueDate), today) : null;
-	const iso = (n: number) =>
-		format(new Date(today.getTime() + n * 86_400_000), "yyyy-MM-dd");
 	const names = {
 		assignee: (id: string | null) =>
 			t.ws?.members.find((m) => m.id === id)?.name ?? "zzz",
@@ -90,48 +85,17 @@ export default function MyTasks() {
 		view.sort.f === "manual" ? { ...view, sort: { f: "due", dir: 1 } } : view,
 		names,
 	);
-	const groups: {
-		key: string;
-		name: string;
-		icon: IconName;
-		tone?: string;
-		tasks: TaskItem[];
-		set: Record<string, string>;
-	}[] = [
-		{
-			key: "overdue",
-			name: "Overdue",
-			icon: "solar:alarm-linear",
-			tone: q.red,
-			tasks: mine.filter((x) => isOverdue(x)),
-			set: {},
-		},
-		{
-			key: "today",
-			name: "Today",
-			icon: "sun",
-			tasks: mine.filter((x) => !isClosed(x.status) && days(x) === 0),
-			set: { dueDate: iso(0) },
-		},
-		{
-			key: "upcoming",
-			name: "Upcoming",
-			icon: "solar:calendar-linear",
-			tasks: mine.filter(
-				(x) =>
-					!isClosed(x.status) && (days(x) === null || (days(x) as number) > 0),
-			),
-			set: { dueDate: iso(3) },
-		},
-		{
-			key: "completed",
-			name: "Completed",
-			icon: "solar:check-circle-linear",
-			tone: q.green,
-			tasks: mine.filter((x) => x.status === "completed"),
-			set: { status: "completed" },
-		},
-	];
+	// the shared groups, each with its icon and colour here
+	const look: Record<string, { icon: IconName; tone?: string }> = {
+		overdue: { icon: "solar:alarm-linear", tone: q.red },
+		today: { icon: "sun" },
+		upcoming: { icon: "solar:calendar-linear" },
+		completed: { icon: "solar:check-circle-linear", tone: q.green },
+	};
+	const groups = myTaskGroups(mine, today).map((g) => ({
+		...g,
+		...look[g.key],
+	}));
 	const sub = `${groups[1]?.tasks.length ?? 0} due today · ${groups[0]?.tasks.length ?? 0} overdue · ${groups[2]?.tasks.length ?? 0} upcoming`;
 	const toggleFilter = (f: FilterField, id: string) => {
 		const cur = view.filters.find((x) => x.f === f);
