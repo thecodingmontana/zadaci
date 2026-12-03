@@ -235,7 +235,12 @@ export default function MyTasks() {
 
 	const sortName = SORTS.find(([k]) => k === view.sort.f)?.[1] ?? "Manual";
 	return (
-		<Page flush refreshing={t.refreshing} onRefresh={t.refresh}>
+		<Page
+			title="My Tasks"
+			flush
+			refreshing={t.refreshing}
+			onRefresh={t.refresh}
+		>
 			<View className="gap-3 px-4 pt-5">
 				<PageHead title="My Tasks" sub={t.ws ? sub : undefined}>
 					<View className="flex-row items-center gap-2">

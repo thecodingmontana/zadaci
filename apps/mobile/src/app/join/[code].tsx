@@ -1,7 +1,8 @@
+import { Picture } from "@/settings/general";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { AuthShell, Fine } from "@/auth-shell";
 import {
 	DECLINE_INVITE,
@@ -230,13 +231,7 @@ function WorkspaceLogo({
 	color: string | null;
 	imageUrl: string | null;
 }) {
-	if (imageUrl)
-		return (
-			<Image
-				source={{ uri: imageUrl }}
-				style={{ width: 40, height: 40, borderRadius: 10 }}
-			/>
-		);
+	if (imageUrl) return <Picture uri={imageUrl} size={40} radius={10} />;
 	return (
 		<View
 			className="size-10 items-center justify-center rounded-[10px] bg-accent"

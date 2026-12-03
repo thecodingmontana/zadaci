@@ -1,12 +1,14 @@
 import { useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
-import {
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	View,
-} from "react-native";
+import { Pressable, RefreshControl, Text, View } from "react-native";
+import Animated, {
+	Extrapolation,
+	interpolate,
+	type SharedValue,
+	useAnimatedScrollHandler,
+	useAnimatedStyle,
+	useSharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { openOnWebsite } from "@/lib/website";
@@ -19,8 +21,18 @@ import { useQ } from "./task-bits";
 // avatar on the right
 // (the website's top bar isn't needed: the tabs hold Alerts and +), then the page.
 
-/** Search and Zad on the left, the account avatar (to More) on the right. */
-export function TopBar() {
+/**
+ * Search and Zad on the left, the account avatar (to More) on the right. Given the page's title and
+ * its scroll, the title moves into the bar once the page's own heading has scrolled away, with a
+ * line under the bar, as Twitter and most apps do.
+ */
+export function TopBar({
+	title,
+	scrollY,
+}: {
+	title?: string;
+	scrollY?: SharedValue<number>;
+} = {}) {
 	const insets = useSafeAreaInsets();
 	const q = useQ();
 	const slug = useWorkspace();
@@ -38,9 +50,27 @@ export function TopBar() {
 			<Icon name={name} size={19} color={q.text2} />
 		</Pressable>
 	);
+	const border = useThemeColor("border");
+	const shown = useAnimatedStyle(() => {
+		const y = scrollY?.value ?? 0;
+		return {
+			opacity: interpolate(y, [36, 72], [0, 1], Extrapolation.CLAMP),
+			transform: [
+				{ translateY: interpolate(y, [36, 72], [8, 0], Extrapolation.CLAMP) },
+			],
+		};
+	});
+	const line = useAnimatedStyle(() => ({
+		opacity: interpolate(
+			scrollY?.value ?? 0,
+			[36, 72],
+			[0, 1],
+			Extrapolation.CLAMP,
+		),
+	}));
 	return (
 		<View
-			className="flex-row items-center gap-1 px-3"
+			className="flex-row items-center gap-1 px-3 pb-1.5"
 			style={{ paddingTop: insets.top + 6 }}
 		>
 			{/* shortcut: search and Zad open on the website until the app has them */}
@@ -48,21 +78,43 @@ export function TopBar() {
 				openOnWebsite(`/w/${slug}`),
 			)}
 			{icon("hugeicons:ai-magic", "Zad", () => openOnWebsite(`/w/${slug}`))}
-			<View className="flex-1" />
+			<View className="min-w-0 flex-1 px-2">
+				{title && (
+					<Animated.Text
+						numberOfLines={1}
+						accessibilityElementsHidden
+						importantForAccessibility="no-hide-descendants"
+						className="font-semibold text-base text-foreground"
+						style={shown}
+					>
+						{title}
+					</Animated.Text>
+				)}
+			</View>
 			<UpdateButton />
 			<ThemeToggle />
 			<Me size={32} />
+			{scrollY && (
+				<Animated.View
+					pointerEvents="none"
+					className="absolute inset-x-0 bottom-0 h-px"
+					style={[{ backgroundColor: border }, line]}
+				/>
+			)}
 		</View>
 	);
 }
 
 /** A page under that row: the website's gutter, pulled down to refresh. */
 export function Page({
+	title,
 	children,
 	refreshing = false,
 	onRefresh,
 	flush,
 }: {
+	/** the page's heading, shown in the top bar once it has scrolled away */
+	title?: string;
 	children: ReactNode;
 	refreshing?: boolean;
 	onRefresh?: () => void;
@@ -70,10 +122,16 @@ export function Page({
 	flush?: boolean;
 }) {
 	const accent = useThemeColor("accent");
+	const scrollY = useSharedValue(0);
+	const onScroll = useAnimatedScrollHandler((e) => {
+		scrollY.value = e.contentOffset.y;
+	});
 	return (
 		<View className="flex-1 bg-background">
-			<TopBar />
-			<ScrollView
+			<TopBar title={title} scrollY={scrollY} />
+			<Animated.ScrollView
+				onScroll={onScroll}
+				scrollEventThrottle={16}
 				contentContainerClassName={flush ? "pb-8" : "gap-4 px-4 pt-5 pb-8"}
 				refreshControl={
 					onRefresh && (
@@ -87,7 +145,7 @@ export function Page({
 				}
 			>
 				{children}
-			</ScrollView>
+			</Animated.ScrollView>
 		</View>
 	);
 }

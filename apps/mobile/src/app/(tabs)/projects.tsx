@@ -75,7 +75,7 @@ export default function Projects() {
 	);
 
 	return (
-		<Page refreshing={pj.refreshing} onRefresh={pj.refresh}>
+		<Page title="Projects" refreshing={pj.refreshing} onRefresh={pj.refresh}>
 			<PageHead
 				title="Projects"
 				sub={

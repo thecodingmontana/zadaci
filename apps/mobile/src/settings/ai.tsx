@@ -14,7 +14,7 @@ import {
 } from "@zadaci/shared/graphql/operations";
 import { PROVIDERS, type Provider } from "@zadaci/shared/lib/ai/providers";
 import { toast } from "@zadaci/shared/lib/toast";
-import { Icon } from "@/icons";
+import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
 import { Sheet } from "@/workspace/sheet";
@@ -189,14 +189,9 @@ function Note({ children }: { children: React.ReactNode }) {
 	);
 }
 
-/** The provider's mark: its initial (the app doesn't ship brand logos). */
+/** The provider's own logo, as on the website. */
 function Logo({ provider }: { provider: Provider }) {
-	const q = useQ();
-	return (
-		<Text className="font-bold text-base" style={{ color: q.text2 }}>
-			{shortName(provider).slice(0, 1)}
-		</Text>
-	);
+	return <Icon name={iconOf(provider.icon)} size={20} />;
 }
 
 function ProviderCard({

@@ -135,33 +135,25 @@ const ICONS = {
 	"solar:add-circle-linear": "solar:add-circle-linear",
 };
 
-// and every icon the website's shared lists name (project, team and template icons, file types),
-// and its settings pages use, so the app's settings can draw the same ones
+// and every icon the website draws anywhere (its components, pages and the shared lists of
+// project, team, template and file-type icons), so the app can always use the website's own
+const walk = (dir) =>
+	readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+		e.isDirectory()
+			? walk(new URL(`${e.name}/`, dir))
+			: /\.tsx?$/.test(e.name)
+				? [new URL(e.name, dir)]
+				: [],
+	);
 for (const url of [
-	...["projects", "onboarding", "files"].map(
-		(file) =>
-			new URL(`../../../packages/shared/src/lib/${file}.ts`, import.meta.url),
-	),
-	...["settings", "tasks", "projects"].flatMap((dir) =>
-		readdirSync(
-			new URL(`../../web/src/components/${dir}/`, import.meta.url),
-		).map(
-			(file) =>
-				new URL(`../../web/src/components/${dir}/${file}`, import.meta.url),
-		),
-	),
-	new URL(
-		"../../web/src/routes/_authed/w/$slug/p.$projectId.tsx",
-		import.meta.url,
-	),
+	...walk(new URL("../../web/src/", import.meta.url)),
+	...walk(new URL("../../../packages/shared/src/", import.meta.url)),
 ]) {
 	const source = readFileSync(url, "utf8");
 	for (const [, set, name] of source.matchAll(
-		/icon-\[([a-z0-9]+)--([a-z0-9-]+)\]/g,
+		/icon-\[([a-z0-9-]+?)--([a-z0-9-]+)\]/g,
 	))
-		// only the icon sets the app ships (the website's brand logos aren't among them)
-		if (set === "solar" || set === "hugeicons")
-			ICONS[`${set}:${name}`] ??= `${set}:${name}`;
+		ICONS[`${set}:${name}`] ??= `${set}:${name}`;
 }
 
 const require = createRequire(import.meta.url);
@@ -173,7 +165,19 @@ for (const [name, id] of Object.entries(ICONS)) {
 	const data = getIconData(sets[set], icon);
 	if (!data) throw new Error(`No icon ${id}`);
 	const svg = iconToSVG(data);
-	icons[name] = { body: svg.body, viewBox: svg.attributes.viewBox };
+	// brand logos drawn in near-black (Anthropic, GitHub…) would vanish in dark mode: they take
+	// the text colour instead, as the unpainted ones do (the Icon's svg fills with currentColor)
+	const body = svg.body.replace(
+		/fill="#([0-9a-f]{3}|[0-9a-f]{6})"/gi,
+		(all, hex) => {
+			const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+			const v = Number.parseInt(full, 16);
+			return ((v >> 16) + ((v >> 8) & 255) + (v & 255)) / 3 < 60
+				? 'fill="currentColor"'
+				: all;
+		},
+	);
+	icons[name] = { body, viewBox: svg.attributes.viewBox };
 }
 
 writeFileSync(

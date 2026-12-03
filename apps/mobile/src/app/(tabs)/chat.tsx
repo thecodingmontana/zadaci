@@ -11,7 +11,7 @@ export default function Chat() {
 	const slug = useWorkspace();
 	const q = useQ();
 	return (
-		<Page>
+		<Page title="Chat">
 			<View className="items-center gap-2 pt-24">
 				<View
 					className="size-16 items-center justify-center rounded-full"

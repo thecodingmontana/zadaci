@@ -23,7 +23,7 @@ export function Icon({
 	const { body, viewBox } = ICONS[name] ?? ICONS["solar:file-linear"];
 	return (
 		<SvgXml
-			xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`}
+			xml={`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="currentColor">${body}</svg>`}
 			width={size}
 			height={size}
 			color={color ?? foreground}

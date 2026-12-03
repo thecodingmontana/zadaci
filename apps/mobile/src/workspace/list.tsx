@@ -1,6 +1,7 @@
+import { Picture } from "@/settings/general";
 import { useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { WorkspaceSummary } from "@zadaci/shared/graphql/operations";
 import { Icon, type IconName } from "@/icons";
 
@@ -14,13 +15,9 @@ export function WorkspaceLogo({
 	ws: WorkspaceSummary;
 	size?: number;
 }) {
+	// generated pictures are SVG, which Image can't draw: Picture handles both
 	if (ws.imageUrl)
-		return (
-			<Image
-				source={{ uri: ws.imageUrl }}
-				style={{ width: size, height: size, borderRadius: size / 4 }}
-			/>
-		);
+		return <Picture uri={ws.imageUrl} size={size} radius={size / 4} />;
 	return (
 		<View
 			className="items-center justify-center"

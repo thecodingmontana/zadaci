@@ -202,7 +202,11 @@ export default function Home() {
 	);
 
 	return (
-		<Page refreshing={t.refreshing || pj.refreshing} onRefresh={refresh}>
+		<Page
+			title="Home"
+			refreshing={t.refreshing || pj.refreshing}
+			onRefresh={refresh}
+		>
 			<PageHead
 				title={title}
 				sub={`${date} · Here's what's happening across your workspace.`}

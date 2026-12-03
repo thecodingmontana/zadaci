@@ -55,7 +55,10 @@
 		"uniwind": "^1.14.0"
 	},
 	"devDependencies": {
+		"@iconify-json/devicon": "^1.2.87",
 		"@iconify-json/hugeicons": "^1.2.36",
+		"@iconify-json/logos": "^1.2.21",
+		"@iconify-json/simple-icons": "^1.2.105",
 		"@iconify-json/solar": "^1.2.18",
 		"@iconify/utils": "^3.1.7",
 		"@types/node": "catalog:",

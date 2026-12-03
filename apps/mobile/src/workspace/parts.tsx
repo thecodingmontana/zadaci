@@ -1,14 +1,14 @@
 import { Skeleton, useThemeColor } from "heroui-native";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import {
-	Image,
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	View,
-} from "react-native";
+import { Image, Pressable, RefreshControl, Text, View } from "react-native";
+import Animated, {
+	Extrapolation,
+	interpolate,
+	useAnimatedScrollHandler,
+	useAnimatedStyle,
+	useSharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authClient } from "@/lib/auth";
 import { toggleTheme } from "@/lib/theme";
@@ -193,43 +193,98 @@ export function TabScreen({
 }) {
 	const insets = useSafeAreaInsets();
 	const accent = useThemeColor("accent");
+	const background = useThemeColor("background");
+	const border = useThemeColor("border");
+	// once the big title scrolls away, a slim bar with it takes its place, as Twitter does
+	const scrollY = useSharedValue(0);
+	const onScroll = useAnimatedScrollHandler((e) => {
+		scrollY.value = e.contentOffset.y;
+	});
+	const bar = useAnimatedStyle(() => ({
+		opacity: interpolate(scrollY.value, [30, 60], [0, 1], Extrapolation.CLAMP),
+	}));
+	const barTitle = useAnimatedStyle(() => ({
+		transform: [
+			{
+				translateY: interpolate(
+					scrollY.value,
+					[30, 60],
+					[8, 0],
+					Extrapolation.CLAMP,
+				),
+			},
+		],
+	}));
+	const tools = (
+		<View className="flex-row items-center gap-1">
+			<UpdateButton />
+			<ThemeToggle />
+			<Me />
+		</View>
+	);
 	return (
-		<ScrollView
-			className="flex-1 bg-background"
-			contentContainerClassName="gap-5 px-5"
-			contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}
-			refreshControl={
-				onRefresh && (
-					<RefreshControl
-						refreshing={refreshing}
-						onRefresh={onRefresh}
-						tintColor={accent}
-						colors={[accent]}
-					/>
-				)
-			}
-		>
-			<View className="flex-row items-center justify-between gap-3">
-				<View className="min-w-0 flex-1 gap-1">
-					<Text
-						className="font-display text-[24px] leading-[28px] text-foreground"
-						style={{ letterSpacing: -0.9 }}
-						numberOfLines={2}
-					>
-						{title}
-					</Text>
-					{subtitle && (
-						<Text className="font-normal text-sm text-muted">{subtitle}</Text>
-					)}
+		<View className="flex-1 bg-background">
+			<Animated.ScrollView
+				onScroll={onScroll}
+				scrollEventThrottle={16}
+				className="flex-1"
+				contentContainerClassName="gap-5 px-5"
+				contentContainerStyle={{
+					paddingTop: insets.top + 12,
+					paddingBottom: 32,
+				}}
+				refreshControl={
+					onRefresh && (
+						<RefreshControl
+							refreshing={refreshing}
+							onRefresh={onRefresh}
+							tintColor={accent}
+							colors={[accent]}
+						/>
+					)
+				}
+			>
+				<View className="flex-row items-center justify-between gap-3">
+					<View className="min-w-0 flex-1 gap-1">
+						<Text
+							className="font-display text-[24px] leading-[28px] text-foreground"
+							style={{ letterSpacing: -0.9 }}
+							numberOfLines={2}
+						>
+							{title}
+						</Text>
+						{subtitle && (
+							<Text className="font-normal text-sm text-muted">{subtitle}</Text>
+						)}
+					</View>
+					{tools}
 				</View>
-				<View className="flex-row items-center gap-1">
-					<UpdateButton />
-					<ThemeToggle />
-					<Me />
-				</View>
-			</View>
-			{children}
-		</ScrollView>
+				{children}
+			</Animated.ScrollView>
+			<Animated.View
+				// hidden until it fades in: taps reach the page under it
+				pointerEvents="box-none"
+				className="absolute inset-x-0 top-0 flex-row items-center gap-3 px-5 pb-2"
+				style={[
+					{
+						paddingTop: insets.top + 8,
+						backgroundColor: background,
+						borderBottomWidth: 1,
+						borderBottomColor: border,
+					},
+					bar,
+				]}
+			>
+				<Animated.Text
+					numberOfLines={1}
+					className="min-w-0 flex-1 font-semibold text-base text-foreground"
+					style={barTitle}
+				>
+					{title}
+				</Animated.Text>
+				{tools}
+			</Animated.View>
+		</View>
 	);
 }
 

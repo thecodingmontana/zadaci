@@ -2,6 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { Button, Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import {
+	Image,
 	Linking,
 	Modal,
 	Pressable,
@@ -45,23 +46,24 @@ const copy = (text: string, what: string) =>
 		() => toast.error(`Couldn't copy the ${what}`),
 	);
 
-// first match wins: Edge, Opera and the rest also say "Chrome", and Chrome also says "Safari"
-const BROWSERS: [RegExp, string][] = [
-	[/Edg(e|A|iOS)?\//, "Edge"],
-	[/OPR\/|Opera/, "Opera"],
-	[/Vivaldi\//, "Vivaldi"],
-	[/SamsungBrowser\//, "Samsung Internet"],
-	[/YaBrowser\//, "Yandex"],
-	[/DuckDuckGo\//, "DuckDuckGo"],
-	[/Firefox\/|FxiOS\//, "Firefox"],
-	[/Chrome\/|CriOS\//, "Chrome"],
-	[/Safari\//, "Safari"],
+// first match wins: Edge, Opera and the rest also say "Chrome", and Chrome also says "Safari";
+// each with the browser's logo, as on the website
+const BROWSERS: [RegExp, string, IconName][] = [
+	[/Edg(e|A|iOS)?\//, "Edge", "logos:microsoft-edge"],
+	[/OPR\/|Opera/, "Opera", "logos:opera"],
+	[/Vivaldi\//, "Vivaldi", "logos:vivaldi-icon"],
+	[/SamsungBrowser\//, "Samsung Internet", "solar:global-linear"],
+	[/YaBrowser\//, "Yandex", "logos:yandex-ru"],
+	[/DuckDuckGo\//, "DuckDuckGo", "logos:duckduckgo"],
+	[/Firefox\/|FxiOS\//, "Firefox", "logos:firefox"],
+	[/Chrome\/|CriOS\//, "Chrome", "logos:chrome"],
+	[/Safari\//, "Safari", "logos:safari"],
 ];
 
-/** "Chrome on macOS" and an icon for it, from a user agent string (the app's own sign-ins too). */
+/** "Chrome on macOS" and the browser's logo (the app's own sign-ins: Zadaci's icon). */
 export function describeDevice(ua: string | null | undefined): {
 	label: string;
-	icon: IconName;
+	icon: IconName | "zadaci";
 } {
 	const s = ua ?? "";
 	const phone = /iPhone|iPad|Android|Mobile|okhttp|Dalvik|Expo|CFNetwork/.test(
@@ -80,19 +82,41 @@ export function describeDevice(ua: string | null | undefined): {
 						: /Linux/.test(s)
 							? "Linux"
 							: "";
+	const browser = BROWSERS.find(([re]) => re.test(s));
 	// the Zadaci app's own requests don't name a browser
-	const browser =
-		BROWSERS.find(([re]) => re.test(s))?.[1] ??
-		(/okhttp|Dalvik|Expo|CFNetwork|Zadaci/i.test(s)
-			? "Zadaci app"
-			: s
-				? "Browser"
-				: "Unknown device");
+	const app = !browser && /okhttp|Dalvik|Expo|CFNetwork|Zadaci/i.test(s);
+	const name =
+		browser?.[1] ?? (app ? "Zadaci app" : s ? "Browser" : "Unknown device");
 	return {
-		label: os ? `${browser} on ${os}` : browser,
-		icon: phone ? "solar:smartphone-linear" : "solar:monitor-linear",
+		label: os ? `${name} on ${os}` : name,
+		icon:
+			browser?.[2] ??
+			(app
+				? "zadaci"
+				: phone
+					? "solar:smartphone-linear"
+					: "solar:monitor-linear"),
 	};
 }
+
+// an AI agent's logo when we know it by name, as on the website
+const BRANDS: [RegExp, IconName][] = [
+	[/claude|anthropic/i, "logos:claude-icon"],
+	[/cursor/i, "simple-icons:cursor"],
+	[/copilot/i, "logos:github-copilot"],
+	[/vs ?code|visual studio code/i, "logos:visual-studio-code"],
+	[/codex|openai|chatgpt/i, "logos:openai-icon"],
+	[/gemini/i, "simple-icons:googlegemini"],
+	[/cline/i, "simple-icons:cline"],
+	[/jetbrains|intellij|webstorm/i, "logos:jetbrains"],
+	[/perplexity/i, "logos:perplexity-icon"],
+	[/mistral/i, "logos:mistral-ai-icon"],
+	[/replit/i, "logos:replit-icon"],
+	[/windsurf|codeium/i, "simple-icons:windsurf"],
+	[/\bzed\b/i, "simple-icons:zedindustries"],
+];
+const agentIcon = (name: string): IconName =>
+	BRANDS.find(([re]) => re.test(name))?.[1] ?? "solar:plug-circle-linear";
 
 /** A small coloured label beside a row's name, as the website's .badge. */
 function Badge({ children, color }: { children: string; color: string }) {
@@ -116,7 +140,8 @@ function ItemRow({
 	d,
 	children,
 }: {
-	icon: IconName;
+	/** "zadaci": the app's own icon, for its sign-ins */
+	icon: IconName | "zadaci";
 	name: string;
 	badge?: ReactNode;
 	d: string;
@@ -127,7 +152,14 @@ function ItemRow({
 		<View className="gap-3 border-b border-border py-4">
 			<View className="gap-1">
 				<View className="flex-row flex-wrap items-center gap-2">
-					<Icon name={icon} size={15} color={q.text2} />
+					{icon === "zadaci" ? (
+						<Image
+							source={require("../../assets/icon.png")}
+							style={{ width: 16, height: 16, borderRadius: 4 }}
+						/>
+					) : (
+						<Icon name={icon} size={16} color={q.text2} />
+					)}
 					<Text className="font-medium text-[14px] text-foreground">
 						{name}
 					</Text>
@@ -486,30 +518,35 @@ const MCP_URL = `${SITE_URL}/api/mcp`;
 const SETUPS: {
 	id: string;
 	label: string;
+	icon: IconName;
 	how: string;
 	code: (url: string) => string;
 }[] = [
 	{
 		id: "claude",
 		label: "Claude",
+		icon: "logos:claude-icon",
 		how: "In Claude (web, desktop or mobile): Settings → Connectors → Add custom connector, and paste this address.",
 		code: (u) => u,
 	},
 	{
 		id: "claude-code",
 		label: "Claude Code",
+		icon: "logos:claude-icon",
 		how: "Run this in your terminal, then ask Claude Code anything about your Zadaci work.",
 		code: (u) => `claude mcp add --transport http zadaci ${u}`,
 	},
 	{
 		id: "codex",
 		label: "Codex",
+		icon: "logos:openai-icon",
 		how: "Run these in your terminal: add Zadaci, then sign in.",
 		code: (u) => `codex mcp add zadaci --url ${u}\ncodex mcp login zadaci`,
 	},
 	{
 		id: "cursor",
 		label: "Cursor",
+		icon: "simple-icons:cursor",
 		how: "Add this to ~/.cursor/mcp.json (or .cursor/mcp.json in a project).",
 		code: (u) =>
 			JSON.stringify({ mcpServers: { zadaci: { url: u } } }, null, 2),
@@ -517,6 +554,7 @@ const SETUPS: {
 	{
 		id: "vscode",
 		label: "VS Code",
+		icon: "logos:visual-studio-code",
 		how: "Run this in your terminal to add Zadaci to VS Code.",
 		code: (u) =>
 			`code --add-mcp '${JSON.stringify({ name: "zadaci", type: "http", url: u })}'`,
@@ -524,12 +562,14 @@ const SETUPS: {
 	{
 		id: "gemini",
 		label: "Gemini CLI",
+		icon: "simple-icons:googlegemini",
 		how: "Run this in your terminal.",
 		code: (u) => `gemini mcp add --transport http zadaci ${u}`,
 	},
 	{
 		id: "other",
 		label: "Other",
+		icon: "solar:plug-circle-linear",
 		how: "Any app that supports remote MCP servers over HTTP: give it this address. It signs you in with Zadaci the first time.",
 		code: (u) => u,
 	},
@@ -560,8 +600,9 @@ function ConnectAgent() {
 							accessibilityRole="tab"
 							accessibilityState={{ selected: on }}
 							onPress={() => setId(s.id)}
-							className={`h-8 justify-center rounded-md px-2.5 ${on ? "bg-surface" : ""}`}
+							className={`h-8 flex-row items-center gap-1.5 rounded-md px-2.5 ${on ? "bg-surface" : ""}`}
 						>
+							<Icon name={s.icon} size={14} color={on ? undefined : q.text2} />
 							<Text
 								className="font-medium text-sm text-foreground"
 								style={on ? undefined : { color: q.text2 }}
@@ -690,7 +731,7 @@ function ConnectedApps() {
 				apps.map((a) => (
 					<ItemRow
 						key={a.id}
-						icon="solar:plug-circle-linear"
+						icon={agentIcon(a.name)}
 						name={a.name}
 						d={`Connected ${ago(a.createdAt)}`}
 					>
@@ -745,7 +786,7 @@ function GitHubAccountRow() {
 	const account = gh.data.githubAccount;
 	return (
 		<ItemRow
-			icon="solar:code-file-linear"
+			icon="simple-icons:github"
 			name="GitHub"
 			d={
 				account
