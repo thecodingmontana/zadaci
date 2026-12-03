@@ -6,11 +6,12 @@ import {
 	KeyboardAvoidingView,
 	Pressable,
 	RefreshControl,
-	ScrollView,
 	StyleSheet,
 	Text,
 	View,
 } from "react-native";
+import Animated from "react-native-reanimated";
+import { useCollapsingTitle } from "@/workspace/shell";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	TASK_DETAIL,
@@ -62,6 +63,7 @@ export function TaskPage({ id }: { id: string }) {
 	const slug = useWorkspace();
 	const insets = useSafeAreaInsets();
 	const q = useQ();
+	const head = useCollapsingTitle();
 	const accent = useThemeColor("accent");
 	const detail = useQuery(TASK_DETAIL, slug ? { slug, id } : null);
 	// edits shown at once, until the task comes back from the server with them
@@ -164,8 +166,24 @@ export function TaskPage({ id }: { id: string }) {
 				{iconBtn("chevronLeft", "Back", () => router.back())}
 				{/* the project and key take the room left by the buttons; the project name shortens first */}
 				<View className="min-w-0 flex-1 flex-row items-center">
+					{/* scrolled past the title: the task's name takes the breadcrumb's place */}
+					{ctx && (
+						<Animated.Text
+							numberOfLines={1}
+							pointerEvents="none"
+							accessibilityElementsHidden
+							importantForAccessibility="no-hide-descendants"
+							className="absolute inset-x-1 font-semibold text-[14px] text-foreground"
+							style={head.title}
+						>
+							{ctx.t.name}
+						</Animated.Text>
+					)}
 					{ctx ? (
-						<>
+						<Animated.View
+							className="min-w-0 shrink flex-row items-center"
+							style={head.heading}
+						>
 							<View className="min-w-0 shrink">
 								<Breadcrumb t={ctx.t} projects={ctx.projects} />
 							</View>
@@ -179,7 +197,7 @@ export function TaskPage({ id }: { id: string }) {
 							>
 								{ctx.t.key}
 							</Text>
-						</>
+						</Animated.View>
 					) : (
 						detail.data === undefined && (
 							<Skeleton className="h-5 w-32 rounded-md" />
@@ -234,7 +252,9 @@ export function TaskPage({ id }: { id: string }) {
 				)}
 			</View>
 
-			<ScrollView
+			<Animated.ScrollView
+				onScroll={head.onScroll}
+				scrollEventThrottle={16}
 				className="flex-1"
 				contentContainerClassName="px-4 pt-3 pb-6"
 				keyboardShouldPersistTaps="handled"
@@ -312,7 +332,7 @@ export function TaskPage({ id }: { id: string }) {
 						/>
 					</>
 				)}
-			</ScrollView>
+			</Animated.ScrollView>
 
 			{ctx && hasRight(p?.myAccess ?? null, "comment") && (
 				<View style={{ paddingBottom: insets.bottom + 8 }}>

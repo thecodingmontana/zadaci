@@ -1,15 +1,11 @@
 import { router } from "expo-router";
 import { Switch, useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
-import {
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	View,
-} from "react-native";
+import { Pressable, RefreshControl, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
+import { useCollapsingTitle } from "@/workspace/shell";
 import { PickPill, useQ } from "@/workspace/task-bits";
 
 // The website's settings pieces (components/settings/ui.tsx), for a phone: a section's page, its
@@ -17,10 +13,13 @@ import { PickPill, useQ } from "@/workspace/task-bits";
 
 /** A settings page: back, then the section scrolling under it. */
 export function SettingsPage({
+	title,
 	children,
 	refreshing = false,
 	onRefresh,
 }: {
+	/** the section's name, shown beside back once its heading has scrolled away */
+	title?: string;
 	children: ReactNode;
 	/** pull to refresh, where the page shows what's on the server */
 	refreshing?: boolean;
@@ -29,9 +28,14 @@ export function SettingsPage({
 	const insets = useSafeAreaInsets();
 	const foreground = useThemeColor("foreground");
 	const accent = useThemeColor("accent");
+	const border = useThemeColor("border");
+	const head = useCollapsingTitle();
 	return (
 		<View className="flex-1 bg-background">
-			<View className="px-3" style={{ paddingTop: insets.top + 6 }}>
+			<View
+				className="flex-row items-center gap-1 px-3"
+				style={{ paddingTop: insets.top + 6 }}
+			>
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel="Back"
@@ -40,8 +44,26 @@ export function SettingsPage({
 				>
 					<Icon name="chevronLeft" color={foreground} />
 				</Pressable>
+				{title && (
+					<Animated.Text
+						numberOfLines={1}
+						accessibilityElementsHidden
+						importantForAccessibility="no-hide-descendants"
+						className="min-w-0 flex-1 font-semibold text-base text-foreground"
+						style={head.title}
+					>
+						{title}
+					</Animated.Text>
+				)}
+				<Animated.View
+					pointerEvents="none"
+					className="absolute inset-x-0 bottom-0 h-px"
+					style={[{ backgroundColor: border }, head.line]}
+				/>
 			</View>
-			<ScrollView
+			<Animated.ScrollView
+				onScroll={head.onScroll}
+				scrollEventThrottle={16}
 				contentContainerClassName="px-4 pt-2"
 				contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
 				keyboardShouldPersistTaps="handled"
@@ -57,7 +79,7 @@ export function SettingsPage({
 				}
 			>
 				{children}
-			</ScrollView>
+			</Animated.ScrollView>
 		</View>
 	);
 }

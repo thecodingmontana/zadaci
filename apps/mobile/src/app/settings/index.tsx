@@ -8,7 +8,7 @@ import { Group, Row } from "@/workspace/list";
 export default function Settings() {
 	const groups = [...new Set(SECTIONS.map((s) => s.group))];
 	return (
-		<SettingsPage>
+		<SettingsPage title="Settings">
 			<Text
 				className="mb-5 font-display text-[24px] leading-[28px] text-foreground"
 				style={{ letterSpacing: -0.9 }}

@@ -22,6 +22,35 @@ import { useQ } from "./task-bits";
 // (the website's top bar isn't needed: the tabs hold Alerts and +), then the page.
 
 /**
+ * A page title that moves into the header once the page's own heading has scrolled away, as
+ * Twitter and most apps do: give `onScroll` to the page's Animated.ScrollView, `title` to the
+ * header's Animated.Text (it fades and slides in) and `line` to a hairline under the header.
+ * `heading` fades the page's own heading out as it goes (where it doesn't scroll away itself).
+ */
+export function useCollapsingTitle(scrollY?: SharedValue<number>) {
+	const own = useSharedValue(0);
+	const y = scrollY ?? own;
+	const onScroll = useAnimatedScrollHandler((e) => {
+		y.value = e.contentOffset.y;
+	});
+	const title = useAnimatedStyle(() => ({
+		opacity: interpolate(y.value, [36, 72], [0, 1], Extrapolation.CLAMP),
+		transform: [
+			{
+				translateY: interpolate(y.value, [36, 72], [8, 0], Extrapolation.CLAMP),
+			},
+		],
+	}));
+	const line = useAnimatedStyle(() => ({
+		opacity: interpolate(y.value, [36, 72], [0, 1], Extrapolation.CLAMP),
+	}));
+	const heading = useAnimatedStyle(() => ({
+		opacity: interpolate(y.value, [36, 72], [1, 0], Extrapolation.CLAMP),
+	}));
+	return { scrollY: y, onScroll, title, line, heading };
+}
+
+/**
  * Search and Zad on the left, the account avatar (to More) on the right. Given the page's title and
  * its scroll, the title moves into the bar once the page's own heading has scrolled away, with a
  * line under the bar, as Twitter and most apps do.
@@ -51,23 +80,7 @@ export function TopBar({
 		</Pressable>
 	);
 	const border = useThemeColor("border");
-	const shown = useAnimatedStyle(() => {
-		const y = scrollY?.value ?? 0;
-		return {
-			opacity: interpolate(y, [36, 72], [0, 1], Extrapolation.CLAMP),
-			transform: [
-				{ translateY: interpolate(y, [36, 72], [8, 0], Extrapolation.CLAMP) },
-			],
-		};
-	});
-	const line = useAnimatedStyle(() => ({
-		opacity: interpolate(
-			scrollY?.value ?? 0,
-			[36, 72],
-			[0, 1],
-			Extrapolation.CLAMP,
-		),
-	}));
+	const { title: shown, line } = useCollapsingTitle(scrollY);
 	return (
 		<View
 			className="flex-row items-center gap-1 px-3 pb-1.5"
@@ -122,10 +135,7 @@ export function Page({
 	flush?: boolean;
 }) {
 	const accent = useThemeColor("accent");
-	const scrollY = useSharedValue(0);
-	const onScroll = useAnimatedScrollHandler((e) => {
-		scrollY.value = e.contentOffset.y;
-	});
+	const { scrollY, onScroll } = useCollapsingTitle();
 	return (
 		<View className="flex-1 bg-background">
 			<TopBar title={title} scrollY={scrollY} />

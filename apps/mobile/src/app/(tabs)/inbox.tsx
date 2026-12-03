@@ -25,7 +25,8 @@ import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
 import { Empty, projectColor, SkeletonRows } from "@/workspace/parts";
-import { TopBar } from "@/workspace/shell";
+import Reanimated from "react-native-reanimated";
+import { TopBar, useCollapsingTitle } from "@/workspace/shell";
 import { useQ } from "@/workspace/task-bits";
 
 // The website's Inbox (routes/_authed/w/$slug/inbox.tsx): categories, an Unread switch, and the
@@ -49,6 +50,7 @@ const TYPE_ICON: Record<string, IconName> = {
 export default function Inbox() {
 	const slug = useWorkspace();
 	const q = useQ();
+	const head = useCollapsingTitle();
 	const accent = useThemeColor("accent");
 	const [cat, setCat] = useState<Cat>("all");
 	const [unread, setUnread] = useState(false);
@@ -182,14 +184,14 @@ export default function Inbox() {
 
 	return (
 		<View className="flex-1 bg-background">
-			<TopBar />
+			<TopBar title="Inbox" scrollY={head.scrollY} />
 			<View className="flex-row items-center gap-2 px-4 pt-3">
-				<Text
+				<Reanimated.Text
 					className="flex-1 font-semibold text-[20px] text-foreground"
-					style={{ letterSpacing: -0.3 }}
+					style={[{ letterSpacing: -0.3 }, head.heading]}
 				>
 					Inbox
-				</Text>
+				</Reanimated.Text>
 				<Switch isSelected={unread} onSelectedChange={setUnread} />
 				<Text
 					className="font-normal text-sm"
@@ -297,8 +299,10 @@ export default function Inbox() {
 						(x) => (k === "all" || x.type === k) && (!unread || !x.read),
 					);
 					return (
-						<ScrollView
+						<Reanimated.ScrollView
 							key={k}
+							onScroll={head.onScroll}
+							scrollEventThrottle={16}
 							style={{ width }}
 							refreshControl={
 								<RefreshControl
@@ -330,7 +334,7 @@ export default function Inbox() {
 									}
 								/>
 							)}
-						</ScrollView>
+						</Reanimated.ScrollView>
 					);
 				})}
 			</Animated.ScrollView>

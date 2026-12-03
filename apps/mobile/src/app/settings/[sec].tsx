@@ -46,7 +46,11 @@ export default function SettingsSection() {
 	// your own account's security: nothing from the workspace to wait for
 	if (sec === "passkeys" || sec === "sessions" || sec === "2fa")
 		return (
-			<SettingsPage refreshing={q.refreshing} onRefresh={q.refresh}>
+			<SettingsPage
+				title={title}
+				refreshing={q.refreshing}
+				onRefresh={q.refresh}
+			>
 				{sec === "passkeys" && <PasskeysSection title={title} />}
 				{sec === "sessions" && <SessionsSection title={title} />}
 				{sec === "2fa" && <TwoFactorSection title={title} />}
@@ -54,25 +58,41 @@ export default function SettingsSection() {
 		);
 	if (sec === "ai")
 		return (
-			<SettingsPage refreshing={q.refreshing} onRefresh={q.refresh}>
+			<SettingsPage
+				title={title}
+				refreshing={q.refreshing}
+				onRefresh={q.refresh}
+			>
 				<AiSection title={title} />
 			</SettingsPage>
 		);
 	if (sec === "shortcuts")
 		return (
-			<SettingsPage refreshing={q.refreshing} onRefresh={q.refresh}>
+			<SettingsPage
+				title={title}
+				refreshing={q.refreshing}
+				onRefresh={q.refresh}
+			>
 				<ShortcutsSection title={title} />
 			</SettingsPage>
 		);
 	if (sec === "appearance")
 		return (
-			<SettingsPage refreshing={q.refreshing} onRefresh={q.refresh}>
+			<SettingsPage
+				title={title}
+				refreshing={q.refreshing}
+				onRefresh={q.refresh}
+			>
 				<AppearanceSection title={title} />
 			</SettingsPage>
 		);
 	if (!q.data || !workspace || !slug)
 		return (
-			<SettingsPage refreshing={q.refreshing} onRefresh={q.refresh}>
+			<SettingsPage
+				title={title}
+				refreshing={q.refreshing}
+				onRefresh={q.refresh}
+			>
 				{q.error ? (
 					<Text className="font-normal text-sm text-danger">{q.error}</Text>
 				) : (
@@ -85,7 +105,7 @@ export default function SettingsSection() {
 		);
 	const props = { slug, me: q.data.me, workspace, title, reload: q.reload };
 	return (
-		<SettingsPage refreshing={q.refreshing} onRefresh={q.refresh}>
+		<SettingsPage title={title} refreshing={q.refreshing} onRefresh={q.refresh}>
 			{sec === "workspace" && <WorkspaceSection {...props} />}
 			{sec === "language" && <LanguageSection {...props} />}
 			{sec === "datetime" && <DateTimeSection {...props} />}
