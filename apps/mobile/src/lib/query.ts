@@ -19,10 +19,16 @@ export function useQuery<Result, Variables>(
 ) {
 	const key = JSON.stringify(variables);
 	const id = `${operation.loc?.source.body}\n${key}`;
-	const [data, setData] = useState<Result | undefined>(
-		() => cache.get(id) as Result | undefined,
-	);
-	const [error, setError] = useState<string | null>(null);
+	// what's shown belongs to one query and its variables: another workspace (a switch) starts
+	// from its own cached answer, never the last one's
+	const fresh = () => ({
+		id,
+		data: cache.get(id) as Result | undefined,
+		error: null as string | null,
+	});
+	const [shown, setShown] = useState(fresh);
+	if (shown.id !== id) setShown(fresh());
+	const { data, error } = shown.id === id ? shown : fresh();
 	const [refreshing, setRefreshing] = useState(false);
 	const latest = useRef(0);
 
@@ -33,10 +39,10 @@ export function useQuery<Result, Variables>(
 			const result = await graphql(operation, variables);
 			if (run !== latest.current) return;
 			cache.set(id, result);
-			setData(result);
-			setError(null);
+			setShown({ id, data: result, error: null });
 		} catch (e) {
-			if (run === latest.current) setError((e as Error).message);
+			if (run === latest.current)
+				setShown((s) => ({ ...s, id, error: (e as Error).message }));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `variables`
 	}, [operation, key, id]);
