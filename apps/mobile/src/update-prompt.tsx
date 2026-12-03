@@ -117,8 +117,9 @@ export function UpdatePrompt() {
 			updateStore.set({ open: true });
 			void installUpdate().catch(() => {});
 		};
+		// only ours: any other tapped notification is left for the push handler to open its page
 		const last = Notifications.getLastNotificationResponse();
-		if (last) {
+		if (last?.notification.request.content.data?.install) {
 			Notifications.clearLastNotificationResponse();
 			tapped(last);
 		}
