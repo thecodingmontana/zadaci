@@ -1171,3 +1171,67 @@ test("chat: editing a message can change its text, files, shares and mentions, c
 			?.length,
 	);
 });
+
+test("chat: a task's chat moves with the task, so the old project's people lose it", async () => {
+	const owner = await makeUser("owner");
+	const member = await makeUser("member");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(member, inviteCode);
+	const alpha = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { projects { id } } }`,
+			{
+				s: slug,
+			},
+		)
+	).data?.workspace.projects[0].id;
+	const secret = (
+		await gql(
+			owner,
+			`mutation($s: String!, $i: ProjectInput!) { createProject(slug: $s, input: $i) { id } }`,
+			{
+				s: slug,
+				i: {
+					title: "Secret",
+					icon: "icon-[solar--global-linear]",
+					color: "teal",
+				},
+			},
+		)
+	).data?.createProject.id;
+	await gql(
+		owner,
+		`mutation($s: String!, $p: ID!) { setProjectAccess(slug: $s, projectId: $p, access: "private") { id } }`,
+		{ s: slug, p: secret },
+	);
+	const task = (
+		await gql(
+			owner,
+			`mutation($s: String!, $i: TaskInput!) { createTask(slug: $s, input: $i) { id } }`,
+			{ s: slug, i: { projectId: alpha, title: "Plan" } },
+		)
+	).data?.createTask.id;
+	const chat = (
+		await gql(
+			owner,
+			`mutation($s: String!, $id: ID!) { openChatFor(slug: $s, kind: "task", id: $id) { id } }`,
+			{ s: slug, id: task },
+		)
+	).data?.openChatFor.id;
+	const READ = `query($s: String!, $c: ID!) { chatMessages(slug: $s, channelId: $c) { id } }`;
+	assert.ok(
+		!(await gql(member, READ, { s: slug, c: chat })).errors,
+		"in Alpha: they read it",
+	);
+	await gql(
+		owner,
+		`mutation($s: String!, $id: ID!, $p: TaskPatch!) { updateTask(slug: $s, id: $id, patch: $p) { id } }`,
+		{ s: slug, id: task, p: { projectId: secret } },
+	);
+	assert.match(
+		(await gql(member, READ, { s: slug, c: chat })).errors?.[0]?.message ?? "",
+		/not found/,
+		"moved to a private project they're not in: its chat goes with it",
+	);
+});

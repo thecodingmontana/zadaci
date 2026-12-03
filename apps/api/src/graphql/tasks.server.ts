@@ -999,6 +999,16 @@ async function moveToProject(
 					...children.map((c) => c.id),
 				]),
 			);
+		// so does its chat (and its subtasks'): who reads it follows the project it's in now
+		await tx
+			.update(tables.chat_channel)
+			.set({ project_id: projectId })
+			.where(
+				inArray(tables.chat_channel.task_id, [
+					task.id,
+					...children.map((c) => c.id),
+				]),
+			);
 		await tx
 			.delete(tables.task_dependency)
 			.where(eq(tables.task_dependency.task_id, task.id));
