@@ -185,6 +185,8 @@ async function remindDue(
 			workspace_id: t.workspace_id,
 		})),
 	);
+	// the reminders are saved: a push that fails now is logged, not thrown, else the day would be
+	// handed back and the next run would save the same reminders again
 	if (on.push) {
 		const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
 		await sendPushes(
@@ -196,6 +198,8 @@ async function remindDue(
 				tag: t.task_id,
 				kind: "due",
 			})),
+		).catch((error) =>
+			recordError("cron", `due-reminder push for a person: ${String(error)}`),
 		);
 	}
 	return due.length;
