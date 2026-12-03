@@ -115,6 +115,8 @@ export const shareResolvers = {
 					and(
 						eq(tables.share_link.token, args.token),
 						isNull(tables.share_link.revoked_at),
+						// a deleted workspace takes its public links with it
+						isNull(tables.workspace.deleted_at),
 					),
 				);
 			// turning public links off in Settings stops every link at once
@@ -131,6 +133,19 @@ export const shareResolvers = {
 							eq(tables.note.private, false),
 						),
 					);
+				// a page inside a deleted project goes with that project
+				if (note?.project_id) {
+					const [home] = await db
+						.select({ id: tables.project.id })
+						.from(tables.project)
+						.where(
+							and(
+								eq(tables.project.id, note.project_id),
+								isNull(tables.project.deleted_at),
+							),
+						);
+					if (!home) return null;
+				}
 				return note
 					? {
 							kind: "note",

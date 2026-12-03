@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { eq } from "drizzle-orm";
+import { db, tables } from "@zadaci/db";
 import { cleanup, gql, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
@@ -115,5 +117,57 @@ test("public links show a page or board to anyone, only while allowed and not re
 	assert.equal(
 		(await gql(null, PUBLIC, { t: "not-a-real-token-123" })).data?.publicShare,
 		null,
+	);
+});
+
+test("public links stop with their workspace, and a project's page with its project", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	await allowPublic(owner, slug, true);
+	const project = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { id projects { id } } }`,
+			{
+				s: slug,
+			},
+		)
+	).data?.workspace;
+	const page = async (projectId?: string) => {
+		const id = (
+			await gql(
+				owner,
+				`mutation($s: String!, $i: NewNote!) { createNote(slug: $s, input: $i) { id } }`,
+				{ s: slug, i: { title: "Plan", projectId } },
+			)
+		).data?.createNote.id;
+		return (await gql(owner, CREATE, { s: slug, k: "note", id })).data
+			?.createShareLink.token as string;
+	};
+	const inProject = await page(project.projects[0].id);
+	const loose = await page();
+	const seen = async (t: string) =>
+		(await gql(null, PUBLIC, { t })).data?.publicShare ?? null;
+	assert.ok(await seen(inProject));
+
+	await db
+		.update(tables.project)
+		.set({ deleted_at: new Date() })
+		.where(eq(tables.project.id, project.projects[0].id));
+	assert.equal(
+		await seen(inProject),
+		null,
+		"its project is gone: so is the page's link",
+	);
+	assert.ok(await seen(loose));
+
+	await db
+		.update(tables.workspace)
+		.set({ deleted_at: new Date() })
+		.where(eq(tables.workspace.id, project.id));
+	assert.equal(
+		await seen(loose),
+		null,
+		"the workspace is gone: so are its links",
 	);
 });
