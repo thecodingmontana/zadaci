@@ -1,6 +1,7 @@
+import { useStored } from "#/lib/stored";
 import { useQuery } from "@apollo/client/react";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import {
 	OVERVIEW,
@@ -145,25 +146,8 @@ function NewTaskButton({
 }
 
 /** Remembered per browser: which layout a page shows. */
-function useMode<T extends string>(key: string, fallback: T) {
-	const storage = `zadaci:mode:${key}`;
-	const [mode, setMode] = useState<T>(fallback);
-	useEffect(() => {
-		try {
-			const saved = localStorage.getItem(storage);
-			if (saved) setMode(saved as T);
-		} catch {}
-	}, [storage]);
-	return [
-		mode,
-		(m: T) => {
-			setMode(m);
-			try {
-				localStorage.setItem(storage, m);
-			} catch {}
-		},
-	] as const;
-}
+const useMode = <T extends string>(key: string, fallback: T) =>
+	useStored<T>(`zadaci:mode:${key}`, fallback);
 
 function AllTasks({ tasks }: { tasks: TaskItem[] }) {
 	const { members, projects } = useTaskView();

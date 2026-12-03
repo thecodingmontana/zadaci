@@ -1,6 +1,7 @@
+import { useStored } from "#/lib/stored";
 import { useMutation } from "@apollo/client/react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Av } from "#/components/q/av";
 import { ConfirmModal } from "#/components/q/confirm";
 import {
@@ -80,24 +81,11 @@ export function ChatNav({
 
 	onClose: () => void;
 }) {
-	const [folded, setFolded] = useState<Partial<Record<Section, boolean>>>({});
-	useEffect(() => {
-		try {
-			setFolded(JSON.parse(localStorage.getItem(FOLDED_KEY) ?? "{}"));
-		} catch {
-			// private mode: everything starts open
-		}
-	}, []);
-	const fold = (s: Section) =>
-		setFolded((f) => {
-			const next = { ...f, [s]: !f[s] };
-			try {
-				localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
-			} catch {
-				// not remembered; still folds for now
-			}
-			return next;
-		});
+	const [folded, setFolded] = useStored<Partial<Record<Section, boolean>>>(
+		FOLDED_KEY,
+		{},
+	);
+	const fold = (s: Section) => setFolded((f) => ({ ...f, [s]: !f[s] }));
 
 	const me = people.find((p) => p.isMe);
 	const shared = useOnline();

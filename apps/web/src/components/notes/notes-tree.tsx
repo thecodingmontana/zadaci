@@ -1,3 +1,4 @@
+import { useStored } from "#/lib/stored";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
@@ -102,22 +103,14 @@ export function NotesTree({ slug }: { slug: string }) {
 	const pathname = useRouterState({ select: (s) => s.location.pathname });
 	const activeId = pathname.match(/\/notes\/([^/]+)/)?.[1];
 	const create = useCreateNote(slug);
-	const [open, setOpen] = useState<Record<string, boolean>>({});
+	const [open, setOpen] = useStored<Record<string, boolean>>(openKey(slug), {});
 	const [drag, setDrag] = useState<DragState>();
 	const { collapsed } = useShell();
 
-	useEffect(() => {
-		try {
-			setOpen(JSON.parse(localStorage.getItem(openKey(slug)) ?? "{}"));
-		} catch {}
-	}, [slug]);
 	const setOpenFor = (ids: string[], value: boolean) =>
 		setOpen((prev) => {
 			const next = { ...prev };
 			for (const id of ids) next[id] = value;
-			try {
-				localStorage.setItem(openKey(slug), JSON.stringify(next));
-			} catch {}
 			return next;
 		});
 

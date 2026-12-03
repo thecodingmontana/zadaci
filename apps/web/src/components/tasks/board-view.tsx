@@ -1,3 +1,4 @@
+import { useStored } from "#/lib/stored";
 import {
 	closestCorners,
 	DndContext,
@@ -159,24 +160,12 @@ const Selection = createContext<{
 
 /** Collapsed columns, remembered per board in this browser. */
 function useCollapsed(key: string) {
-	const storage = `zadaci:board:${key}`;
-	const [set, setSet] = useState<Set<string>>(new Set());
-	// read after mount so the server and first client render agree
-	useEffect(() => {
-		try {
-			setSet(new Set(JSON.parse(localStorage.getItem(storage) ?? "[]")));
-		} catch {}
-	}, [storage]);
+	const [cols, setCols] = useStored<string[]>(`zadaci:board:${key}`, []);
 	const update = (col: string, on: boolean) =>
-		setSet((prev) => {
-			const next = new Set(prev);
-			on ? next.add(col) : next.delete(col);
-			try {
-				localStorage.setItem(storage, JSON.stringify([...next]));
-			} catch {}
-			return next;
-		});
-	return [set, update] as const;
+		setCols((prev) =>
+			on ? [...new Set([...prev, col])] : prev.filter((c) => c !== col),
+		);
+	return [new Set(cols), update] as const;
 }
 
 function CollapsedColumn({

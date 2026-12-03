@@ -1,3 +1,4 @@
+import { useStored } from "#/lib/stored";
 import {
 	addDays,
 	differenceInCalendarDays,
@@ -40,25 +41,12 @@ const progress = (t: TaskItem) => {
 };
 
 export function useTimelineState(key: string, defaultGroup: GroupBy) {
-	const storage = `zadaci:tl:${key}`;
-	const [state, setState] = useState<{ zoom: Zoom; group: GroupBy }>({
-		zoom: "week",
-		group: defaultGroup,
-	});
-	useEffect(() => {
-		try {
-			const saved = localStorage.getItem(storage);
-			if (saved) setState((s) => ({ ...s, ...JSON.parse(saved) }));
-		} catch {}
-	}, [storage]);
+	const [state, setState] = useStored<{ zoom: Zoom; group: GroupBy }>(
+		`zadaci:tl:${key}`,
+		{ zoom: "week", group: defaultGroup },
+	);
 	const update = (patch: Partial<{ zoom: Zoom; group: GroupBy }>) =>
-		setState((s) => {
-			const next = { ...s, ...patch };
-			try {
-				localStorage.setItem(storage, JSON.stringify(next));
-			} catch {}
-			return next;
-		});
+		setState((s) => ({ ...s, ...patch }));
 	return [state, update] as const;
 }
 

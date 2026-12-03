@@ -1,3 +1,4 @@
+import { useStored } from "#/lib/stored";
 import {
 	DndContext,
 	type DragEndEvent,
@@ -19,7 +20,7 @@ import {
 	startOfMonth,
 	startOfWeek,
 } from "date-fns";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import { StatusIcon } from "#/components/q/status-icon";
@@ -52,19 +53,10 @@ export function CalendarView({
 	const canCreate = useCanCreateTask();
 	const canAdd = projectId ? canEdit(projectId) : canCreate;
 	const [cursor, setCursor] = useState(() => new Date());
-	const [mode, setMode] = useState<"month" | "week">("month");
-	useEffect(() => {
-		try {
-			const saved = localStorage.getItem(`zadaci:cal:${storageKey}`);
-			if (saved === "week" || saved === "month") setMode(saved);
-		} catch {}
-	}, [storageKey]);
-	const pickMode = (m: "month" | "week") => {
-		setMode(m);
-		try {
-			localStorage.setItem(`zadaci:cal:${storageKey}`, m);
-		} catch {}
-	};
+	const [mode, pickMode] = useStored<"month" | "week">(
+		`zadaci:cal:${storageKey}`,
+		"month",
+	);
 	const sensors = useSensors(
 		useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
 	);

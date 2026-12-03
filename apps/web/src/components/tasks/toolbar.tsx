@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useStored } from "#/lib/stored";
+import { type ReactNode, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import {
@@ -29,30 +30,12 @@ import { PickPopover } from "./pick";
 
 /** Per-view filters, sort and grouping, remembered in this browser (reference S.views). */
 export function useViewState(key: string, initial?: Partial<ViewState>) {
-	const storageKey = `zadaci:view:${key}`;
-	const [view, setView] = useState<ViewState>({ ...DEFAULT_VIEW, ...initial });
-	// read after mount so the server and first client render agree
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- reload only when the view key changes
-	useEffect(() => {
-		try {
-			const saved = localStorage.getItem(storageKey);
-			setView({
-				...DEFAULT_VIEW,
-				...initial,
-				...(saved ? JSON.parse(saved) : {}),
-			});
-		} catch {
-			setView({ ...DEFAULT_VIEW, ...initial });
-		}
-	}, [storageKey]);
+	const [view, setView] = useStored<ViewState>(`zadaci:view:${key}`, {
+		...DEFAULT_VIEW,
+		...initial,
+	});
 	const update = (patch: Partial<ViewState>) =>
-		setView((v) => {
-			const next = { ...v, ...patch };
-			try {
-				localStorage.setItem(storageKey, JSON.stringify(next));
-			} catch {}
-			return next;
-		});
+		setView((v) => ({ ...v, ...patch }));
 	return [view, update] as const;
 }
 
