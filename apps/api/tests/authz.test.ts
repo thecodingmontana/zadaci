@@ -262,3 +262,33 @@ test("only people who manage teams can invite someone into a team (and its chat)
 			?.inviteMembers,
 	);
 });
+
+test("copying a project needs full access, like sharing it does", async () => {
+	const owner = await makeUser("owner");
+	const editor = await makeUser("editor");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(editor, inviteCode);
+	const p = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { projects { id } } }`,
+			{
+				s: slug,
+			},
+		)
+	).data?.workspace.projects[0].id;
+	await gql(
+		owner,
+		`mutation($s: String!, $p: ID!) { setProjectAccess(slug: $s, projectId: $p, access: "private") { id } }`,
+		{ s: slug, p },
+	);
+	await gql(
+		owner,
+		`mutation($s: String!, $p: ID!, $e: String!) { inviteToProject(slug: $s, projectId: $p, email: $e, permission: "edit") }`,
+		{ s: slug, p, e: editor.email },
+	);
+	const DUP = `mutation($s: String!, $p: ID!) { duplicateProject(slug: $s, projectId: $p) { id } }`;
+	// the copier leads the copy, so an editor's copy would be theirs to share with anyone
+	assert.equal(code(await gql(editor, DUP, { s: slug, p })), "FORBIDDEN");
+	assert.ok((await gql(owner, DUP, { s: slug, p })).data?.duplicateProject.id);
+});

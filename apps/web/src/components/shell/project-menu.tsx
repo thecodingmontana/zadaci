@@ -236,7 +236,8 @@ export function ProjectMenu({
 					>
 						Export tasks (CSV)
 					</MenuItem>
-					{allowed("createProjects") && (
+					{/* a copy is led by whoever makes it: full access here, as sharing needs */}
+					{allowed("createProjects") && hasRight(project.myAccess, "full") && (
 						<MenuItem
 							icon="icon-[solar--copy-linear]"
 							onSelect={run(() => duplicate({ variables: vars }), {

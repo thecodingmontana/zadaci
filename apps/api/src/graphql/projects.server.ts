@@ -364,10 +364,11 @@ export const projectsResolvers = {
 				ctx,
 				args.slug,
 				args.projectId,
-				{ permission: "createProjects", right: "edit" },
+				{ permission: "createProjects", right: "full" },
 			);
 			// A duplicate is a new project, so it follows "Members can create projects", and
-			// copying everything in it needs edit rights there (the copier leads the copy).
+			// copying everything in it needs full access there, as sharing it does: the copier
+			// leads the copy, so an editor's copy would otherwise be theirs to share with anyone.
 			const copy = await db.transaction(async (tx) => {
 				const { id: _id, created_at: _c, updated_at: _u, ...rest } = project;
 				// the copy needs its own key, or its tasks read WR-1, WR-2 like the original's
