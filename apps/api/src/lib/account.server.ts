@@ -1,3 +1,4 @@
+import { disconnectGitHubAccount } from "./github-connect.server";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { USER_ROLE } from "@zadaci/db/enums";
@@ -120,11 +121,16 @@ export async function deleteAccount(userId: string) {
 					eq(tables.bookmark.private, true),
 				),
 			);
+		// AI agents they let in stop at once: their tokens and approvals go, and clients they made
 		for (const t of [
 			tables.session,
 			tables.account,
 			tables.passkey,
 			tables.twoFactor,
+			tables.oauthAccessToken,
+			tables.oauthRefreshToken,
+			tables.oauthConsent,
+			tables.oauthClient,
 		])
 			await tx.delete(t).where(eq(t.userId, userId));
 		for (const t of [
@@ -150,6 +156,9 @@ export async function deleteAccount(userId: string) {
 			})
 			.where(eq(tables.user.id, userId));
 	});
+	// GitHub too, as Disconnect does: their token is forgotten and revoked, and the projects they
+	// linked unlinked, so nothing goes on writing to GitHub as them (best effort on GitHub's side)
+	await disconnectGitHubAccount(userId);
 }
 
 /** Everything that's yours, as one JSON document (AI keys only as their last characters). */

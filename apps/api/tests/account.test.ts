@@ -44,6 +44,11 @@ test("deleting erases the person, leaves their workspaces, and drops the ones on
 		.set({ private: true })
 		.where(eq(tables.note.id, page));
 
+	// her GitHub connection (a sealed token: GitHub isn't called in tests)
+	await db
+		.insert(tables.github_account)
+		.values({ user_id: amina.id, login: "amina", token: "sealed" });
+
 	const data = await exportAccount(amina.id);
 	assert.equal(data.profile?.email, amina.email);
 	assert.equal(data.workspaces.length, 2);
@@ -79,6 +84,16 @@ test("deleting erases the person, leaves their workspaces, and drops the ones on
 		.from(tables.note)
 		.where(eq(tables.note.id, page));
 	assert.ok(diary?.deletedAt, "her private page went with her");
+	assert.equal(
+		(
+			await db
+				.select()
+				.from(tables.github_account)
+				.where(eq(tables.github_account.user_id, amina.id))
+		).length,
+		0,
+		"nothing writes to GitHub as her any more",
+	);
 	assert.ok(!row?.email.includes("amina"), "the email is gone");
 	assert.equal(
 		(
