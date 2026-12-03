@@ -103,14 +103,20 @@ export async function deleteAccount(userId: string) {
 			.update(tables.note)
 			.set({ deleted_at: now })
 			.where(
-				and(eq(tables.note.created_by, userId), eq(tables.note.private, true)),
+				and(
+					inArray(tables.note.created_by, memberIds.length ? memberIds : ["-"]),
+					eq(tables.note.private, true),
+				),
 			);
 		await tx
 			.update(tables.bookmark)
 			.set({ deleted_at: now })
 			.where(
 				and(
-					eq(tables.bookmark.created_by, userId),
+					inArray(
+						tables.bookmark.created_by,
+						memberIds.length ? memberIds : ["-"],
+					),
 					eq(tables.bookmark.private, true),
 				),
 			);
@@ -198,7 +204,7 @@ export async function exportAccount(userId: string) {
 				.from(tables.note)
 				.where(
 					and(
-						eq(tables.note.created_by, userId),
+						inArray(tables.note.created_by, any),
 						isNull(tables.note.deleted_at),
 					),
 				),
@@ -212,7 +218,7 @@ export async function exportAccount(userId: string) {
 				.from(tables.bookmark)
 				.where(
 					and(
-						eq(tables.bookmark.created_by, userId),
+						inArray(tables.bookmark.created_by, any),
 						isNull(tables.bookmark.deleted_at),
 					),
 				),

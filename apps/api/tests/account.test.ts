@@ -28,13 +28,29 @@ test("an owner of a shared workspace has to hand it over before deleting the acc
 test("deleting erases the person, leaves their workspaces, and drops the ones only they used", async () => {
 	const owner = await makeUser("owner");
 	const amina = await makeUser("amina");
-	const { inviteCode } = await makeWorkspace(owner);
+	const { inviteCode, slug } = await makeWorkspace(owner);
 	await join(amina, inviteCode);
 	const { slug: soloSlug } = await makeWorkspace(amina);
+	// a private page of hers in the shared workspace (pages are stored under her member id)
+	const page = (
+		await gql(
+			amina,
+			`mutation($s: String!) { createNote(slug: $s, input: { title: "Diary" }) { id } }`,
+			{ s: slug },
+		)
+	).data?.createNote.id as string;
+	await db
+		.update(tables.note)
+		.set({ private: true })
+		.where(eq(tables.note.id, page));
 
 	const data = await exportAccount(amina.id);
 	assert.equal(data.profile?.email, amina.email);
 	assert.equal(data.workspaces.length, 2);
+	assert.ok(
+		data.notes.some((n) => n.title === "Diary"),
+		"her pages are in the export",
+	);
 
 	// an hour-old session (a stolen cookie) can't delete the account, even knowing the email
 	const session = eq(tables.session.userId, amina.id);
@@ -58,6 +74,11 @@ test("deleting erases the person, leaves their workspaces, and drops the ones on
 		.from(tables.user)
 		.where(eq(tables.user.id, amina.id));
 	assert.equal(row?.name, "Deleted user");
+	const [diary] = await db
+		.select({ deletedAt: tables.note.deleted_at })
+		.from(tables.note)
+		.where(eq(tables.note.id, page));
+	assert.ok(diary?.deletedAt, "her private page went with her");
 	assert.ok(!row?.email.includes("amina"), "the email is gone");
 	assert.equal(
 		(
