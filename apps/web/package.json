@@ -22,7 +22,7 @@
 		"@dnd-kit/sortable": "^10.0.0",
 		"@dnd-kit/utilities": "^3.2.2",
 		"@floating-ui/dom": "^1.8.0",
-		"@supabase/realtime-js": "2.119.2",
+		"@supabase/realtime-js": "2.120.0",
 		"@t3-oss/env-core": "catalog:",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/ai-react": "^1.3.0",
@@ -30,7 +30,7 @@
 		"@tanstack/react-devtools": "0.10.15",
 		"@tanstack/react-router": "1.170.46",
 		"@tanstack/react-router-devtools": "1.167.4",
-		"@tanstack/react-start": "1.169.7",
+		"@tanstack/react-start": "1.170.0",
 		"@tiptap/extension-details": "catalog:tiptap",
 		"@tiptap/extension-emoji": "catalog:tiptap",
 		"@tiptap/extension-file-handler": "catalog:tiptap",
@@ -54,7 +54,7 @@
 		"class-variance-authority": "^0.7.1",
 		"cmdk": "^1.1.1",
 		"date-fns": "catalog:",
-		"dompurify": "^3.4.17",
+		"dompurify": "^3.5.1",
 		"evlog": "catalog:",
 		"frimousse": "0.4.0",
 		"input-otp": "^1.5.0",
@@ -74,7 +74,7 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
-		"@iconify-json/devicon": "^1.2.78",
+		"@iconify-json/devicon": "^1.2.87",
 		"@iconify-json/hugeicons": "^1.2.35",
 		"@iconify-json/logos": "^1.2.19",
 		"@iconify-json/simple-icons": "^1.2.101",
@@ -84,8 +84,8 @@
 		"@tanstack/router-cli": "^1.167.46",
 		"@types/react": "catalog:",
 		"@types/react-dom": "^19.2.0",
-		"@vitejs/plugin-react": "^6.2.1",
+		"@vitejs/plugin-react": "^6.3.1",
 		"tsx": "catalog:",
-		"vite": "^8.3.6"
+		"vite": "^8.4.1"
 	}
 }
