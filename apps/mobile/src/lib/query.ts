@@ -70,6 +70,28 @@ const keyOf = (operation: Operation<unknown, unknown>, variables: unknown) =>
 	`${operation.loc?.source.body ?? ""}\n${JSON.stringify(variables)}`;
 
 /**
+ * A query asked from outside a screen (a page's live cards): the saved answer at once when there
+ * is one, the server's otherwise; either way the server's answer is saved for next time.
+ */
+export async function loadQuery<Result, Variables>(
+	owner: string,
+	operation: Operation<Result, Variables>,
+	variables: Variables,
+): Promise<Result> {
+	const c = answersOf(owner);
+	await c.preload();
+	const id = keyOf(operation as Operation<unknown, unknown>, variables);
+	const fresh = graphql(operation, variables).then(async (data) => {
+		await save(owner, id, data);
+		return data;
+	});
+	const saved = c.get(id)?.data as Result | undefined;
+	if (saved === undefined) return fresh;
+	fresh.catch(() => {});
+	return saved;
+}
+
+/**
  * One of the website's queries for a screen: shows the saved answer at once, loads when the screen
  * comes into view (and again each time it comes back, so changes made elsewhere show). `variables`
  * null waits (e.g. no workspace yet).

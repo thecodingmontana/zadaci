@@ -7,6 +7,7 @@ import { useUniwind } from "uniwind";
 import {
 	DELETE_NOTE,
 	NOTE,
+	NOTE_EMBED,
 	NOTE_PEOPLE,
 	NOTES,
 	type NoteDetail,
@@ -16,15 +17,23 @@ import {
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
+import { loadQuery, useQuery } from "@/lib/query";
+import { useOwner } from "@/lib/use-data";
 import { EmojiPicker } from "@/chat/emoji";
 import { useWorkspace } from "@/lib/workspaces";
+import { BlockSheet } from "@/notes/block-sheet";
+import { CommentsSheet } from "@/notes/comments-sheet";
 import { CoverSheet } from "@/notes/cover-sheet";
 import { noteTitle } from "@/notes/create";
-import NoteEditor, { type NotePatch } from "@/notes/editor";
+import NoteEditor, {
+	type BlockAnswer,
+	type BlockAsk,
+	type NotePatch,
+} from "@/notes/editor";
 import { ConfirmModal } from "@/settings/confirm";
 import { TopBar } from "@/workspace/shell";
-import { useQ } from "@/workspace/task-bits";
+import { projectColor } from "@/workspace/parts";
+import { statusColor, useQ } from "@/workspace/task-bits";
 
 // A note's page (the website's routes/_authed/w/$slug/notes.$noteId.tsx): the website's editor in
 // a webview (notes/editor.tsx), saved here as you type, one save at a time.
@@ -58,12 +67,46 @@ export default function NotePage() {
 		asking?.answer(value);
 		setAsking(undefined);
 	};
+	// a "/" block asks for its link, item, image, file, emoji or formula; the sheet answers it
+	const [block, setBlock] = useState<{
+		ask: BlockAsk;
+		answer: (value?: BlockAnswer) => void;
+	}>();
+	const askBlock = (ask: BlockAsk) =>
+		new Promise<BlockAnswer | undefined>((answer) => setBlock({ ask, answer }));
+	const answerBlock = (value?: BlockAnswer) => {
+		block?.answer(value);
+		setBlock(undefined);
+	};
+	const [commenting, setCommenting] = useState(false);
+	const owner = useOwner();
+	// a live card's details: saved answers first (at once, offline too), the server's otherwise
+	const lookup = async (kind: string, itemId: string) => {
+		if (!owner || !slug) return null;
+		const { noteEmbed: e } = await loadQuery(owner, NOTE_EMBED, {
+			slug,
+			kind,
+			id: itemId,
+		});
+		if (!e) return null;
+		return {
+			title: e.title,
+			sub: e.sub,
+			color:
+				kind === "project"
+					? projectColor(e.status)
+					: statusColor(q, e.status ?? "todo"),
+			done: e.status === "completed",
+			emoji: kind === "note" ? e.status : null,
+		};
+	};
 	const data = note.data?.note;
 	if (data && opened?.id !== data.id) setOpened(data);
 	const live = notes.data?.notes.find((n) => n.id === id);
 	const fav = live?.isFavorite ?? data?.isFavorite ?? false;
 
 	const save = useSave(slug, id, opened?.updatedAt);
+	const openComments = data?.comments.filter((c) => !c.resolved).length ?? 0;
 
 	const star = () =>
 		slug &&
@@ -108,6 +151,14 @@ export default function NotePage() {
 					fav ? q.amber : q.text2,
 					() => void star(),
 				)}
+				{data &&
+					(data.canComment || data.comments.length > 0) &&
+					action(
+						"solar:chat-round-line-linear",
+						`Comments${openComments ? `, ${openComments} open` : ""}`,
+						q.text2,
+						() => setCommenting(true),
+					)}
 				{data?.canDelete &&
 					action("solar:trash-bin-minimalistic-linear", "Delete", q.text2, () =>
 						setDeleting(true),
@@ -158,6 +209,8 @@ export default function NotePage() {
 						await WebBrowser.openBrowserAsync(url).catch(() => {});
 					}}
 					openItem={async (kind, itemId) => openItem(kind, itemId)}
+					askBlock={askBlock}
+					lookup={lookup}
 					dom={{
 						style: { flex: 1, backgroundColor: "transparent" },
 						containerStyle: { flex: 1 },
@@ -193,6 +246,31 @@ export default function NotePage() {
 						hasCover={asking.has}
 						onPick={reply}
 						onClose={() => reply(undefined)}
+					/>
+				</View>
+			)}
+			{block && slug && (
+				<View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
+					<BlockSheet
+						slug={slug}
+						noteId={id}
+						ask={block.ask}
+						onDone={answerBlock}
+					/>
+				</View>
+			)}
+			{commenting && data && slug && (
+				<View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
+					<CommentsSheet
+						slug={slug}
+						note={data}
+						me={people.data?.workspace?.members.find((m) => m.isMe)}
+						change={(send, edit) =>
+							note.change(send, (d) => {
+								if (d.note) edit(d.note);
+							})
+						}
+						onClose={() => setCommenting(false)}
 					/>
 				</View>
 			)}

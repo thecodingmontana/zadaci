@@ -99,6 +99,10 @@ const KIND: Record<
 	completed: "done",
 };
 
+/** A task status's colour, as StatusIcon draws it. */
+export const statusColor = (q: ReturnType<typeof useQ>, status: string) =>
+	q[KIND[status] ?? "todo"];
+
 /** Dashed ring, ring, half, three-quarter, filled check. */
 export function StatusIcon({
 	status,

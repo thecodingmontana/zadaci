@@ -84,3 +84,18 @@ body {
 	user-select: none;
 	-webkit-user-select: none;
 }
+
+/* a task card's status ring, as the app's StatusIcon: filled when the task is done */
+.embed-ring {
+	width: 13px;
+	height: 13px;
+	border: 1.6px solid;
+	border-radius: 50%;
+	flex-shrink: 0;
+}
+/* the card is a button here: it fills the line like the website's link */
+.item-embed {
+	width: 100%;
+	text-align: left;
+	font: inherit;
+}
