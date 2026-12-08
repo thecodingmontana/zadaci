@@ -1,12 +1,13 @@
 import { router } from "expo-router";
 import { Switch, useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
-import { Pressable, RefreshControl, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { useCollapsingTitle } from "@/workspace/shell";
 import { PickPill, useQ } from "@/workspace/task-bits";
+import { Refresh } from "@/workspace/refresh";
 
 // The website's settings pieces (components/settings/ui.tsx), for a phone: a section's page, its
 // heading, blocks with a title, and rows of a setting with its control under it.
@@ -69,7 +70,7 @@ export function SettingsPage({
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
 					onRefresh && (
-						<RefreshControl
+						<Refresh
 							refreshing={refreshing}
 							onRefresh={onRefresh}
 							tintColor={accent}

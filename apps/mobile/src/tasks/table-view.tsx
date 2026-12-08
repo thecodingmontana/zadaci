@@ -1,14 +1,7 @@
 import { format, parseISO } from "date-fns";
 import { useThemeColor } from "heroui-native";
 import { type ReactNode, useState } from "react";
-import {
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	TextInput,
-	View,
-} from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { ESTIMATES, LABELS } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
@@ -40,6 +33,7 @@ import {
 	useAssigneeItems,
 } from "./cells";
 import { useTaskView } from "./context";
+import { Refresh } from "@/workspace/refresh";
 
 // The Table view (the website's tasks/table-view.tsx): a spreadsheet of tasks, scrolled sideways,
 // with hideable columns and cells you tap to change.
@@ -165,7 +159,7 @@ export function TableView({
 			contentContainerClassName="pb-24"
 			keyboardShouldPersistTaps="handled"
 			refreshControl={
-				<RefreshControl
+				<Refresh
 					refreshing={refreshing}
 					onRefresh={refresh}
 					tintColor={accent}

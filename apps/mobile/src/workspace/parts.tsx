@@ -1,7 +1,7 @@
 import { Skeleton, useThemeColor } from "heroui-native";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
-import { Image, Pressable, RefreshControl, Text, View } from "react-native";
+import { Image, Pressable, Text, View } from "react-native";
 import Animated, {
 	Extrapolation,
 	interpolate,
@@ -19,6 +19,7 @@ import { useUniwind } from "uniwind";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { pstat } from "@zadaci/shared/lib/projects";
 import { Icon, type IconName } from "@/icons";
+import { Refresh } from "@/workspace/refresh";
 
 // The workspace screens' shared pieces, after the website's (Home stats, MiniRow, panels).
 
@@ -235,7 +236,7 @@ export function TabScreen({
 				}}
 				refreshControl={
 					onRefresh && (
-						<RefreshControl
+						<Refresh
 							refreshing={refreshing}
 							onRefresh={onRefresh}
 							tintColor={accent}

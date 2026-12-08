@@ -5,7 +5,6 @@ import {
 	Alert,
 	KeyboardAvoidingView,
 	Pressable,
-	RefreshControl,
 	StyleSheet,
 	Text,
 	View,
@@ -41,6 +40,7 @@ import {
 	Subtasks,
 	TitleEdit,
 } from "./task-sections";
+import { Refresh } from "@/workspace/refresh";
 
 // A task, as the website's task drawer (components/tasks/drawer.tsx) laid out as a page: the
 // header, a completed or overdue note, the title, every property, the description, subtasks,
@@ -259,7 +259,7 @@ export function TaskPage({ id }: { id: string }) {
 				contentContainerClassName="px-4 pt-3 pb-6"
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
-					<RefreshControl
+					<Refresh
 						refreshing={detail.refreshing}
 						onRefresh={detail.refresh}
 						tintColor={accent}

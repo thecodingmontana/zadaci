@@ -1,11 +1,12 @@
 import { useThemeColor } from "heroui-native";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { ActivityItem } from "@zadaci/shared/graphql/operations";
 import { ago, byDay } from "@zadaci/shared/lib/time";
 import { authClient } from "@/lib/auth";
 import { openTask } from "@/tasks/context";
 import { Empty, SkeletonRows } from "@/workspace/parts";
 import { Av, useQ } from "@/workspace/task-bits";
+import { Refresh } from "@/workspace/refresh";
 
 /** One feed line: "You archived project Atlas · 2h ago" (components/activity/activity-item.tsx). */
 export function ActivityLine({ a }: { a: ActivityItem }) {
@@ -63,7 +64,7 @@ export function ProjectActivity({
 		<ScrollView
 			contentContainerClassName="px-4 pt-4 pb-10"
 			refreshControl={
-				<RefreshControl
+				<Refresh
 					refreshing={refreshing}
 					onRefresh={onRefresh}
 					tintColor={accent}

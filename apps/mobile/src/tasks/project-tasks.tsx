@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { type ReactNode, useState } from "react";
-import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import type { SavedView } from "@zadaci/shared/graphql/operations";
 import { applyView, groupTasks } from "@zadaci/shared/lib/view-engine";
 import { Icon, type IconName } from "@/icons";
@@ -18,6 +18,7 @@ import {
 	useTimelineState,
 } from "./timeline-view";
 import { PROJECT_FIELDS, useViewState, ViewToolbar } from "./toolbar";
+import { Refresh } from "@/workspace/refresh";
 
 // A project's task tabs, as the website's (components/tasks/project-tasks.tsx): the toolbar,
 // then one view of the tasks it filters, sorts and groups.
@@ -125,7 +126,7 @@ function Body({
 		<ScrollView
 			contentContainerClassName="pb-8"
 			refreshControl={
-				<RefreshControl
+				<Refresh
 					refreshing={ctx.refreshing}
 					onRefresh={ctx.refresh}
 					tintColor={accent}

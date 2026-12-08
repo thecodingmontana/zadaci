@@ -3,7 +3,6 @@ import { type ComponentRef, useRef, useState } from "react";
 import {
 	Animated,
 	Pressable,
-	RefreshControl,
 	ScrollView,
 	Text,
 	useWindowDimensions,
@@ -28,6 +27,7 @@ import { Empty, projectColor, SkeletonRows } from "@/workspace/parts";
 import Reanimated from "react-native-reanimated";
 import { TopBar, useCollapsingTitle } from "@/workspace/shell";
 import { useQ } from "@/workspace/task-bits";
+import { Refresh } from "@/workspace/refresh";
 
 // The website's Inbox (routes/_authed/w/$slug/inbox.tsx): categories, an Unread switch, and the
 // notifications; on a phone the website shows the list first, as here.
@@ -305,7 +305,7 @@ export default function Inbox() {
 							scrollEventThrottle={16}
 							style={{ width }}
 							refreshControl={
-								<RefreshControl
+								<Refresh
 									refreshing={n.refreshing}
 									onRefresh={n.refresh}
 									tintColor={accent}

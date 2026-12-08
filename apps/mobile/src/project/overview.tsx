@@ -1,13 +1,6 @@
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { type ReactNode, useState } from "react";
-import {
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	TextInput,
-	View,
-} from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
 	type ActivityItem,
 	ADD_MILESTONE,
@@ -39,6 +32,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { ActivityLine } from "./activity";
+import { Refresh } from "@/workspace/refresh";
 
 // The project's Overview tab, as the website's (components/projects/overview.tsx): About,
 // Progress and Coming up, then Details, Milestones and Recent activity, one column on a phone.
@@ -177,7 +171,7 @@ export function ProjectOverview({
 		<ScrollView
 			contentContainerClassName="gap-4 px-4 pt-4 pb-10"
 			refreshControl={
-				<RefreshControl
+				<Refresh
 					refreshing={refreshing}
 					onRefresh={onRefresh}
 					tintColor={accent}

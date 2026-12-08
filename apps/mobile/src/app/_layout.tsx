@@ -27,6 +27,7 @@ import {
 	rememberInvite,
 } from "@/lib/pending-invite";
 import { loadTheme } from "@/lib/theme";
+import { SyncPill } from "@/workspace/refresh";
 import { Toaster } from "@/toast";
 import { UpdatePrompt } from "@/update-prompt";
 
@@ -46,6 +47,7 @@ export default function RootLayout() {
 				<Gate />
 				<UpdatePrompt />
 				<Toaster />
+				<SyncPill />
 			</HeroUINativeProvider>
 		</GestureHandlerRootView>
 	);

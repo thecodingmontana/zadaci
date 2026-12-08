@@ -2,7 +2,6 @@ import { Button, useThemeColor } from "heroui-native";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
 	Pressable,
-	RefreshControl,
 	ScrollView,
 	Text,
 	TextInput,
@@ -45,6 +44,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { useTaskView } from "./context";
+import { Refresh } from "@/workspace/refresh";
 
 // The Board view (the website's tasks/board-view.tsx): one column per status, side by side and
 // scrolled sideways on a phone. Hold a card to drag it to another column or place; its … menu
@@ -391,7 +391,7 @@ function Column({
 				keyboardShouldPersistTaps="handled"
 				contentContainerClassName="gap-2 px-2 pb-3"
 				refreshControl={
-					<RefreshControl
+					<Refresh
 						refreshing={refreshing}
 						onRefresh={refresh}
 						tintColor={accent}

@@ -14,13 +14,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	View,
-} from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { type GroupBy, groupTasks } from "@zadaci/shared/lib/view-engine";
@@ -36,6 +30,7 @@ import {
 } from "@/workspace/task-bits";
 import { MoveSheet, UnscheduledTray } from "./calendar-view";
 import { useTaskView } from "./context";
+import { Refresh } from "@/workspace/refresh";
 
 // The Timeline view (website components/tasks/timeline-view.tsx): a Gantt chart of tasks with
 // dates, dependency arrows and milestones. Names on the left, the chart scrolls sideways; a tap
@@ -292,7 +287,7 @@ export function TimelineView({
 	);
 
 	const refreshControl = (
-		<RefreshControl
+		<Refresh
 			refreshing={refreshing}
 			onRefresh={() => void refresh()}
 			tintColor={accent}

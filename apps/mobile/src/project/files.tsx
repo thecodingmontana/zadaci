@@ -7,7 +7,6 @@ import {
 	Image,
 	Modal,
 	Pressable,
-	RefreshControl,
 	ScrollView,
 	Text,
 	TextInput,
@@ -46,6 +45,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { uploadable } from "@/lib/upload";
+import { Refresh } from "@/workspace/refresh";
 
 // The project's Files tab (components/tasks/files-view.tsx): every file on the project and its
 // tasks, with upload, search, type filter, sort, and grid or list layout.
@@ -179,7 +179,7 @@ export function FilesView({
 				contentContainerClassName="gap-3 px-4 pt-3 pb-10"
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
-					<RefreshControl
+					<Refresh
 						refreshing={data.refreshing}
 						onRefresh={data.refresh}
 						tintColor={accent}

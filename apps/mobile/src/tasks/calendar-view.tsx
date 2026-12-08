@@ -13,14 +13,7 @@ import {
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { type ReactNode, useEffect, useState } from "react";
-import {
-	Modal,
-	Pressable,
-	RefreshControl,
-	ScrollView,
-	Text,
-	View,
-} from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { Icon } from "@/icons";
 import * as SecureStore from "@/lib/storage";
@@ -34,6 +27,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { useTaskView } from "./context";
+import { Refresh } from "@/workspace/refresh";
 
 // The Calendar view (website components/tasks/calendar-view.tsx): tasks on their due dates by
 // month or week. On a phone the month grid shows each day's tasks as dots and the chosen day's
@@ -272,7 +266,7 @@ export function CalendarView({
 		<ScrollView
 			contentContainerClassName="px-4 pt-3 pb-10"
 			refreshControl={
-				<RefreshControl
+				<Refresh
 					refreshing={refreshing}
 					onRefresh={() => void refresh()}
 					tintColor={accent}

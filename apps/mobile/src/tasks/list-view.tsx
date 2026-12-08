@@ -3,7 +3,6 @@ import { type ReactNode, useState } from "react";
 import {
 	Alert,
 	Pressable,
-	RefreshControl,
 	ScrollView,
 	Text,
 	TextInput,
@@ -44,6 +43,7 @@ import {
 	useAssigneeItems,
 } from "./cells";
 import { useTaskView } from "./context";
+import { Refresh } from "@/workspace/refresh";
 
 // The List view (the website's tasks/list-view.tsx) as it shows on a phone: groups that fold, and
 // each task a card (its check, key and title, then its fields as pills to change). Ticking the
@@ -108,7 +108,7 @@ export function ListView({
 				contentContainerClassName="px-4 pb-28"
 				keyboardShouldPersistTaps="handled"
 				refreshControl={
-					<RefreshControl
+					<Refresh
 						refreshing={refreshing}
 						onRefresh={refresh}
 						tintColor={accent}

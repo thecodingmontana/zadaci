@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
-import { Pressable, RefreshControl, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import Animated, {
 	Extrapolation,
 	interpolate,
@@ -15,6 +15,7 @@ import { Icon } from "@/icons";
 import { UpdateButton } from "@/update-prompt";
 import { Me, ThemeToggle } from "./parts";
 import { useQ } from "./task-bits";
+import { Refresh } from "@/workspace/refresh";
 
 // The app's page frame: a slim row with search and Zad on the left, the theme toggle and your
 // avatar on the right
@@ -147,7 +148,7 @@ export function Page({
 				contentContainerClassName={flush ? "pb-8" : "gap-4 px-4 pt-5 pb-8"}
 				refreshControl={
 					onRefresh && (
-						<RefreshControl
+						<Refresh
 							refreshing={refreshing}
 							onRefresh={onRefresh}
 							tintColor={accent}
