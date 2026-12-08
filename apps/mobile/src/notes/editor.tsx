@@ -33,6 +33,8 @@ import { ColorHighlight, TextColor } from "@zadaci/shared/notes/colors";
 import { watchMediaLoading } from "@zadaci/shared/notes/media-loading";
 import { peopleMention } from "@zadaci/shared/notes/mention";
 import { SlashCommands } from "@zadaci/shared/notes/slash-menu";
+import { coverBackground } from "@zadaci/shared/lib/note-covers";
+import { cn } from "@zadaci/shared/lib/utils";
 import { CodeBlock, ItemEmbed, LinkCard, TableOfContents } from "./blocks";
 
 // A note's page in the app: the website's editor (its blocks, "/" menu, "@" people and styles
@@ -57,12 +59,20 @@ const NOT_YET = [
 // typing is sent this long after it stops, so the bridge isn't crossed on every key
 const SEND_MS = 400;
 
-export type NotePatch = { title?: string; doc?: unknown };
+export type NotePatch = {
+	title?: string;
+	doc?: unknown;
+	icon?: string | null;
+	cover?: string | null;
+	coverY?: number;
+};
 
 export default function NoteEditor({
 	doc,
 	title: startTitle,
-	icon,
+	icon: startIcon,
+	cover: startCover,
+	coverY,
 	editable,
 	dark,
 	people,
@@ -70,11 +80,15 @@ export default function NoteEditor({
 	onBlocked,
 	openLink,
 	openItem,
+	pickIcon,
+	pickCover,
 }: {
 	/** the page when the editor opens; later changes to it are ignored (it's the editor's now) */
 	doc: unknown;
 	title: string;
 	icon: string | null;
+	cover: string | null;
+	coverY: number;
 	editable: boolean;
 	dark: boolean;
 	people: NotePerson[];
@@ -83,9 +97,15 @@ export default function NoteEditor({
 	onBlocked: () => Promise<void>;
 	openLink: (url: string) => Promise<void>;
 	openItem: (kind: string, id: string) => Promise<void>;
+	/** the app's emoji sheet: an emoji, null to remove it, undefined when closed */
+	pickIcon: (hasIcon: boolean) => Promise<string | null | undefined>;
+	/** the app's cover sheet: a cover, null to remove it, undefined when closed */
+	pickCover: (hasCover: boolean) => Promise<string | null | undefined>;
 	dom?: import("expo/dom").DOMProps;
 }) {
 	const [title, setTitle] = useState(startTitle);
+	const [icon, setIcon] = useState(startIcon);
+	const [cover, setCover] = useState(startCover);
 	const [blocked, setBlocked] = useState(false);
 	const pending = useRef<NotePatch>({});
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -194,45 +214,108 @@ export default function NoteEditor({
 		return () => document.removeEventListener("click", onClick);
 	}, []);
 
+	const chooseIcon = async () => {
+		const picked = await pickIcon(!!icon);
+		if (picked === undefined) return;
+		setIcon(picked);
+		queue({ icon: picked });
+	};
+	const chooseCover = async () => {
+		const picked = await pickCover(!!cover);
+		if (picked === undefined) return;
+		setCover(picked);
+		queue({ cover: picked, coverY: 50 });
+	};
+	const coverStyle = cover ? coverBackground(cover, coverY) : null;
+
 	return (
-		<div className="note-page app-note">
-			{blocked && (
-				<div className="note-banner" role="alert">
-					<span
-						className="icon-[solar--danger-triangle-linear] size-4"
-						aria-hidden="true"
+		<div className="app-note">
+			{/* the cover, icon and title stay put while the page scrolls under them, as on the website */}
+			<div className={cn("note-head", coverStyle && "has-cover")}>
+				{coverStyle && (
+					<button
+						type="button"
+						className="note-cover"
+						style={coverStyle}
+						aria-label="Change cover"
+						disabled={!canEdit}
+						onClick={() => void chooseCover()}
 					/>
-					This page has a block the app can't edit yet. Open it on the website
-					to edit; here it's read-only.
+				)}
+				<div className={cn("note-page", coverStyle && "has-cover")}>
+					{blocked && (
+						<div className="note-banner" role="alert">
+							<span
+								className="icon-[solar--danger-triangle-linear] size-4"
+								aria-hidden="true"
+							/>
+							This page has a block the app can't edit yet. Open it on the
+							website to edit; here it's read-only.
+						</div>
+					)}
+					{icon && (
+						<button
+							type="button"
+							className="note-icon"
+							aria-label="Change icon"
+							disabled={!canEdit}
+							onClick={() => void chooseIcon()}
+						>
+							{icon}
+						</button>
+					)}
+					{canEdit && (!icon || !coverStyle) && (
+						<div className="note-adds">
+							{!icon && (
+								<button type="button" onClick={() => void chooseIcon()}>
+									<span
+										className="icon-[solar--emoji-funny-circle-linear] size-4"
+										aria-hidden="true"
+									/>
+									Add icon
+								</button>
+							)}
+							{!coverStyle && (
+								<button type="button" onClick={() => void chooseCover()}>
+									<span
+										className="icon-[solar--gallery-wide-linear] size-4"
+										aria-hidden="true"
+									/>
+									Add cover
+								</button>
+							)}
+						</div>
+					)}
+					<textarea
+						className="note-title"
+						value={title}
+						placeholder="Untitled"
+						maxLength={200}
+						readOnly={!canEdit}
+						rows={1}
+						aria-label="Page title"
+						onChange={(e) => {
+							const value = e.target.value.replace(/\n/g, "");
+							setTitle(value);
+							queue({ title: value });
+						}}
+						onKeyDown={(e) => {
+							if (e.key === "Enter") {
+								e.preventDefault();
+								editor?.commands.focus("start");
+							}
+						}}
+						ref={(el) => {
+							if (!el) return;
+							el.style.height = "auto";
+							el.style.height = `${el.scrollHeight}px`;
+						}}
+					/>
 				</div>
-			)}
-			{icon && <div className="note-icon">{icon}</div>}
-			<textarea
-				className="note-title"
-				value={title}
-				placeholder="Untitled"
-				maxLength={200}
-				readOnly={!canEdit}
-				rows={1}
-				aria-label="Page title"
-				onChange={(e) => {
-					const value = e.target.value.replace(/\n/g, "");
-					setTitle(value);
-					queue({ title: value });
-				}}
-				onKeyDown={(e) => {
-					if (e.key === "Enter") {
-						e.preventDefault();
-						editor?.commands.focus("start");
-					}
-				}}
-				ref={(el) => {
-					if (!el) return;
-					el.style.height = "auto";
-					el.style.height = `${el.scrollHeight}px`;
-				}}
-			/>
-			<EditorContent editor={editor} className="note-body" />
+			</div>
+			<div className="note-page note-page-body">
+				<EditorContent editor={editor} className="note-body" />
+			</div>
 		</div>
 	);
 }

@@ -384,6 +384,35 @@
 .note-page.has-cover {
 	padding-top: 0;
 }
+/* the cover, icon and title stay at the top while the page scrolls under them */
+.note-head {
+	position: sticky;
+	top: 0;
+	z-index: 4;
+	margin: 0 calc(-1 * var(--q-gutter));
+	padding: 0 var(--q-gutter);
+	background: var(--note-head-bg, var(--q-surface));
+	/* the title's margin stays inside, so text never shows between it and the page */
+	display: flow-root;
+}
+.note-head > .note-page {
+	display: flow-root;
+}
+.note-head > .note-page {
+	padding-bottom: 0;
+}
+.note-head .note-title {
+	margin-bottom: 12px;
+}
+.note-page.note-page-body {
+	padding-top: 6px;
+}
+@media (max-width: 900px) {
+	.note-head .note-cover {
+		height: 18vh;
+		min-height: 110px;
+	}
+}
 .note-page.has-cover > .note-icon {
 	margin-top: -38px;
 	position: relative;
