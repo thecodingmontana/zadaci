@@ -38,7 +38,7 @@ export function TaskMenu({
 	t,
 	editable,
 	save,
-	reload,
+	change,
 	onClose,
 }: TaskCtx & { onClose: () => void }) {
 	const q = useQ();
@@ -50,15 +50,14 @@ export function TaskMenu({
 	};
 
 	const favorite = () =>
-		void toast
-			.promise(graphql(TOGGLE_TASK_FAVORITE, { slug, id: t.id }).then(reload), {
-				loading: t.isFavorite
-					? "Removing from favorites…"
-					: "Adding to favorites…",
-				success: t.isFavorite ? "Removed from favorites" : "Added to favorites",
-				error: "Couldn't update favorites",
-			})
-			.catch(() => {});
+		void change(
+			() => graphql(TOGGLE_TASK_FAVORITE, { slug, id: t.id }),
+			(d) => {
+				d.isFavorite = !d.isFavorite;
+			},
+		).catch((error: Error) =>
+			toast.error("Couldn't update favorites", { desc: error.message }),
+		);
 
 	const duplicate = () => {
 		const id = toast.pending(`Duplicating “${t.name}”…`);

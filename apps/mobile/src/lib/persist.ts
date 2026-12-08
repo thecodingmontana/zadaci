@@ -11,11 +11,7 @@ const stores = new Map<
  * Keeps a collection's rows on the phone, one database per account, so the app opens with the
  * last data it had (offline too) while the server answers.
  */
-export function persist<O extends object>(
-	owner: string,
-	id: string,
-	options: O,
-): O {
+function store(owner: string) {
 	let persistence = stores.get(owner);
 	if (!persistence) {
 		persistence = createExpoSQLitePersistence({
@@ -23,11 +19,33 @@ export function persist<O extends object>(
 		});
 		stores.set(owner, persistence);
 	}
+	return persistence;
+}
+
+export function persist<O extends object>(
+	owner: string,
+	id: string,
+	options: O,
+): O {
 	return persistedCollectionOptions({
 		...(options as Parameters<typeof persistedCollectionOptions>[0]),
 		id,
-		persistence,
+		persistence: store(owner),
 		schemaVersion: 1, // bump when a row's shape changes: the saved rows are dropped
 		initialRender: { strategy: "network-first", networkTimeoutMs: 1500 },
+	}) as unknown as O;
+}
+
+/** A collection only the phone has (no server sync), kept in the same database. */
+export function persistLocal<O extends object>(
+	owner: string,
+	id: string,
+	options: O,
+): O {
+	return persistedCollectionOptions({
+		...(options as Parameters<typeof persistedCollectionOptions>[0]),
+		id,
+		persistence: store(owner),
+		schemaVersion: 1,
 	}) as unknown as O;
 }

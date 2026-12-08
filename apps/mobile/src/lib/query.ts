@@ -1,13 +1,17 @@
+import { eq, useLiveQuery } from "@tanstack/react-db";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { graphql } from "./api";
-import { reloadWorkspaceData } from "./db";
+import { answersOf, type AnswerEdit, reloadWorkspaceData } from "./db";
+import { useOwner } from "./use-data";
 
-// The last answer to each query, so a screen opened again shows it at once while it reloads.
-const cache = new Map<string, unknown>();
+// A screen's query on the data layer (lib/db.ts): its answer is kept on the phone, so the screen
+// opens with it at once (offline too) while it reloads, and edits to it show before the server
+// has them, put back by themselves if it refuses.
 
-// bumped on sign-out, so an answer still on its way for the last account is dropped
-let generation = 0;
+type Operation<Result, Variables> = Parameters<
+	typeof graphql<Result, Variables>
+>[0];
 
 // every mounted query's loader, so a change made elsewhere (Zad) can refresh what's on screen
 const mounted = new Set<() => Promise<void>>();
@@ -18,51 +22,71 @@ export const reloadActiveQueries = () =>
 		[...mounted].map((load) => load()).concat(reloadWorkspaceData()),
 	).then(() => {});
 
-/** Signing out: the next account must never see this one's data. */
-export const clearQueryCache = () => {
-	generation++;
-	cache.clear();
-};
+// shortcut: keeps the 300 latest answers (each task or search opened is one), drops the oldest
+const KEEP = 300;
+
+/** Saves an answer for an account, replacing the last one for that query. */
+async function save(owner: string, id: string, data: unknown) {
+	const c = answersOf(owner);
+	await c.preload();
+	const at = Date.now();
+	const tx = c.has(id)
+		? c.update(id, (d) => {
+				d.data = data;
+				d.at = at;
+			})
+		: c.insert({ id, data, at });
+	await tx.when("settled").catch(() => {});
+	if (c.size > KEEP + 50) {
+		const old = [...c.values()]
+			.sort((a, b) => a.at - b.at)
+			.slice(0, c.size - KEEP)
+			.map((a) => a.id);
+		c.delete(old);
+	}
+}
+
+const keyOf = (operation: Operation<unknown, unknown>, variables: unknown) =>
+	`${operation.loc?.source.body ?? ""}\n${JSON.stringify(variables)}`;
 
 /**
- * One of the website's queries for a screen: loads when the screen comes into view (and again each
- * time it comes back, so changes made elsewhere show), keeping what it had while it reloads.
- * `variables` null waits (e.g. no workspace yet).
+ * One of the website's queries for a screen: shows the saved answer at once, loads when the screen
+ * comes into view (and again each time it comes back, so changes made elsewhere show). `variables`
+ * null waits (e.g. no workspace yet).
  */
 export function useQuery<Result, Variables>(
-	operation: Parameters<typeof graphql<Result, Variables>>[0],
+	operation: Operation<Result, Variables>,
 	variables: Variables | null,
 ) {
-	const key = JSON.stringify(variables);
-	const id = `${operation.loc?.source.body}\n${key}`;
-	// what's shown belongs to one query and its variables: another workspace (a switch) starts
-	// from its own cached answer, never the last one's
-	const fresh = () => ({
-		id,
-		data: cache.get(id) as Result | undefined,
-		error: null as string | null,
+	const owner = useOwner();
+	const id = keyOf(operation as Operation<unknown, unknown>, variables);
+	const c = owner && variables !== null ? answersOf(owner) : null;
+	const live = useLiveQuery({
+		query: (q) =>
+			c ? q.from({ a: c }).where(({ a }) => eq(a.id, id)) : undefined,
 	});
-	const [shown, setShown] = useState(fresh);
-	if (shown.id !== id) setShown(fresh());
-	const { data, error } = shown.id === id ? shown : fresh();
+	const data = (live.data?.[0]?.data ?? undefined) as Result | undefined;
+	const [failed, setFailed] = useState<{ id: string; error: string } | null>(
+		null,
+	);
+	const error = failed?.id === id ? failed.error : null;
 	const [refreshing, setRefreshing] = useState(false);
 	const latest = useRef(0);
 
 	const load = useCallback(async () => {
-		if (variables === null) return;
+		if (!owner || variables === null) return;
 		const run = ++latest.current;
-		const gen = generation;
 		try {
 			const result = await graphql(operation, variables);
-			if (run !== latest.current || gen !== generation) return;
-			cache.set(id, result);
-			setShown({ id, data: result, error: null });
+			if (run !== latest.current) return;
+			await save(owner, id, result);
+			setFailed(null);
 		} catch (e) {
-			if (run === latest.current && gen === generation)
-				setShown((s) => ({ ...s, id, error: (e as Error).message }));
+			if (run === latest.current)
+				setFailed({ id, error: (e as Error).message });
 		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `variables`
-	}, [operation, key, id]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the operation and variables
+	}, [owner, id]);
 
 	useFocusEffect(
 		useCallback(() => {
@@ -83,5 +107,27 @@ export function useQuery<Result, Variables>(
 		setRefreshing(false);
 	}, [load]);
 
-	return { data, error, refreshing, refresh, reload: load };
+	/**
+	 * An edit: `edit` changes the answer on screen at once, `send` tells the server. Settles when
+	 * the server has it (then reloads, for what the server worked out); if the server refuses, the
+	 * answer is put back and the promise rejects, for the caller's toast.
+	 */
+	const change = useCallback(
+		async (send: () => Promise<unknown>, edit?: (draft: Result) => void) => {
+			if (!c || !c.has(id) || !edit) {
+				await send();
+				await load();
+				return;
+			}
+			const meta: AnswerEdit = { run: send };
+			const tx = c.update(id, { metadata: meta }, (d) => {
+				edit(d.data as Result);
+			});
+			await tx.when("settled");
+			await load();
+		},
+		[c, id, load],
+	);
+
+	return { data, error, refreshing, refresh, reload: load, change };
 }

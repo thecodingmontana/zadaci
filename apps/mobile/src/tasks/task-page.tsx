@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
 	TASK_DETAIL,
 	type TaskDetail,
-	type TaskItem,
 	type TaskPatch,
 	TOGGLE_TASK_FAVORITE,
 	UPDATE_TASK,
@@ -26,7 +25,9 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
+import { staleTasks } from "@/lib/db";
 import { useQuery } from "@/lib/query";
+import { useOwner } from "@/lib/use-data";
 import { useWorkspace } from "@/lib/workspaces";
 import { DateContent, PickPill, useQ } from "@/workspace/task-bits";
 import { Composer, Conversation } from "./task-conversation";
@@ -66,18 +67,25 @@ export function TaskPage({ id }: { id: string }) {
 	const head = useCollapsingTitle();
 	const accent = useThemeColor("accent");
 	const detail = useQuery(TASK_DETAIL, slug ? { slug, id } : null);
-	// edits shown at once, until the task comes back from the server with them
-	const [pending, setPending] = useState<Record<string, Partial<TaskItem>>>({});
+	const owner = useOwner();
 	const [menu, setMenu] = useState(false);
 	const workspace = detail.data?.workspace;
-	const raw = workspace?.task;
-	const t: TaskDetail | null | undefined = raw && {
-		...raw,
-		...pending[raw.id],
-		subtasks: raw.subtasks.map((s) => ({ ...s, ...pending[s.id] })),
-	};
+	const t: TaskDetail | null | undefined = workspace?.task;
 	const p = workspace?.projects.find((x) => x.id === t?.projectId);
 	const editable = hasRight(p?.myAccess ?? null, "edit");
+
+	/** An edit to this task: on screen at once, then every list of tasks catches up. */
+	const change: TaskCtx["change"] = (send, edit) =>
+		detail.change(
+			() =>
+				send().then(() => {
+					if (owner && slug) void staleTasks(owner, slug);
+				}),
+			edit &&
+				((d) => {
+					if (d.workspace?.task) edit(d.workspace.task);
+				}),
+		);
 
 	async function save(task: { id: string }, patch: TaskPatch) {
 		if (!slug || !t) return;
@@ -103,27 +111,26 @@ export function TaskPage({ id }: { id: string }) {
 		const { title, ...rest } = patch;
 		// one list of people; the single assignee is its first entry
 		if (rest.assigneeIds) rest.assigneeId = rest.assigneeIds[0] ?? null;
-		setPending((all) => ({
-			...all,
-			[task.id]: {
-				...all[task.id],
-				...(rest as Partial<TaskItem>),
-				...(title !== undefined && { name: title }),
+		await change(
+			() =>
+				graphql(UPDATE_TASK, {
+					slug,
+					id: task.id,
+					patch: { ...patch, ...rest },
+				}),
+			(d) => {
+				const x =
+					d.id === task.id ? d : d.subtasks.find((s) => s.id === task.id);
+				if (!x) return;
+				Object.assign(x, rest, title !== undefined && { name: title });
+				if (x !== d && rest.status !== undefined)
+					d.subtaskDone = d.subtasks.filter(
+						(s) => s.status === "completed",
+					).length;
 			},
-		}));
-		try {
-			await graphql(UPDATE_TASK, {
-				slug,
-				id: task.id,
-				patch: { ...patch, ...rest },
-			});
-			await detail.reload();
-		} catch (error) {
-			toast.error("Couldn't update the task", {
-				desc: (error as Error).message,
-			});
-		}
-		setPending(({ [task.id]: _, ...others }) => others);
+		).catch((error: Error) =>
+			toast.error("Couldn't update the task", { desc: error.message }),
+		);
 	}
 
 	const ctx: TaskCtx | null =
@@ -135,6 +142,7 @@ export function TaskPage({ id }: { id: string }) {
 					members: workspace.members,
 					projects: workspace.projects,
 					save,
+					change,
 					reload: detail.reload,
 				}
 			: null;
@@ -232,16 +240,20 @@ export function TaskPage({ id }: { id: string }) {
 							ctx.t.isFavorite ? "solar:star-bold" : "solar:star-linear",
 							ctx.t.isFavorite ? "Unfavorite" : "Favorite",
 							() =>
-								void graphql(TOGGLE_TASK_FAVORITE, {
-									slug: ctx.slug,
-									id: ctx.t.id,
-								})
-									.then(detail.reload)
-									.catch((error: Error) =>
-										toast.error("Couldn't update favorites", {
-											desc: error.message,
+								void change(
+									() =>
+										graphql(TOGGLE_TASK_FAVORITE, {
+											slug: ctx.slug,
+											id: ctx.t.id,
 										}),
-									),
+									(d) => {
+										d.isFavorite = !d.isFavorite;
+									},
+								).catch((error: Error) =>
+									toast.error("Couldn't update favorites", {
+										desc: error.message,
+									}),
+								),
 							ctx.t.isFavorite ? q.amber : q.text2,
 						)}
 						{/* Copy link lives in the ⋯ menu: the header keeps room for the project name */}

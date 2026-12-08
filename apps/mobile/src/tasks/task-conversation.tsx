@@ -125,7 +125,7 @@ function CommentItem({
 	fullAccess,
 	slug,
 	members,
-	reload,
+	change,
 }: TaskCtx & { c: TaskComment; fullAccess: boolean }) {
 	const q = useQ();
 	const accent = useThemeColor("accent");
@@ -134,11 +134,27 @@ function CommentItem({
 	// reactions stay quiet unless they fail: a toast per tap would be noise
 	const toggle = (emoji: string) => {
 		setReacting(false);
-		graphql(REACT_TO_COMMENT, { slug, id: c.id, emoji })
-			.then(reload)
-			.catch((error: Error) =>
-				toast.error("Couldn't react", { desc: error.message }),
-			);
+		change(
+			() => graphql(REACT_TO_COMMENT, { slug, id: c.id, emoji }),
+			(d) => {
+				const x = d.comments.find((y) => y.id === c.id);
+				if (!x) return;
+				const me = members.find((m) => m.isMe)?.name ?? "You";
+				const r = x.reactions.find((y) => y.emoji === emoji);
+				if (r?.mine) {
+					r.count -= 1;
+					r.mine = false;
+					r.names = r.names.filter((n) => n !== me);
+					if (!r.count) x.reactions = x.reactions.filter((y) => y !== r);
+				} else if (r) {
+					r.count += 1;
+					r.mine = true;
+					r.names.push(me);
+				} else x.reactions.push({ emoji, count: 1, mine: true, names: [me] });
+			},
+		).catch((error: Error) =>
+			toast.error("Couldn't react", { desc: error.message }),
+		);
 	};
 	return (
 		<View className="flex-row gap-2.5 py-2.5">
@@ -226,13 +242,14 @@ function CommentItem({
 				ok="Delete comment"
 				danger
 				onConfirm={() =>
-					toast
-						.promise(graphql(DELETE_COMMENT, { slug, id: c.id }).then(reload), {
-							loading: "Deleting comment…",
-							success: "Comment deleted",
-							error: "Couldn't delete the comment",
-						})
-						.catch(() => {})
+					void change(
+						() => graphql(DELETE_COMMENT, { slug, id: c.id }),
+						(d) => {
+							d.comments = d.comments.filter((y) => y.id !== c.id);
+						},
+					).catch((error: Error) =>
+						toast.error("Couldn't delete the comment", { desc: error.message }),
+					)
 				}
 			/>
 		</View>
@@ -293,7 +310,7 @@ function ActivityLines({
 }
 
 /** The comment box at the bottom: @ suggests people, posting adds it at once. */
-export function Composer({ slug, t, members, reload }: TaskCtx) {
+export function Composer({ slug, t, members, change }: TaskCtx) {
 	const q = useQ();
 	const accent = useThemeColor("accent");
 	const onAccent = useThemeColor("accent-foreground");
@@ -324,8 +341,22 @@ export function Composer({ slug, t, members, reload }: TaskCtx) {
 		setText("");
 		setSending(true);
 		try {
-			await graphql(ADD_COMMENT, { slug, taskId: t.id, text: body });
-			await reload();
+			await change(
+				() => graphql(ADD_COMMENT, { slug, taskId: t.id, text: body }),
+				(d) => {
+					d.comments.push({
+						id: `sending-${Date.now()}`,
+						text: body,
+						createdAt: new Date().toISOString(),
+						author: me
+							? { id: me.userId, name: me.name, image: me.image }
+							: null,
+						authorMemberId: me?.id ?? null,
+						isMine: true,
+						reactions: [],
+					});
+				},
+			);
 		} catch (error) {
 			// put the text back so nothing typed is lost
 			setText(body);

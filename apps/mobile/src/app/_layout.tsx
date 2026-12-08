@@ -13,7 +13,6 @@ import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { openTappedNotifications, registerForPush } from "@/lib/push";
 import { keepDataOf } from "@/lib/db";
-import { clearQueryCache } from "@/lib/query";
 import {
 	chooseWorkspace,
 	openSaved,
@@ -93,7 +92,6 @@ function Gate() {
 	}, [userId]);
 	// another account (or none) never sees the last one's data
 	useEffect(() => {
-		clearQueryCache();
 		keepDataOf(userId);
 	}, [userId]);
 	// a new account has no workspace yet: it sets one up first, as on the website

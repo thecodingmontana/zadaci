@@ -50,6 +50,14 @@ export type TaskCtx = {
 	projects: ProjectSummary[];
 	/** saves a change to this task (or one of its subtasks), shown at once */
 	save: (task: { id: string }, patch: TaskPatch) => Promise<void>;
+	/**
+	 * Any other edit: `edit` changes the task on screen at once, `send` tells the server. Rejects
+	 * (with the task put back) if the server refuses.
+	 */
+	change: (
+		send: () => Promise<unknown>,
+		edit?: (t: TaskDetail) => void,
+	) => Promise<void>;
 	reload: () => Promise<unknown>;
 };
 
@@ -379,7 +387,7 @@ export function TaskFields(ctx: TaskCtx) {
 }
 
 /** Time logged on the task, with your own timer (one runs at a time per person). */
-function TimeCell({ slug, t, editable, reload }: TaskCtx) {
+function TimeCell({ slug, t, editable, change }: TaskCtx) {
 	const q = useQ();
 	const onAccent = useThemeColor("accent-foreground");
 	const running = t.myTimerStartedAt;
@@ -402,9 +410,21 @@ function TimeCell({ slug, t, editable, reload }: TaskCtx) {
 	async function flip() {
 		setBusy(true);
 		try {
-			if (running) await graphql(STOP_TIMER, { slug });
-			else await graphql(START_TIMER, { slug, taskId: t.id });
-			await reload();
+			await change(
+				() =>
+					running
+						? graphql(STOP_TIMER, { slug })
+						: graphql(START_TIMER, { slug, taskId: t.id }),
+				(d) => {
+					if (d.myTimerStartedAt)
+						d.timeSpent += Math.floor(
+							(Date.now() - Date.parse(d.myTimerStartedAt)) / 1000,
+						);
+					d.myTimerStartedAt = d.myTimerStartedAt
+						? null
+						: new Date().toISOString();
+				},
+			);
 		} catch (error) {
 			toast.error("Couldn't change the timer", {
 				desc: (error as Error).message,
@@ -451,7 +471,7 @@ function TimeCell({ slug, t, editable, reload }: TaskCtx) {
 }
 
 /** "Blocked by": other tasks in the same project. */
-function DepsCell({ slug, t, editable, reload }: TaskCtx) {
+function DepsCell({ slug, t, editable, change }: TaskCtx) {
 	const owner = useOwner();
 	const siblings = (
 		useRows(owner ? taskData(owner, slug, t.projectId).tasks : null).rows ?? []
@@ -495,13 +515,21 @@ function DepsCell({ slug, t, editable, reload }: TaskCtx) {
 			onPick={(id) =>
 				void toast
 					.promise(
-						graphql(SET_DEPENDENCIES, {
-							slug,
-							id: t.id,
-							dependsOn: t.dependsOn.includes(id)
-								? t.dependsOn.filter((d) => d !== id)
-								: [...t.dependsOn, id],
-						}).then(reload),
+						change(
+							() =>
+								graphql(SET_DEPENDENCIES, {
+									slug,
+									id: t.id,
+									dependsOn: t.dependsOn.includes(id)
+										? t.dependsOn.filter((d) => d !== id)
+										: [...t.dependsOn, id],
+								}),
+							(d) => {
+								d.dependsOn = d.dependsOn.includes(id)
+									? d.dependsOn.filter((x) => x !== id)
+									: [...d.dependsOn, id];
+							},
+						),
 						{
 							loading: "Updating dependencies…",
 							success: "Dependencies updated",

@@ -142,7 +142,7 @@ export function Subtasks({
 	editable,
 	members,
 	save,
-	reload,
+	change,
 }: TaskCtx) {
 	const q = useQ();
 	const [title, setTitle] = useState("");
@@ -154,17 +154,51 @@ export function Subtasks({
 		const name = title.trim();
 		if (!name) return;
 		setTitle("");
+		const now = new Date().toISOString();
 		try {
-			await graphql(CREATE_TASK, {
-				slug,
-				input: {
-					projectId: t.projectId,
-					parentId: t.id,
-					title: name,
-					status: "todo",
+			await change(
+				() =>
+					graphql(CREATE_TASK, {
+						slug,
+						input: {
+							projectId: t.projectId,
+							parentId: t.id,
+							title: name,
+							status: "todo",
+						},
+					}),
+				(d) => {
+					d.subtasks.push({
+						id: `new-${Date.now()}`,
+						key: "",
+						number: 0,
+						name,
+						status: "todo",
+						priority: "none",
+						projectId: d.projectId,
+						parentId: d.id,
+						assigneeId: null,
+						assigneeIds: [],
+						dueDate: null,
+						startDate: null,
+						labels: [],
+						estimate: null,
+						recur: null,
+						sortOrder: d.subtasks.length,
+						completedAt: null,
+						archivedAt: null,
+						createdAt: now,
+						updatedAt: now,
+						isFavorite: false,
+						subtaskCount: 0,
+						subtaskDone: 0,
+						commentCount: 0,
+						attachmentCount: 0,
+						dependsOn: [],
+					});
+					d.subtaskCount += 1;
 				},
-			});
-			await reload();
+			);
 		} catch (error) {
 			setTitle(name);
 			toast.error("Couldn't add the task", { desc: (error as Error).message });
@@ -273,7 +307,7 @@ export function Subtasks({
 }
 
 /** Files on the task: images shown, others by kind; upload from the phone, remove, open. */
-export function Attachments({ slug, t, editable, reload }: TaskCtx) {
+export function Attachments({ slug, t, editable, reload, change }: TaskCtx) {
 	const q = useQ();
 	const [uploading, setUploading] = useState<string[]>([]);
 
@@ -324,11 +358,19 @@ export function Attachments({ slug, t, editable, reload }: TaskCtx) {
 
 	const remove = (id: string, name: string) =>
 		void toast
-			.promise(graphql(REMOVE_ATTACHMENT, { slug, id }).then(reload), {
-				loading: `Removing ${name}…`,
-				success: `Removed ${name}`,
-				error: "Couldn't remove the file",
-			})
+			.promise(
+				change(
+					() => graphql(REMOVE_ATTACHMENT, { slug, id }),
+					(d) => {
+						d.attachments = d.attachments.filter((a) => a.id !== id);
+					},
+				),
+				{
+					loading: `Removing ${name}…`,
+					success: `Removed ${name}`,
+					error: "Couldn't remove the file",
+				},
+			)
 			.catch(() => {});
 
 	return (

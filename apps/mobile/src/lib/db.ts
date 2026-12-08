@@ -21,7 +21,7 @@ import {
 	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
 import { graphql } from "./api";
-import { persist } from "./persist";
+import { persist, persistLocal } from "./persist";
 
 // The workspace's data as local collections (TanStack DB): screens read them live, edits show at
 // once and are put back by themselves if the server refuses, and on the phone they're kept so
@@ -203,6 +203,35 @@ function inboxSet(owner: string, slug: string) {
 	return set;
 }
 
+/** A screen's whole answer from the server, kept under the query and variables it answers. */
+export type Answer = { id: string; data: unknown; at: number };
+/** An edit made on an answer: `run` sends it; if it throws, the edit is put back. */
+export type AnswerEdit = { run?: () => Promise<unknown> };
+const answerSets = new Map<string, Collection<Answer, string>>();
+/** The account's saved answers (lib/query.ts reads and writes them): one table on the phone. */
+export function answersOf(owner: string) {
+	let c = answerSets.get(owner);
+	if (!c) {
+		const send = async ({
+			transaction,
+		}: {
+			transaction: { mutations: { metadata?: unknown }[] };
+		}) => {
+			for (const m of transaction.mutations)
+				await (m.metadata as AnswerEdit | undefined)?.run?.();
+		};
+		c = createCollection(
+			persistLocal(owner, "answers", {
+				getKey: (a: Answer) => a.id,
+				onInsert: send,
+				onUpdate: send,
+			}) as unknown as Parameters<typeof createCollection>[0],
+		) as unknown as Collection<Answer, string>;
+		answerSets.set(owner, c);
+	}
+	return c;
+}
+
 const sets = new Map<
 	string,
 	{ owner: string; all: Rows[]; reload: () => Promise<void> }
@@ -250,6 +279,11 @@ export function keepDataOf(owner: string | null) {
 		if (s.owner === owner) continue;
 		sets.delete(key);
 		for (const x of s.all) void x.cleanup();
+	}
+	for (const [key, c] of answerSets) {
+		if (key === owner) continue;
+		answerSets.delete(key);
+		void c.cleanup();
 	}
 	queryClient.removeQueries({ predicate: (q) => q.queryKey[1] !== owner });
 }
