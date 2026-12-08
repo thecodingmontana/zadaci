@@ -13,8 +13,12 @@ import { Popover } from "radix-ui";
 import { forwardRef } from "react";
 import { EmojiPicker } from "#/components/q/emoji-picker";
 import { cn } from "@zadaci/shared/lib/utils";
-import { CALLOUT_VARIANTS } from "./blocks";
-import { type ListHandle, popup, useListNav } from "./slash-menu";
+import { CALLOUT_VARIANTS } from "@zadaci/shared/notes/blocks";
+import {
+	type ListHandle,
+	popup,
+	useListNav,
+} from "@zadaci/shared/notes/slash-menu";
 
 // Smaller note helpers: ":" to type an emoji, and a table of contents block.
 

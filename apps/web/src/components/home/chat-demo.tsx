@@ -3,7 +3,7 @@ import { Av } from "#/components/q/av";
 import { cn } from "@zadaci/shared/lib/utils";
 import { Stage, useDemoLoop } from "./demo-stage";
 
-// Team chat, drawn with the chat's own classes (src/ui.css .chat-main/.chat-msg/.reacts/.chat-compose):
+// Team chat, drawn with the chat's own classes (@zadaci/shared/ui.css .chat-main/.chat-msg/.reacts/.chat-compose):
 // someone types, their message lands, a reaction is added, and a message @mentions you (Maya).
 // Like the app, new messages simply appear; "is typing…" shows while someone writes.
 

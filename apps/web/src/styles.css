@@ -31,8 +31,8 @@
 
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./ui.css" layer(components);
-@import "./notes.css" layer(components);
+@import "@zadaci/shared/ui.css" layer(components);
+@import "@zadaci/shared/notes/notes.css" layer(components);
 @plugin "@iconify/tailwind4";
 /* the shared package names icons too (onboarding choices, team icons): scan it, or they're never drawn */
 @source "../../../packages/shared/src";
@@ -99,7 +99,7 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* shadcn tokens mapped onto the ported palette (src/ui.css), so both systems share one look in light and dark */
+/* shadcn tokens mapped onto the ported palette (@zadaci/shared/ui.css), so both systems share one look in light and dark */
 :root {
   --radius: 0.625rem;
   --chart-1: oklch(0.646 0.222 41.116);

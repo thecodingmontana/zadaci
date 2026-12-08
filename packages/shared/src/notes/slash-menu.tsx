@@ -9,6 +9,10 @@ import {
 	useState,
 } from "react";
 import { cn } from "@zadaci/shared/lib/utils";
+// the commands the menu runs (toggleCodeBlock, insertTable, setDetails…) are declared by these
+import type {} from "@tiptap/extension-details";
+import type {} from "@tiptap/extension-table";
+import type {} from "@tiptap/starter-kit";
 import { requestEmoji, requestFile, requestInsert } from "./blocks";
 
 // Notion-style "/" menu: type / in the body to pick a block, filter by typing, then
@@ -415,16 +419,22 @@ function place(
 	});
 }
 
-export const SlashCommands = Extension.create({
+export const SlashCommands = Extension.create<{ hide: string[] }>({
 	name: "slashCommands",
+	// commands left out by title (the app hides the ones it can't do yet)
+	addOptions() {
+		return { hide: [] };
+	},
 	addProseMirrorPlugins() {
+		const { hide } = this.options;
 		return [
 			Suggestion<Command, Command>({
 				editor: this.editor,
 				char: "/",
 				// not inside code, where "/" is just a character
 				allow: ({ editor }) => !editor.isActive("codeBlock"),
-				items: ({ query }) => filterCommands(query),
+				items: ({ query }) =>
+					filterCommands(query).filter((c) => !hide.includes(c.title)),
 				command: ({ editor, range, props }) => {
 					props.run(editor.chain().focus().deleteRange(range)).run();
 				},

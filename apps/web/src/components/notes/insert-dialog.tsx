@@ -13,7 +13,7 @@ import {
 } from "@zadaci/shared/lib/note-embeds";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
-import { INSERT_EVENT, type InsertKind } from "./blocks";
+import { INSERT_EVENT, type InsertKind } from "@zadaci/shared/notes/blocks";
 import { ImagePicker } from "./image-picker";
 import { ItemPicker } from "./item-picker";
 
