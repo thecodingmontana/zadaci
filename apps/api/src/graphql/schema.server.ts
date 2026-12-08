@@ -647,8 +647,34 @@ const resolvers = {
 			const user = requireUser(ctx);
 			// The workspace link (only admins see it) or one emailed invite, by its id
 			const found = await findInvite(args.code, user.id);
-			if (!found)
+			if (!found) {
+				// their own invite, already used by a join at the same moment (or an earlier tap):
+				// they're in, so answer with their membership rather than "not valid"
+				const [used] = await db
+					.select({ slug: tables.workspace.slug })
+					.from(tables.workspace_invite_request)
+					.innerJoin(
+						tables.workspace,
+						eq(
+							tables.workspace.id,
+							tables.workspace_invite_request.workspace_id,
+						),
+					)
+					.where(
+						and(
+							eq(tables.workspace_invite_request.id, args.code.trim()),
+							eq(
+								tables.workspace_invite_request.email,
+								user.email.toLowerCase(),
+							),
+							isNull(tables.workspace.deleted_at),
+						),
+					)
+					.limit(1);
+				const [member] = used ? await findWorkspaces(user.id, used.slug) : [];
+				if (member) return member;
 				badInput("This invite link isn't valid anymore. Ask for a new one.");
+			}
 			const { workspace, invite } = found;
 			if (invite && invite.email !== user.email.toLowerCase())
 				badInput(
