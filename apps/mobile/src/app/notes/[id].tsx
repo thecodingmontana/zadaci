@@ -177,7 +177,7 @@ export default function NotePage() {
 				</View>
 			)}
 			{asking?.kind === "icon" && (
-				<View style={StyleSheet.absoluteFill}>
+				<View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
 					<EmojiPicker
 						onClose={() => reply(undefined)}
 						onPick={reply}
@@ -186,8 +186,10 @@ export default function NotePage() {
 				</View>
 			)}
 			{asking?.kind === "cover" && (
-				<View style={StyleSheet.absoluteFill}>
+				<View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>
 					<CoverSheet
+						slug={slug ?? ""}
+						noteId={id}
 						hasCover={asking.has}
 						onPick={reply}
 						onClose={() => reply(undefined)}
