@@ -2,38 +2,13 @@ import { Modal } from "#/components/q/modal";
 
 // Help & resources: who to contact, where the code lives, and who made it.
 
-import { REPO_URL, SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
+import { BUILT_WITH, MAKER } from "@zadaci/shared/lib/credits";
+import { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
 
-export { REPO_URL, SUPPORT_EMAIL };
+export { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL };
 
 export const supportMailto = () =>
 	`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Zadaci support")}`;
-
-// [name, link, logo] — projects without a logo in the icon set get a lettered tile
-const BUILT_WITH: [string, string, string?][] = [
-	["React", "https://react.dev", "icon-[logos--react]"],
-	[
-		"TypeScript",
-		"https://www.typescriptlang.org",
-		"icon-[logos--typescript-icon]",
-	],
-	["TanStack Start", "https://tanstack.com"],
-	["Vite", "https://vite.dev", "icon-[logos--vitejs]"],
-	["Hono", "https://hono.dev", "icon-[logos--hono]"],
-	["GraphQL", "https://graphql.org", "icon-[logos--graphql]"],
-	["GraphQL Yoga", "https://the-guild.dev/graphql/yoga-server"],
-	["Apollo", "https://www.apollographql.com", "icon-[logos--apollostack]"],
-	["Drizzle ORM", "https://orm.drizzle.team", "icon-[logos--drizzle-icon]"],
-	["PostgreSQL", "https://www.postgresql.org", "icon-[logos--postgresql]"],
-	["Better Auth", "https://www.better-auth.com"],
-	["Tiptap", "https://tiptap.dev"],
-	["Tailwind CSS", "https://tailwindcss.com", "icon-[logos--tailwindcss-icon]"],
-	["Radix UI", "https://www.radix-ui.com"],
-	["Motion", "https://motion.dev", "icon-[logos--framer]"],
-	["Iconify", "https://iconify.design"],
-	["Cloudinary", "https://cloudinary.com", "icon-[logos--cloudinary-icon]"],
-	["Oxc", "https://oxc.rs", "icon-[logos--oxc]"],
-];
 
 export function CreditsModal({
 	open,
@@ -47,21 +22,16 @@ export function CreditsModal({
 			<div className="modal-b credits">
 				<a
 					className="credits-maker"
-					href="https://x.com/codewithmontana"
+					href={MAKER.url}
 					target="_blank"
 					rel="noreferrer"
 				>
-					<img
-						src="https://avatars.githubusercontent.com/u/63234437?v=4"
-						alt=""
-						width={44}
-						height={44}
-					/>
+					<img src={MAKER.avatar} alt="" width={44} height={44} />
 					<span className="grow">
 						<span className="faint block" style={{ fontSize: 12 }}>
 							Designed and built by
 						</span>
-						<b>@codewithmontana</b>
+						<b>{MAKER.handle}</b>
 					</span>
 					<span
 						className="icon-[solar--arrow-right-up-linear] size-4 faint"
@@ -92,6 +62,20 @@ export function CreditsModal({
 						))}
 					</ul>
 				</div>
+				{/* the heart in GitHub Sponsors' pink, clear in both themes */}
+				<a
+					className="btn btn-secondary btn-sm justify-center"
+					href={SPONSOR_URL}
+					target="_blank"
+					rel="noreferrer"
+				>
+					<span
+						className="icon-[solar--heart-bold] size-4"
+						style={{ color: "#db61a2" }}
+						aria-hidden="true"
+					/>
+					Sponsor on GitHub
+				</a>
 				<div className="credits-links">
 					<a
 						className="btn btn-secondary btn-sm grow"

@@ -40,6 +40,4 @@ export function wsTitle(
 	return ws?.workspaceName ? `${page} - ${ws.workspaceName}` : page;
 }
 
-/** Where people reach a person: support links and the reply-to on every email. */
-export const SUPPORT_EMAIL = "thecodingmontana@gmail.com";
-export const REPO_URL = "https://github.com/thecodingmontana/zadaci";
+export { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL } from "./credits";

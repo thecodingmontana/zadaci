@@ -1,11 +1,13 @@
 import * as Application from "expo-application";
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
 import { NOTIFICATION_COUNTS, SHELL } from "@zadaci/shared/graphql/operations";
 import { ROLE_LABEL } from "@zadaci/shared/lib/preferences";
+import { SPONSOR_URL } from "@zadaci/shared/lib/credits";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { authClient, signOut } from "@/lib/auth";
@@ -259,6 +261,18 @@ export default function More() {
 								</Text>
 							)
 						}
+					/>
+					<Row
+						icon="hugeicons:favourite"
+						label="Credits"
+						onPress={() => router.push("/credits")}
+					/>
+					<Row
+						icon="solar:heart-linear"
+						tint="#db61a2"
+						label="Sponsor Zadaci"
+						external
+						onPress={() => void WebBrowser.openBrowserAsync(SPONSOR_URL)}
 					/>
 					<Row
 						icon="logOut"
