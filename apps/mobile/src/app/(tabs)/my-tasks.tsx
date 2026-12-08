@@ -23,7 +23,6 @@ import {
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
 import { Icon, type IconName } from "@/icons";
-import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { projectColor, SkeletonCards } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
@@ -36,6 +35,14 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { useTasks } from "@/workspace/tasks";
+import { CalendarView } from "@/tasks/calendar-view";
+import { TaskViewProvider } from "@/tasks/context";
+import { Seg, useMode } from "@/tasks/workspace-tasks";
+
+const MODES = [
+	["list", "List", "solar:list-linear"],
+	["calendar", "Calendar", "solar:calendar-linear"],
+] as const;
 
 // The website's My Tasks (components/tasks/workspace-tasks.tsx MyTasks + toolbar.tsx): mine,
 // searched, filtered and sorted, in Overdue / Today / Upcoming / Completed.
@@ -61,6 +68,10 @@ const FIELDS: [FilterField, string, { id: string; name: string }[]][] = [
 export default function MyTasks() {
 	const slug = useWorkspace();
 	const t = useTasks(slug);
+	const [mode, setMode] = useMode<"list" | "calendar">("my", [
+		"list",
+		"calendar",
+	]);
 	const q = useQ();
 	const onAccent = useThemeColor("accent-foreground");
 	const accent = useThemeColor("accent");
@@ -208,40 +219,7 @@ export default function MyTasks() {
 			<View className="gap-3 px-4 pt-5">
 				<PageHead title="My Tasks" sub={t.ws ? sub : undefined}>
 					<View className="flex-row items-center gap-2">
-						<View
-							className="flex-row rounded-lg p-0.5"
-							style={{ backgroundColor: q.surface2 }}
-						>
-							{(
-								[
-									["list", "List", "solar:list-linear"],
-									["calendar", "Calendar", "solar:calendar-linear"],
-								] as const
-							).map(([k, n, icon]) => (
-								<Pressable
-									key={k}
-									accessibilityRole="tab"
-									accessibilityState={{ selected: k === "list" }}
-									// shortcut: the calendar view opens on the website until the app has it
-									onPress={() =>
-										k === "calendar" && openOnWebsite(`/w/${slug}/my-tasks`)
-									}
-									className={`h-8 flex-row items-center gap-1.5 rounded-md px-2.5 ${k === "list" ? "bg-surface" : ""}`}
-								>
-									<Icon
-										name={icon}
-										size={13}
-										color={k === "list" ? undefined : q.text2}
-									/>
-									<Text
-										className="font-medium text-sm text-foreground"
-										style={k === "list" ? undefined : { color: q.text2 }}
-									>
-										{n}
-									</Text>
-								</Pressable>
-							))}
-						</View>
+						<Seg value={mode} options={MODES} onPick={setMode} />
 						<Button
 							size="sm"
 							onPress={() =>
@@ -397,7 +375,11 @@ export default function MyTasks() {
 					/>
 				</View>
 			</View>
-			{!t.ws ? (
+			{mode === "calendar" && slug && t.ws ? (
+				<TaskViewProvider slug={slug} assigneeId={t.meId}>
+					<CalendarView tasks={mine} storageKey="my" />
+				</TaskViewProvider>
+			) : !t.ws ? (
 				<View className="px-4 pt-4">
 					{t.error ? (
 						<Text className="font-normal text-sm text-danger">{t.error}</Text>

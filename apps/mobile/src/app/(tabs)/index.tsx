@@ -240,7 +240,7 @@ export default function Home() {
 						"Open tasks",
 						open.length,
 						`${open.filter((x) => x.assigneeId === t.meId).length} assigned to you`,
-						() => openOnWebsite(`/w/${slug}/tasks`),
+						() => router.push("/tasks"),
 					)}
 				</View>
 				<View className="flex-row">
@@ -249,7 +249,7 @@ export default function Home() {
 						"Completed",
 						doneWk.length,
 						"this week",
-						() => openOnWebsite(`/w/${slug}/tasks`),
+						() => router.push("/tasks"),
 						undefined,
 						q.green,
 					)}
@@ -507,7 +507,7 @@ export default function Home() {
 					<GhostLink
 						label="Calendar"
 						icon="solar:calendar-linear"
-						onPress={() => openOnWebsite(`/w/${slug}/calendar`)}
+						onPress={() => router.push("/calendar")}
 					/>
 				}
 			>

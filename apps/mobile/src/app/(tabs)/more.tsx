@@ -22,13 +22,23 @@ import { Avatar, TabScreen } from "@/workspace/parts";
 /** The sections the app has its own pages for; the rest open on the website for now. */
 const IN_APP: Record<
 	string,
-	"/inbox" | "/projects" | "/settings" | "/overview" | "/chat"
+	| "/inbox"
+	| "/projects"
+	| "/settings"
+	| "/overview"
+	| "/chat"
+	| "/tasks"
+	| "/calendar"
+	| "/timeline"
 > = {
 	overview: "/overview",
 	settings: "/settings",
 	inbox: "/inbox",
 	projects: "/projects",
 	chat: "/chat",
+	tasks: "/tasks",
+	calendar: "/calendar",
+	timeline: "/timeline",
 };
 
 const SECTIONS: {

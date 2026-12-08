@@ -17,7 +17,12 @@ import {
 	TimelineView,
 	useTimelineState,
 } from "./timeline-view";
-import { PROJECT_FIELDS, useViewState, ViewToolbar } from "./toolbar";
+import {
+	ALL_FIELDS,
+	PROJECT_FIELDS,
+	useViewState,
+	ViewToolbar,
+} from "./toolbar";
 import { Refresh } from "@/workspace/refresh";
 
 // A project's task tabs, as the website's (components/tasks/project-tasks.tsx): the toolbar,
@@ -55,15 +60,19 @@ export function ProjectTasks({
 	);
 }
 
-function Body({
+/** One view of the tasks: a project's (projectId) or, without one, every project's. */
+export function Body({
 	slug,
 	projectId,
 	savedView,
 	type,
 	milestones,
+	extra,
 }: {
 	slug: string;
-	projectId: string;
+	projectId?: string;
+	/** the workspace pages: a switch between layouts, before New task */
+	extra?: ReactNode;
 	savedView?: SavedView;
 	type: TaskViewType;
 	milestones: { id: string; name: string; date: string; color: string }[];
@@ -73,23 +82,38 @@ function Body({
 	const onAccent = useThemeColor("accent-foreground");
 	const accent = useThemeColor("accent");
 	const [view, setView] = useViewState(
-		savedView ? `sv:${savedView.id}` : `p:${projectId}`,
+		savedView
+			? `sv:${savedView.id}`
+			: projectId
+				? `p:${projectId}`
+				: `ws:${type}`,
 		{
-			hidden: ["start", "created", "deps", "project"],
+			hidden: ["start", "created", "deps", ...(projectId ? ["project"] : [])],
 			...(savedView && { filters: savedView.filters }),
 		},
 	);
-	const [tl, setTl] = useTimelineState(projectId, "status");
+	const [tl, setTl] = useTimelineState(
+		projectId ?? "ws",
+		projectId ? "status" : "project",
+	);
 	const [todayTick, setTodayTick] = useState(0);
 	const shown = applyView(tasks, view, {
 		assignee: (id) => member(id)?.name ?? "zzz",
 		project: (id) => project(id)?.title ?? "",
 	});
 	const groups = groupTasks(shown, view.group, { members, projects });
-	const editable = canEdit(projectId);
-	const add = editable
-		? () => router.push({ pathname: "/new-task", params: { projectId } })
-		: undefined;
+	const editable = projectId
+		? canEdit(projectId)
+		: projects.some((p) => canEdit(p.id));
+	// the website's workspace timeline has no New task
+	const add =
+		editable && (projectId || type !== "timeline")
+			? () =>
+					router.push({
+						pathname: "/new-task",
+						params: projectId ? { projectId } : {},
+					})
+			: undefined;
 	const addBtn = add && (
 		<Button size="sm" onPress={add}>
 			<Icon name="hugeicons:plus-sign" size={13} color={onAccent} />
@@ -98,7 +122,9 @@ function Body({
 	);
 	const right = (
 		<View className="flex-row items-center gap-1">
+			{extra}
 			{editable &&
+				projectId &&
 				(savedView ? (
 					<SavedViewMenu slug={slug} projectId={projectId} view={savedView} />
 				) : (
@@ -115,7 +141,7 @@ function Body({
 		<ViewToolbar
 			view={view}
 			setView={setView}
-			fields={PROJECT_FIELDS}
+			fields={projectId ? PROJECT_FIELDS : ALL_FIELDS}
 			group={opts.group ?? true}
 			extra={opts.extra}
 			right={right}
@@ -193,7 +219,8 @@ function Body({
 						<BoardView
 							tasks={shown}
 							projectId={projectId}
-							storageKey={projectId}
+							showProject={!projectId}
+							storageKey={projectId ?? "tasks"}
 							sort={view.sort}
 						/>
 					) : (
@@ -205,7 +232,13 @@ function Body({
 		return (
 			<View className="flex-1">
 				{toolbar({
-					extra: <ColumnsMenu view={view} setView={setView} hideProject />,
+					extra: (
+						<ColumnsMenu
+							view={view}
+							setView={setView}
+							hideProject={!!projectId}
+						/>
+					),
 				})}
 				{waiting ??
 					(!tasks.length ? (
@@ -231,7 +264,7 @@ function Body({
 					<CalendarView
 						tasks={shown}
 						projectId={projectId}
-						storageKey={projectId}
+						storageKey={projectId ?? "ws"}
 					/>
 				)}
 			</View>
