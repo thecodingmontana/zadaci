@@ -41,16 +41,54 @@ export const CodeBlock = CodeBlockBase.extend({
 	},
 });
 
-/** A task, bookmark, project or page shown as a card; tapping it calls `open(kind, id)`. */
+/** A card's live details, as the app looks them up for this reader (null: they can't see it). */
+export type EmbedCard = {
+	title: string;
+	sub: string | null;
+	/** the task's status or the project's colour */
+	color: string;
+	/** a finished task */
+	done: boolean;
+	/** a page's emoji */
+	emoji: string | null;
+};
+
+/** The card's mark: a task's status ring, a project's dot, a bookmark or a page. */
+function cardMark(kind: string, card: EmbedCard | null) {
+	if (kind === "task") {
+		const ring = el("span", "embed-ring");
+		ring.style.borderColor = card?.color ?? "var(--q-text-3)";
+		if (card?.done) ring.style.background = card.color;
+		return ring;
+	}
+	if (kind === "project") {
+		const dot = el("span", "pdot");
+		dot.style.setProperty("--c", card?.color ?? "var(--q-text-3)");
+		return dot;
+	}
+	if (kind === "note" && card?.emoji) return el("span", "", card.emoji);
+	return el(
+		"span",
+		kind === "note"
+			? "icon-[solar--document-text-linear] size-[15px]"
+			: "icon-[solar--bookmark-linear] size-[15px]",
+	);
+}
+
+/**
+ * A task, bookmark, project or page shown as a live card, as on the website: its title and
+ * details as this reader may see them ("No access" otherwise); tapping it calls `open(kind, id)`.
+ */
 export const ItemEmbed = Node.create<{
 	open: (kind: string, id: string) => void;
+	lookup: (kind: string, id: string) => Promise<EmbedCard | null>;
 }>({
 	name: "itemEmbed",
 	group: "block",
 	atom: true,
 	draggable: true,
 	addOptions() {
-		return { open: () => {} };
+		return { open: () => {}, lookup: async () => null };
 	},
 	addAttributes() {
 		return { kind: { default: "task" }, id: { default: "" } };
@@ -82,11 +120,25 @@ export const ItemEmbed = Node.create<{
 			const card = el("button", "item-embed");
 			card.setAttribute("type", "button");
 			card.contentEditable = "false";
-			card.append(
-				el("span", "item-embed-title", KIND[node.attrs.kind] ?? "Item"),
-				el("span", "item-embed-sub", "Tap to open"),
-			);
-			card.onclick = () => this.options.open(node.attrs.kind, node.attrs.id);
+			const { kind, id } = node.attrs as { kind: string; id: string };
+			const fill = (title: string, sub: string | null, c: EmbedCard | null) => {
+				card.replaceChildren(
+					cardMark(kind, c),
+					el("span", "item-embed-title", title),
+					...(sub ? [el("span", "item-embed-sub", sub)] : []),
+				);
+			};
+			fill(`${KIND[kind] ?? "Item"}…`, null, null);
+			card.setAttribute("aria-busy", "true");
+			this.options
+				.lookup(kind, id)
+				.catch(() => null)
+				.then((c) => {
+					card.removeAttribute("aria-busy");
+					card.classList.toggle("is-empty", !c);
+					fill(c?.title ?? "No access", c?.sub ?? null, c);
+				});
+			card.onclick = () => this.options.open(kind, id);
 			dom.append(card);
 			return { dom };
 		};

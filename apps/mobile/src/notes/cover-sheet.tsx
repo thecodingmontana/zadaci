@@ -11,20 +11,18 @@ import {
 	View,
 } from "react-native";
 import {
-	NOTE_COVER_UPLOAD,
 	UNSPLASH,
 	UNSPLASH_ENABLED,
 	UNSPLASH_PICKED,
 	type UnsplashPhoto,
 } from "@zadaci/shared/graphql/note-operations";
-import { maxUpload } from "@zadaci/shared/lib/files";
 import { COVER_GALLERY, isCoverLink } from "@zadaci/shared/lib/note-covers";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
-import { uploadable } from "@/lib/upload";
 import { Segments } from "@/workspace/parts";
+import { uploadToNote } from "./upload";
 import { Sheet } from "@/workspace/sheet";
 import { noOutline, useQ } from "@/workspace/task-bits";
 
@@ -37,22 +35,25 @@ export function CoverSheet({
 	slug,
 	noteId,
 	hasCover,
+	image,
 	onPick,
 	onClose,
 }: {
 	slug: string;
 	noteId: string;
 	hasCover: boolean;
+	/** the Image block: an image for the page (no colours, nothing to remove) */
+	image?: boolean;
 	/** a cover ("gallery:<key>" or an image's https address), or null to remove it */
 	onPick: (cover: string | null) => void;
 	onClose: () => void;
 }) {
 	// the Unsplash tab only shows when the server has a key for it
 	const unsplash = !!useQuery(UNSPLASH_ENABLED, {}).data?.unsplashEnabled;
-	const [tab, setTab] = useState<Tab>("gallery");
+	const [tab, setTab] = useState<Tab>(image ? "upload" : "gallery");
 	const [busy, setBusy] = useState(false);
 	const tabs: { key: Tab; label: string }[] = [
-		{ key: "gallery", label: "Gallery" },
+		...(image ? [] : [{ key: "gallery" as const, label: "Gallery" }]),
 		{ key: "upload", label: "Upload" },
 		{ key: "link", label: "Link" },
 		...(unsplash ? [{ key: "unsplash" as const, label: "Unsplash" }] : []),
@@ -60,11 +61,12 @@ export function CoverSheet({
 
 	return (
 		<Sheet
-			title="Cover"
+			title={image ? "Add an image" : "Cover"}
 			busy={busy}
 			onClose={onClose}
 			footer={
-				hasCover && (
+				hasCover &&
+				!image && (
 					<Button
 						variant="secondary"
 						isDisabled={busy}
@@ -143,30 +145,11 @@ function Upload({
 		});
 		const file = picked.canceled ? null : picked.assets[0];
 		if (!file) return;
-		const type = file.mimeType ?? "";
-		if (!type.startsWith("image/")) return toast.error("Pick an image file");
-		const max = maxUpload(type);
-		if ((file.size ?? 0) > max)
-			return toast.error(
-				`${file.name} is over ${max / 1024 / 1024} MB, the limit for images`,
-			);
+		if (!(file.mimeType ?? "").startsWith("image/"))
+			return toast.error("Pick an image file");
 		setBusy(true);
 		try {
-			const { noteCoverUpload: slot } = await graphql(NOTE_COVER_UPLOAD, {
-				slug,
-				id: noteId,
-			});
-			const body = new FormData();
-			body.append("file", uploadable(file));
-			body.append("api_key", slot.apiKey);
-			body.append("timestamp", String(slot.timestamp));
-			body.append("signature", slot.signature);
-			body.append("public_id", slot.publicId);
-			body.append("folder", slot.folder);
-			const res = await fetch(slot.url, { method: "POST", body });
-			if (!res.ok) throw new Error("Upload failed");
-			const sent = (await res.json()) as { secure_url: string };
-			onPick(sent.secure_url);
+			onPick(await uploadToNote(slug, noteId, file));
 		} catch (e) {
 			toast.error("Couldn't upload the image", {
 				desc: (e as Error).message,

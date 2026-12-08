@@ -25,7 +25,11 @@ import { useEffect, useRef, useState } from "react";
 import type { NotePerson } from "@zadaci/shared/graphql/note-operations";
 import {
 	Callout,
+	EMOJI_EVENT,
 	Embed,
+	FILE_EVENT,
+	INSERT_EVENT,
+	type InsertKind,
 	MediaLayout,
 	NoteFile,
 } from "@zadaci/shared/notes/blocks";
@@ -35,29 +39,31 @@ import { peopleMention } from "@zadaci/shared/notes/mention";
 import { SlashCommands } from "@zadaci/shared/notes/slash-menu";
 import { coverBackground } from "@zadaci/shared/lib/note-covers";
 import { cn } from "@zadaci/shared/lib/utils";
-import { CodeBlock, ItemEmbed, LinkCard, TableOfContents } from "./blocks";
+import {
+	CodeBlock,
+	type EmbedCard,
+	ItemEmbed,
+	LinkCard,
+	TableOfContents,
+} from "./blocks";
 
 // A note's page in the app: the website's editor (its blocks, "/" menu, "@" people and styles
 // from @zadaci/shared/notes), run as web code in a webview by Expo. It only edits: the native
 // screen (app/notes/[id].tsx) saves what `onChange` hands it, through the app's data layer.
 
-// "/" entries that need pickers the app doesn't have yet (uploads, embeds, a formula prompt)
-const NOT_YET = [
-	"Image",
-	"YouTube",
-	"Embed",
-	"File",
-	"Audio",
-	"Task",
-	"Bookmark",
-	"Project",
-	"Link",
-	"Emoji",
-	"Math",
-	"Inline math",
-];
 // typing is sent this long after it stops, so the bridge isn't crossed on every key
 const SEND_MS = 400;
+
+/** What a block asks the app for: a link, an item, an image, a file, an emoji or a formula. */
+export type BlockAsk = {
+	kind: InsertKind | "file" | "audio" | "emoji" | "math";
+	/** the formula being changed */
+	latex?: string;
+};
+/** The app's answer: a block (or text) for the cursor, or a formula ("" removes it). */
+export type BlockAnswer =
+	| { content: Record<string, unknown> | string }
+	| { latex: string };
 
 export type NotePatch = {
 	title?: string;
@@ -82,6 +88,8 @@ export default function NoteEditor({
 	openItem,
 	pickIcon,
 	pickCover,
+	askBlock,
+	lookup,
 }: {
 	/** the page when the editor opens; later changes to it are ignored (it's the editor's now) */
 	doc: unknown;
@@ -101,6 +109,10 @@ export default function NoteEditor({
 	pickIcon: (hasIcon: boolean) => Promise<string | null | undefined>;
 	/** the app's cover sheet: a cover, null to remove it, undefined when closed */
 	pickCover: (hasCover: boolean) => Promise<string | null | undefined>;
+	/** the app's sheet for a block's link, item, image, file, emoji or formula */
+	askBlock: (ask: BlockAsk) => Promise<BlockAnswer | undefined>;
+	/** a task, project or bookmark card's live details, as this reader may see them */
+	lookup: (kind: string, id: string) => Promise<EmbedCard | null>;
 	dom?: import("expo/dom").DOMProps;
 }) {
 	const [title, setTitle] = useState(startTitle);
@@ -125,8 +137,8 @@ export default function NoteEditor({
 		timer.current = setTimeout(send, SEND_MS);
 	};
 	// the "@" picker and the callbacks read the latest props each time
-	const latest = useRef({ people, openLink, openItem });
-	latest.current = { people, openLink, openItem };
+	const latest = useRef({ people, openLink, openItem, askBlock, lookup });
+	latest.current = { people, openLink, openItem, askBlock, lookup };
 	const canEdit = editable && !blocked;
 
 	const editor = useEditor({
@@ -156,7 +168,7 @@ export default function NoteEditor({
 			Placeholder.configure({
 				placeholder: "Write something, or type / for blocks",
 			}),
-			SlashCommands.configure({ hide: NOT_YET }),
+			SlashCommands,
 			CodeBlock,
 			Image.configure({ allowBase64: false }),
 			Youtube.configure({ nocookie: true, modestBranding: true }),
@@ -170,10 +182,17 @@ export default function NoteEditor({
 			NoteFile,
 			TableOfContents,
 			peopleMention(() => latest.current.people),
-			Mathematics.configure({ katexOptions: { throwOnError: false } }),
+			Mathematics.configure({
+				inlineOptions: {
+					onClick: (node, pos) => editMath("inline", node, pos),
+				},
+				blockOptions: { onClick: (node, pos) => editMath("block", node, pos) },
+				katexOptions: { throwOnError: false },
+			}),
 			Typography,
 			ItemEmbed.configure({
 				open: (kind, id) => void latest.current.openItem(kind, id),
+				lookup: (kind, id) => latest.current.lookup(kind, id),
 			}),
 			LinkCard.configure({
 				open: (url) => void latest.current.openLink(url),
@@ -186,6 +205,57 @@ export default function NoteEditor({
 
 	useEffect(() => {
 		editor?.setEditable(canEdit, false);
+	}, [editor, canEdit]);
+	// a formula opens the app's formula sheet (as the website's prompt); empty removes it
+	const editorRef = useRef(editor);
+	editorRef.current = editor;
+	async function editMath(
+		kind: "inline" | "block",
+		node: { attrs: Record<string, unknown> },
+		pos: number,
+	) {
+		const ed = editorRef.current;
+		if (!ed?.isEditable) return;
+		const answer = await latest.current.askBlock({
+			kind: "math",
+			latex: String(node.attrs.latex ?? ""),
+		});
+		if (!answer || !("latex" in answer)) return;
+		const latex = answer.latex.trim();
+		const chain = ed.chain().setNodeSelection(pos);
+		if (!latex)
+			(kind === "inline"
+				? chain.deleteInlineMath()
+				: chain.deleteBlockMath()
+			).run();
+		else
+			(kind === "inline"
+				? chain.updateInlineMath({ latex })
+				: chain.updateBlockMath({ latex })
+			).run();
+	}
+	// the "/" blocks that ask for something first (a link, an item, a file, an emoji): the app's
+	// sheet answers, and the block goes where the cursor was
+	useEffect(() => {
+		if (!editor || !canEdit) return;
+		const ask = (kind: BlockAsk["kind"]) => async () => {
+			const answer = await latest.current.askBlock({ kind });
+			if (!answer || !("content" in answer) || editor.isDestroyed) return;
+			editor.chain().focus().insertContent(answer.content).run();
+		};
+		const onInsert = (e: Event) =>
+			void ask((e as CustomEvent<InsertKind>).detail)();
+		const onFile = (e: Event) =>
+			void ask((e as CustomEvent<"file" | "audio">).detail)();
+		const onEmoji = () => void ask("emoji")();
+		window.addEventListener(INSERT_EVENT, onInsert);
+		window.addEventListener(FILE_EVENT, onFile);
+		window.addEventListener(EMOJI_EVENT, onEmoji);
+		return () => {
+			window.removeEventListener(INSERT_EVENT, onInsert);
+			window.removeEventListener(FILE_EVENT, onFile);
+			window.removeEventListener(EMOJI_EVENT, onEmoji);
+		};
 	}, [editor, canEdit]);
 	useEffect(
 		() => (editor ? watchMediaLoading(editor.view.dom) : undefined),
