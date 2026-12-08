@@ -11,33 +11,20 @@ import { PRIORITIES, taskStatus } from "@zadaci/shared/lib/tasks";
 import { copy } from "#/lib/toast";
 import {
 	type Item,
-	ItemList,
 	itemsOf,
+	READ_ONLY,
+	SUGGESTIONS,
+	withMentions,
+} from "@zadaci/shared/lib/ai/zad";
+import {
+	ItemList,
 	MentionPicker,
 	MessageText,
-	mentionToken,
 	ThinkingCard,
 	useOpenItem,
 } from "./assistant-parts";
 
 // The assistant's chat: your messages, its streamed answers, and the work behind each one.
-
-// Zad's tools that only look things up; every other tool changes something
-const READ_ONLY = new Set([
-	"searchItems",
-	"listTasks",
-	"listProjects",
-	"getItem",
-	"listMembers",
-]);
-
-const SUGGESTIONS = [
-	"Plan my week",
-	"What's due this week?",
-	"What's overdue?",
-	"How are my projects doing?",
-	"Add a task to send the invoice on Friday",
-];
 
 export function AssistantChat({
 	slug,
@@ -156,13 +143,7 @@ export function AssistantChat({
 	};
 
 	const send = (value: string) => {
-		// longest names first, so "@Alpha" never eats part of "@Alpha launch"
-		const body = [...shown]
-			.sort((a, b) => b.label.length - a.label.length)
-			.reduce(
-				(t, item) => t.split(`@${item.label}`).join(mentionToken(item)),
-				value.trim(),
-			);
+		const body = withMentions(value, shown);
 		if (!body || isLoading || body.length > MAX_MESSAGE) return;
 		setText("");
 		setPicked([]);

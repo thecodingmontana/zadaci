@@ -4,122 +4,19 @@ import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import { StatusIcon } from "#/components/q/status-icon";
 import { SEARCH, SHELL } from "@zadaci/shared/graphql/operations";
-import { TASK_STATUSES } from "@zadaci/shared/lib/tasks";
+import {
+	type Item,
+	itemsOf,
+	MENTION,
+	stepLabel,
+	type ToolCall,
+	uniqueItems,
+} from "@zadaci/shared/lib/ai/zad";
 import { cn } from "@zadaci/shared/lib/utils";
 
-// How the assistant's work shows in the chat: a "Thinking" card with each step and what it found
+// How the assistant's work shows in the chat (what it means lives in @zadaci/shared/lib/ai/zad): a "Thinking" card with each step and what it found
 // (like the reference recording), the tasks, projects and notes it touched as a list you can
 // open, and @mentions in messages.
-
-export type Item = {
-	kind: "task" | "project" | "note";
-	id: string;
-	label: string;
-	/** a task's status id, for its icon */
-	status?: string;
-	/** a task's project, or a project's colour */
-	sub?: string;
-};
-
-type ToolCall = { name: string; input?: unknown; output?: unknown };
-
-const parse = (v: unknown) => {
-	if (typeof v !== "string") return v;
-	try {
-		return JSON.parse(v);
-	} catch {
-		return null;
-	}
-};
-
-const statusId = (name: unknown) =>
-	TASK_STATUSES.find((s) => s.name === name || s.id === name)?.id ?? "todo";
-
-type Row = Record<string, unknown>;
-const task = (t: Row): Item => ({
-	kind: "task",
-	id: String(t.id),
-	label: [t.key, t.title ?? t.name].filter(Boolean).join(" "),
-	status: statusId(t.status),
-	sub: typeof t.project === "string" ? t.project : undefined,
-});
-
-/** The items a tool call found or changed, from its result. */
-export function itemsOf(call: ToolCall): Item[] {
-	const out = parse(call.output) as Row | null;
-	const input = parse(call.input) as Row | null;
-	if (!out || typeof out !== "object" || "error" in out) return [];
-	const rows = (v: unknown) => (Array.isArray(v) ? (v as Row[]) : []);
-	const items: Item[] = [
-		...rows(out.tasks).map(task),
-		...rows(out.changed)
-			.filter((c) => c.id)
-			.map(task),
-		...rows(out.projects).map((p) => ({
-			kind: "project" as const,
-			id: String(p.id),
-			label: String(p.title),
-		})),
-		...rows(out.notes).map((n) => ({
-			kind: "note" as const,
-			id: String(n.id),
-			label: String(n.title || "Untitled"),
-		})),
-	];
-	const created = out.created as Row | undefined;
-	if (created?.id)
-		items.push(
-			call.name === "createNote"
-				? { kind: "note", id: String(created.id), label: String(created.title) }
-				: task(created),
-		);
-	if (call.name === "getItem" && out.id && input?.kind !== "bookmark")
-		items.push(
-			input?.kind === "note"
-				? { kind: "note", id: String(out.id), label: String(out.title) }
-				: task(out),
-		);
-	return items;
-}
-
-/** What a step reads as, while it runs and once it's done. */
-const STEP: Record<string, [string, string]> = {
-	searchItems: ["Searching the workspace", "Searched the workspace"],
-	listTasks: ["Looking at tasks", "Looked at tasks"],
-	listProjects: ["Looking at projects", "Looked at projects"],
-	getItem: ["Opening an item", "Opened an item"],
-	createTask: ["Creating a task", "Created a task"],
-	updateTask: ["Updating tasks", "Updated tasks"],
-	addTag: ["Adding a tag", "Added a tag"],
-	bulkUpdateTasks: ["Updating tasks", "Updated tasks"],
-	moveTask: ["Moving a task", "Moved a task"],
-	addComment: ["Adding a comment", "Added a comment"],
-	createNote: ["Writing a note", "Wrote a note"],
-	deleteTasks: ["Deleting tasks", "Deleted tasks"],
-	listMembers: ["Looking at people", "Looked at people"],
-	assignTasks: ["Assigning tasks", "Assigned tasks"],
-	addSubtask: ["Adding a subtask", "Added a subtask"],
-	restoreTasks: ["Restoring tasks", "Restored tasks"],
-	duplicateTask: ["Copying a task", "Copied a task"],
-	timer: ["Updating the timer", "Updated the timer"],
-	createProject: ["Creating a project", "Created a project"],
-	updateProject: ["Updating a project", "Updated a project"],
-	archiveProject: ["Archiving a project", "Archived a project"],
-	addMilestone: ["Adding a milestone", "Added a milestone"],
-	editNote: ["Editing a note", "Edited a note"],
-	commentOnNote: ["Commenting on a note", "Commented on a note"],
-	saveBookmark: ["Saving a bookmark", "Saved a bookmark"],
-};
-
-function stepLabel(call: ToolCall, done: boolean) {
-	const [doing, did] = STEP[call.name] ?? [call.name, call.name];
-	const q = (parse(call.input) as Row | null)?.query;
-	return call.name === "searchItems" && typeof q === "string"
-		? `${done ? "Searched" : "Searching"} for “${q}”`
-		: done
-			? did
-			: doing;
-}
 
 /** Opens an item: a task in the drawer, a project or note on its page. */
 export function useOpenItem(slug: string) {
@@ -274,13 +171,7 @@ export function ItemList({
 	items: Item[];
 	onOpen: (item: Item) => void;
 }) {
-	const seen = new Set<string>();
-	const unique = items.filter((i) => {
-		const k = `${i.kind}-${i.id}`;
-		if (seen.has(k)) return false;
-		seen.add(k);
-		return true;
-	});
+	const unique = uniqueItems(items);
 	if (!unique.length) return null;
 	return (
 		<ul className="ai-items">
@@ -305,13 +196,6 @@ export function ItemList({
 		</ul>
 	);
 }
-
-// @[ALP-1 Wireframes](task:abc123): how a mention is written into a message
-const MENTION =
-	/@\[([^\]]{1,120})\]\((task|project|note):([A-Za-z0-9_-]{1,32})\)/g;
-
-export const mentionToken = (item: Item) =>
-	`@[${item.label.replace(/[[\]]/g, "")}](${item.kind}:${item.id})`;
 
 /** One line of text with **bold** and `code`. */
 function inline(text: string, key: string) {

@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import {
 	ItemList,
-	itemsOf,
 	MessageText,
 	ThinkingCard,
 } from "#/components/ai/assistant-parts";
+import { itemsOf } from "@zadaci/shared/lib/ai/zad";
 import { Stage, useDemoLoop } from "./demo-stage";
 
 // Zad's side panel, built from the assistant's own parts (ThinkingCard, MessageText, ItemList)
