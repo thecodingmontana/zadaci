@@ -243,7 +243,12 @@ export function EmojiPicker({
 										pressed ? { backgroundColor: pressedBg } : undefined
 									}
 								>
-									<Text className="text-2xl text-foreground">
+									{/* a fixed size: with a large phone font the glyph outgrew its cell and was cut */}
+									<Text
+										allowFontScaling={false}
+										className="text-foreground"
+										style={{ fontSize: 24, lineHeight: 32 }}
+									>
 										{inTone(x, tone)}
 									</Text>
 								</Pressable>

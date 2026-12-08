@@ -1,11 +1,10 @@
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
-import { Button, Spinner, useThemeColor } from "heroui-native";
+import { Button, useThemeColor } from "heroui-native";
 import { type ComponentRef, useRef, useState } from "react";
 import {
 	Alert,
 	KeyboardAvoidingView,
-	Platform,
 	Pressable,
 	ScrollView,
 	Text,
@@ -44,6 +43,7 @@ import {
 } from "@/zad/parts";
 import { useZad } from "@/zad/use-zad";
 import { useTasksData } from "@/workspace/data";
+import { SkeletonRows } from "@/workspace/parts";
 
 // Zad, as the website's side panel (components/ai/assistant-panel.tsx and assistant-chat.tsx),
 // full screen on a phone: one chat per person per workspace, kept until it's cleared.
@@ -103,7 +103,7 @@ export default function Zad() {
 	return (
 		<KeyboardAvoidingView
 			className="flex-1 bg-background"
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
+			behavior="padding"
 			style={{ paddingTop: insets.top }}
 		>
 			<View className="flex-row items-center gap-1 border-b border-border px-3 pb-1.5 pt-1.5">
@@ -117,8 +117,8 @@ export default function Zad() {
 			{slug && threadId ? (
 				<Chat key={`${threadId}-${round}`} slug={slug} threadId={threadId} />
 			) : (
-				<View className="flex-1 items-center justify-center">
-					<Spinner />
+				<View className="flex-1 justify-end px-4 pb-4">
+					<SkeletonRows rows={4} avatar />
 				</View>
 			)}
 			<View style={{ height: insets.bottom }} />

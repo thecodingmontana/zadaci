@@ -1,7 +1,6 @@
-import CodeBlockBase from "@tiptap/extension-code-block";
 import { mergeAttributes, Node } from "@tiptap/react";
 
-// The blocks whose website versions draw with website-only parts (Shiki, live task cards, a
+// The blocks whose website versions draw with website-only parts (live task cards, a
 // Radix menu): the same names and fields, drawn simply, so a page keeps every one of them when
 // the app saves it. Everything else comes from @zadaci/shared/notes, as on the website.
 
@@ -26,20 +25,6 @@ const el = (tag: string, className: string, text?: string) => {
 };
 
 /** A code block, keeping the website's theme and wrap choices (highlighting stays on the website). */
-export const CodeBlock = CodeBlockBase.extend({
-	addAttributes() {
-		return {
-			...this.parent?.(),
-			themes: { default: null, rendered: false },
-			wrap: {
-				default: false,
-				parseHTML: (e: HTMLElement) => e.hasAttribute("data-wrap"),
-				renderHTML: (attrs: { wrap?: boolean }) =>
-					attrs.wrap ? { "data-wrap": "" } : {},
-			},
-		};
-	},
-});
 
 /** A card's live details, as the app looks them up for this reader (null: they can't see it). */
 export type EmbedCard = {

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, Skeleton } from "heroui-native";
+import { Button, Skeleton, useThemeColor } from "heroui-native";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
@@ -79,6 +79,17 @@ export default function NotePage() {
 		setBlock(undefined);
 	};
 	const [commenting, setCommenting] = useState(false);
+	// which opening of the editor has painted (see onReady)
+	const [drawn, setDrawn] = useState<string>();
+	const background = useThemeColor("background");
+	const skeleton = (
+		<View className="gap-4 px-5 pt-8">
+			<Skeleton className="h-9 w-3/5 rounded-lg" />
+			<Skeleton className="h-4 w-full rounded-md" />
+			<Skeleton className="h-4 w-4/5 rounded-md" />
+			<Skeleton className="h-4 w-2/3 rounded-md" />
+		</View>
+	);
 	const owner = useOwner();
 	// a live card's details: saved answers first (at once, offline too), the server's otherwise
 	const lookup = async (kind: string, itemId: string) => {
@@ -189,45 +200,51 @@ export default function NotePage() {
 				</View>
 			)}
 			{opened && slug ? (
-				<NoteEditor
-					key={`${opened.id}.${round}`}
-					doc={opened.doc}
-					title={opened.title}
-					icon={opened.icon}
-					cover={opened.cover}
-					coverY={opened.coverY}
-					pickIcon={(has) => ask("icon", has)}
-					pickCover={(has) => ask("cover", has)}
-					editable={opened.canEdit && save.status !== "conflict"}
-					dark={theme === "dark"}
-					people={people.data?.workspace?.members ?? []}
-					onChange={async (patch) => save.queue(patch)}
-					onBlocked={async () => {
-						toast.info("Open this page on the website to edit it");
-					}}
-					openLink={async (url) => {
-						await WebBrowser.openBrowserAsync(url).catch(() => {});
-					}}
-					openItem={async (kind, itemId) => openItem(kind, itemId)}
-					askBlock={askBlock}
-					lookup={lookup}
-					dom={{
-						style: { flex: 1, backgroundColor: "transparent" },
-						containerStyle: { flex: 1 },
-						keyboardDisplayRequiresUserAction: false,
-					}}
-				/>
+				<View className="flex-1">
+					<NoteEditor
+						key={`${opened.id}.${round}`}
+						doc={opened.doc}
+						title={opened.title}
+						icon={opened.icon}
+						cover={opened.cover}
+						coverY={opened.coverY}
+						pickIcon={(has) => ask("icon", has)}
+						pickCover={(has) => ask("cover", has)}
+						editable={opened.canEdit && save.status !== "conflict"}
+						dark={theme === "dark"}
+						people={people.data?.workspace?.members ?? []}
+						onChange={async (patch) => save.queue(patch)}
+						onBlocked={async () => {
+							toast.info("Open this page on the website to edit it");
+						}}
+						openLink={async (url) => {
+							await WebBrowser.openBrowserAsync(url).catch(() => {});
+						}}
+						openItem={async (kind, itemId) => openItem(kind, itemId)}
+						askBlock={askBlock}
+						lookup={lookup}
+						onReady={async () => setDrawn(`${opened.id}.${round}`)}
+						dom={{
+							// the web view is white until its page paints: hidden (on the theme's
+							// background) under the skeleton until the editor says it's drawn
+							style: { flex: 1, backgroundColor: background },
+							containerStyle: {
+								flex: 1,
+								opacity: drawn === `${opened.id}.${round}` ? 1 : 0,
+							},
+							keyboardDisplayRequiresUserAction: false,
+						}}
+					/>
+					{drawn !== `${opened.id}.${round}` && (
+						<View style={StyleSheet.absoluteFill}>{skeleton}</View>
+					)}
+				</View>
 			) : note.error && !data ? (
 				<Text className="px-5 pt-6 text-sm text-muted">
 					Couldn't open this page. {note.error}
 				</Text>
 			) : (
-				<View className="gap-4 px-5 pt-8">
-					<Skeleton className="h-9 w-3/5 rounded-lg" />
-					<Skeleton className="h-4 w-full rounded-md" />
-					<Skeleton className="h-4 w-4/5 rounded-md" />
-					<Skeleton className="h-4 w-2/3 rounded-md" />
-				</View>
+				skeleton
 			)}
 			{asking?.kind === "icon" && (
 				<View style={[StyleSheet.absoluteFill, { zIndex: 10 }]}>

@@ -21,7 +21,7 @@ import Youtube from "@tiptap/extension-youtube";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { NotePerson } from "@zadaci/shared/graphql/note-operations";
 import {
 	Callout,
@@ -39,13 +39,8 @@ import { peopleMention } from "@zadaci/shared/notes/mention";
 import { SlashCommands } from "@zadaci/shared/notes/slash-menu";
 import { coverBackground } from "@zadaci/shared/lib/note-covers";
 import { cn } from "@zadaci/shared/lib/utils";
-import {
-	CodeBlock,
-	type EmbedCard,
-	ItemEmbed,
-	LinkCard,
-	TableOfContents,
-} from "./blocks";
+import { type EmbedCard, ItemEmbed, LinkCard, TableOfContents } from "./blocks";
+import { CodeBlock } from "./code-block";
 
 // A note's page in the app: the website's editor (its blocks, "/" menu, "@" people and styles
 // from @zadaci/shared/notes), run as web code in a webview by Expo. It only edits: the native
@@ -90,6 +85,7 @@ export default function NoteEditor({
 	pickCover,
 	askBlock,
 	lookup,
+	onReady,
 }: {
 	/** the page when the editor opens; later changes to it are ignored (it's the editor's now) */
 	doc: unknown;
@@ -113,6 +109,8 @@ export default function NoteEditor({
 	askBlock: (ask: BlockAsk) => Promise<BlockAnswer | undefined>;
 	/** a task, project or bookmark card's live details, as this reader may see them */
 	lookup: (kind: string, id: string) => Promise<EmbedCard | null>;
+	/** the page is drawn: the app keeps its skeleton over the web view until then */
+	onReady?: () => Promise<void>;
 	dom?: import("expo/dom").DOMProps;
 }) {
 	const [title, setTitle] = useState(startTitle);
@@ -137,8 +135,15 @@ export default function NoteEditor({
 		timer.current = setTimeout(send, SEND_MS);
 	};
 	// the "@" picker and the callbacks read the latest props each time
-	const latest = useRef({ people, openLink, openItem, askBlock, lookup });
-	latest.current = { people, openLink, openItem, askBlock, lookup };
+	const latest = useRef({
+		people,
+		openLink,
+		openItem,
+		askBlock,
+		lookup,
+		onReady,
+	});
+	latest.current = { people, openLink, openItem, askBlock, lookup, onReady };
 	const canEdit = editable && !blocked;
 
 	const editor = useEditor({
@@ -261,9 +266,16 @@ export default function NoteEditor({
 		() => (editor ? watchMediaLoading(editor.view.dom) : undefined),
 		[editor],
 	);
-	useEffect(() => {
+	// before the first paint, so a dark page never shows light first
+	useLayoutEffect(() => {
 		document.documentElement.classList.toggle("dark", dark);
 	}, [dark]);
+	const told = useRef(false);
+	useEffect(() => {
+		if (!editor || told.current) return;
+		told.current = true;
+		requestAnimationFrame(() => void latest.current.onReady?.());
+	}, [editor]);
 	// leaving the page (or the app going to the background) sends what's waiting
 	useEffect(() => {
 		const onHide = () => {

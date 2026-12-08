@@ -25,7 +25,6 @@ catalog:
 catalogs:
   # the editor's packages move together, at the version production runs
   tiptap:
-    "@tiptap/extension-code-block": "3.35.1"
     "@tiptap/extension-details": "3.35.1"
     "@tiptap/extension-emoji": "3.35.1"
     "@tiptap/extension-file-handler": "3.35.1"

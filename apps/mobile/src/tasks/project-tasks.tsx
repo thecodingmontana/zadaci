@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
-import { type ReactNode, useDeferredValue, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { SavedView } from "@zadaci/shared/graphql/operations";
 import { applyView, groupTasks } from "@zadaci/shared/lib/view-engine";
@@ -193,24 +193,21 @@ export function Body({
 			<Button.Label>Clear search and filters</Button.Label>
 		</Button>,
 	);
-	// the toolbar shows at once; only the tasks wait, in the view's own shape. A view (the
-	// timeline, the board) is drawn after the first frame, in the background, so the tab, the
-	// toolbar and scrolling answer at once instead of waiting for it
-	const ready = useDeferredValue(true, false);
-	const waiting =
-		!ctx.loaded || !ready
-			? ctx.error
-				? scroll(
-						<Text className="p-4 font-normal text-sm text-danger">
-							{ctx.error}
-						</Text>,
-					)
-				: scroll(
-						<View className={type === "board" ? "p-3" : ""}>
-							{type === "board" ? <SkeletonCards /> : <SkeletonRows rows={6} />}
-						</View>,
-					)
-			: null;
+	// the toolbar shows at once; only the tasks wait, in the view's own shape (once they're
+	// loaded, the view draws straight away: a skeleton frame first made every visit flicker)
+	const waiting = !ctx.loaded
+		? ctx.error
+			? scroll(
+					<Text className="p-4 font-normal text-sm text-danger">
+						{ctx.error}
+					</Text>,
+				)
+			: scroll(
+					<View className={type === "board" ? "p-3" : ""}>
+						{type === "board" ? <SkeletonCards /> : <SkeletonRows rows={6} />}
+					</View>,
+				)
+		: null;
 
 	if (type === "board")
 		return (
