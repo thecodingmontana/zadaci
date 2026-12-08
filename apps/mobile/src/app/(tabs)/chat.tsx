@@ -10,10 +10,10 @@ import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { ChannelRow, titleOf } from "@/chat/parts";
 import { chatData } from "@/chat/data";
+import { NewChannelSheet } from "@/chat/new-channel";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useOwner, useReload, useRows } from "@/lib/use-data";
-import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { Empty, SkeletonRows } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
@@ -38,6 +38,7 @@ export default function Chat() {
 	const me = people?.find((p) => p.isMe);
 	const [menu, setMenu] = useState<ChatChannel | null>(null);
 	const [opening, setOpening] = useState<string | null>(null);
+	const [starting, setStarting] = useState(false);
 
 	const all = channels ?? [];
 	const title = (x: ChatChannel) => titleOf(x, me?.id);
@@ -148,10 +149,7 @@ export default function Chat() {
 								accessibilityRole="button"
 								accessibilityLabel="New channel"
 								hitSlop={8}
-								// shortcut: new channels are made on the website until the app has the form
-								onPress={() =>
-									slug && openOnWebsite(`/w/${slug}/chat?new=channel`)
-								}
+								onPress={() => setStarting(true)}
 							>
 								<Icon
 									name="solar:add-circle-linear"
@@ -203,12 +201,7 @@ export default function Chat() {
 						)}
 						{!all.length && (
 							<View className="items-center px-6 pt-6">
-								<Button
-									variant="outline"
-									onPress={() =>
-										slug && openOnWebsite(`/w/${slug}/chat?new=channel`)
-									}
-								>
+								<Button variant="outline" onPress={() => setStarting(true)}>
 									<Button.Label>Start a channel</Button.Label>
 								</Button>
 							</View>
@@ -216,6 +209,18 @@ export default function Chat() {
 					</>
 				)}
 			</Page>
+			{starting && slug && (
+				<NewChannelSheet
+					slug={slug}
+					people={everyone.filter((p) => !p.isMe)}
+					onClose={() => setStarting(false)}
+					onCreated={(id) => {
+						setStarting(false);
+						void c?.reload();
+						openChannel(id);
+					}}
+				/>
+			)}
 			{menu && c && (
 				<View style={StyleSheet.absoluteFill}>
 					<ChannelMenu

@@ -14,7 +14,6 @@ import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { useInboxData } from "@/workspace/data";
-import { openOnWebsite } from "@/lib/website";
 import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
@@ -106,7 +105,12 @@ export default function Inbox() {
 		if (x.taskId) openTask(x.taskId);
 		else if (x.chatChannelId)
 			router.push({ pathname: "/chat/[id]", params: { id: x.chatChannelId } });
-		else openOnWebsite(`/w/${slug}/inbox?sel=${x.id}`);
+		// a project's update opens the project, as on the website
+		else if (x.projectId)
+			router.push({
+				pathname: "/p/[id]",
+				params: { id: x.projectId, tab: "overview" },
+			});
 	};
 
 	const row = (x: NotificationItem) => (

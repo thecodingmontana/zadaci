@@ -11,15 +11,13 @@ import { Icon, type IconName } from "@/icons";
 import { authClient, signOut } from "@/lib/auth";
 import { useQuery } from "@/lib/query";
 import { toggleTheme } from "@/lib/theme";
-import { openOnWebsite } from "@/lib/website";
 import { setWorkspace, useWorkspace } from "@/lib/workspaces";
 import { runUpdateCheck } from "@/update-prompt";
 import { Group, Row, WorkspaceLogo } from "@/workspace/list";
 import { Avatar, TabScreen } from "@/workspace/parts";
 
-// The website's sidebar (components/shell/nav.ts), as a page. shortcut: the sections the app
-// doesn't have yet open on the website, marked with an arrow; they move in as they're built.
-/** The sections the app has its own pages for; the rest open on the website for now. */
+// The website's sidebar (components/shell/nav.ts), as a page.
+/** Each section's page in the app. */
 const IN_APP: Record<
 	string,
 	| "/inbox"
@@ -112,7 +110,6 @@ export default function More() {
 	const [checking, setChecking] = useState(false);
 	const ws = shell.data?.workspace;
 	const c = counts.data?.workspace;
-	const site = (path: string) => () => openOnWebsite(`/w/${slug}/${path}`);
 
 	async function leave() {
 		setLeaving(true);
@@ -213,12 +210,7 @@ export default function More() {
 										? c?.archivedCount
 										: undefined
 							}
-							external={!IN_APP[s.path]}
-							onPress={() => {
-								const page = IN_APP[s.path];
-								if (page) router.navigate(page);
-								else site(s.path)();
-							}}
+							onPress={() => router.navigate(IN_APP[s.path])}
 						/>
 					))}
 				</Group>
