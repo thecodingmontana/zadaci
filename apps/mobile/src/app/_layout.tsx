@@ -154,6 +154,10 @@ function Gate() {
 				}}
 			>
 				<Stack.Screen name="welcome" options={{ animation: "fade" }} />
+				<Stack.Screen
+					name="search"
+					options={{ animation: "fade_from_bottom" }}
+				/>
 				{/* the sheet draws its own backdrop and slide, over the page it was opened from */}
 				<Stack.Screen
 					name="new-task"

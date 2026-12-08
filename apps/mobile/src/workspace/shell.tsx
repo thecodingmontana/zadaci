@@ -91,10 +91,8 @@ export function TopBar({
 			style={{ paddingTop: insets.top + 6 }}
 		>
 			{back && icon("solar:arrow-left-linear", "Back", () => router.back())}
-			{/* shortcut: search and Zad open on the website until the app has them */}
-			{icon("solar:magnifer-linear", "Search", () =>
-				openOnWebsite(`/w/${slug}`),
-			)}
+			{/* shortcut: Zad opens on the website until the app has it */}
+			{icon("solar:magnifer-linear", "Search", () => router.push("/search"))}
 			{icon("hugeicons:ai-magic", "Zad", () => openOnWebsite(`/w/${slug}`))}
 			<View className="min-w-0 flex-1 px-2">
 				{title && (
