@@ -53,10 +53,25 @@ export async function verifyAgentToken(token: string) {
 		return null;
 	}
 	if (header.alg !== "RS256" || !header.kid) return null;
-	const [key] = await db
-		.select({ publicKey: tables.jwks.publicKey })
-		.from(tables.jwks)
-		.where(eq(tables.jwks.id, header.kid));
+	const { sub, azp } = claims;
+	if (!sub || !azp) return null;
+	// the key and the consent in one round trip; the consent only counts once the signature holds
+	const [[key], [consent]] = await Promise.all([
+		db
+			.select({ publicKey: tables.jwks.publicKey })
+			.from(tables.jwks)
+			.where(eq(tables.jwks.id, header.kid)),
+		// still approved: disconnecting the app deletes the consent, so this stops it at once
+		db
+			.select({ id: tables.oauthConsent.id })
+			.from(tables.oauthConsent)
+			.where(
+				and(
+					eq(tables.oauthConsent.userId, sub),
+					eq(tables.oauthConsent.clientId, azp),
+				),
+			),
+	]);
 	if (!key) return null;
 	const signed = verify(
 		"RSA-SHA256",
@@ -68,18 +83,7 @@ export async function verifyAgentToken(token: string) {
 	if (claims.iss !== ISSUER || ![claims.aud].flat().includes(MCP_RESOURCE))
 		return null;
 	if (!claims.exp || claims.exp * 1000 <= Date.now()) return null;
-	if (!claims.sub || !claims.azp) return null;
-	// still approved: disconnecting the app deletes the consent, so this stops it at once
-	const [consent] = await db
-		.select({ id: tables.oauthConsent.id })
-		.from(tables.oauthConsent)
-		.where(
-			and(
-				eq(tables.oauthConsent.userId, claims.sub),
-				eq(tables.oauthConsent.clientId, claims.azp),
-			),
-		);
-	return consent ? { userId: claims.sub, clientId: claims.azp } : null;
+	return consent ? { userId: sub, clientId: azp } : null;
 }
 
 // one plain shape for all 25 (the SDK checks each call against the tool's schema before it runs)
@@ -184,18 +188,23 @@ export async function mcpResponse(request: Request) {
 		?.match(/^Bearer (.+)$/i)?.[1];
 	const who = token ? await verifyAgentToken(token) : null;
 	if (!who) return challenge(401, "Sign in to Zadaci first");
-	if (!(await takeAllowance(`mcp:${who.userId}`, 1, CALLS_PER_MINUTE, 60_000)))
+	// the allowance, the person and their day in one round trip (the reads cost nothing if refused)
+	const [allowed, [user], clock] = await Promise.all([
+		takeAllowance(`mcp:${who.userId}`, 1, CALLS_PER_MINUTE, 60_000),
+		db
+			.select({
+				id: tables.user.id,
+				email: tables.user.email,
+				name: tables.user.name,
+			})
+			.from(tables.user)
+			.where(eq(tables.user.id, who.userId)),
+		userClock(who.userId),
+	]);
+	if (!allowed)
 		return challenge(429, "Too many requests. Slow down for a minute.");
-	const [user] = await db
-		.select({
-			id: tables.user.id,
-			email: tables.user.email,
-			name: tables.user.name,
-		})
-		.from(tables.user)
-		.where(eq(tables.user.id, who.userId));
 	if (!user) return challenge(401, "That account is gone");
-	const server = serverFor(user, (await userClock(user.id)).today);
+	const server = serverFor(user, clock.today);
 	const transport = new WebStandardStreamableHTTPServerTransport({
 		sessionIdGenerator: undefined,
 		enableJsonResponse: true,
