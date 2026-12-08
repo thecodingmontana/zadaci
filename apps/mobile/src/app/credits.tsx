@@ -2,7 +2,7 @@ import * as WebBrowser from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
 import { Linking, Pressable, Text, View } from "react-native";
 import {
-	BUILT_WITH,
+	APP_BUILT_WITH,
 	MAKER,
 	REPO_URL,
 	SPONSOR_URL,
@@ -17,7 +17,7 @@ import { Avatar } from "@/workspace/parts";
 const SPONSOR = "#db61a2";
 const open = (url: string) => void WebBrowser.openBrowserAsync(url);
 
-/** Credits, as the website's (components/shell/credits.tsx): who made it, sponsoring, what it's built with. */
+/** Credits, laid out as the website's (components/shell/credits.tsx), with the app's own stack by category. */
 export default function Credits() {
 	const muted = useThemeColor("muted");
 	const foreground = useThemeColor("foreground");
@@ -60,44 +60,49 @@ export default function Credits() {
 					</Text>
 				</Pressable>
 
-				<View className="gap-2">
-					<Text className="px-1 font-semibold text-xs uppercase tracking-[1px] text-muted">
-						Built with open source
-					</Text>
-					<View className="flex-row flex-wrap" style={{ marginHorizontal: -3 }}>
-						{BUILT_WITH.map(([name, href, logo]) => (
-							<View key={name} className="w-1/2" style={{ padding: 3 }}>
-								<Pressable
-									accessibilityRole="link"
-									onPress={() => open(href)}
-									className="h-11 flex-row items-center gap-2.5 rounded-xl border border-border bg-surface px-3"
-								>
-									{logo ? (
-										<Icon name={iconOf(logo)} size={16} />
-									) : (
-										<View
-											className="size-4 items-center justify-center rounded"
-											style={{ backgroundColor: foreground }}
-										>
-											<Text
-												className="font-bold"
-												style={{ fontSize: 10, color: background }}
-											>
-												{name[0]}
-											</Text>
-										</View>
-									)}
-									<Text
-										numberOfLines={1}
-										className="min-w-0 flex-1 font-normal text-sm text-foreground"
+				{APP_BUILT_WITH.map((group) => (
+					<View key={group.title} className="gap-2">
+						<Text className="px-1 font-semibold text-xs uppercase tracking-[1px] text-muted">
+							{group.title}
+						</Text>
+						<View
+							className="flex-row flex-wrap"
+							style={{ marginHorizontal: -3 }}
+						>
+							{group.items.map(([name, href, logo]) => (
+								<View key={name} className="w-1/2" style={{ padding: 3 }}>
+									<Pressable
+										accessibilityRole="link"
+										onPress={() => open(href)}
+										className="h-11 flex-row items-center gap-2.5 rounded-xl border border-border bg-surface px-3"
 									>
-										{name}
-									</Text>
-								</Pressable>
-							</View>
-						))}
+										{logo ? (
+											<Icon name={iconOf(logo)} size={16} />
+										) : (
+											<View
+												className="size-4 items-center justify-center rounded"
+												style={{ backgroundColor: foreground }}
+											>
+												<Text
+													className="font-bold"
+													style={{ fontSize: 10, color: background }}
+												>
+													{name[0]}
+												</Text>
+											</View>
+										)}
+										<Text
+											numberOfLines={1}
+											className="min-w-0 flex-1 font-normal text-sm text-foreground"
+										>
+											{name}
+										</Text>
+									</Pressable>
+								</View>
+							))}
+						</View>
 					</View>
-				</View>
+				))}
 
 				<Group title="Help">
 					<Row
