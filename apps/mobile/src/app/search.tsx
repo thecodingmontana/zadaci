@@ -7,7 +7,6 @@ import { SEARCH, type SearchResults } from "@zadaci/shared/graphql/operations";
 import { Icon, iconOf } from "@/icons";
 import { useQuery } from "@/lib/query";
 import * as Storage from "@/lib/storage";
-import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { openTask } from "@/tasks/context";
 import { useTasksData } from "@/workspace/data";
@@ -140,8 +139,6 @@ export default function Search() {
 		void pushRecent(query);
 		fn();
 	};
-	// shortcut: notes open on the website until the app has their pages
-	const site = (path: string) => () => openOnWebsite(`/w/${slug}/${path}`);
 
 	const groups: { name: string; items: Item[] }[] = [];
 	if (!query) {
@@ -209,7 +206,9 @@ export default function Search() {
 					),
 					name: n.title || "Untitled",
 					sub: n.snippet ?? undefined,
-					run: go(site(`notes/${n.id}`)),
+					run: go(() =>
+						router.push({ pathname: "/notes/[id]", params: { id: n.id } }),
+					),
 				})),
 			});
 		if (has("bookmarks"))

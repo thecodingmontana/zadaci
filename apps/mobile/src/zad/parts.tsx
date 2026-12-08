@@ -17,7 +17,6 @@ import {
 } from "@zadaci/shared/lib/ai/zad";
 import { Icon } from "@/icons";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { openTask } from "@/tasks/context";
 import { projectColor } from "@/workspace/parts";
 import { StatusIcon, useQ } from "@/workspace/task-bits";
@@ -31,8 +30,7 @@ export function openItem(slug: string, item: Item) {
 	if (item.kind === "task") openTask(item.id);
 	else if (item.kind === "project")
 		router.push({ pathname: "/p/[id]", params: { id: item.id } });
-	// shortcut: notes open on the website until the app has them
-	else void openOnWebsite(`/w/${slug}/notes/${item.id}`);
+	else router.push({ pathname: "/notes/[id]", params: { id: item.id } });
 }
 
 function ItemIcon({ item }: { item: Item }) {

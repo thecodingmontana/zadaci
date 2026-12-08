@@ -6,7 +6,7 @@ import { SHELL } from "@zadaci/shared/graphql/operations";
 import { can, canInvite } from "@zadaci/shared/lib/permissions";
 import { Icon, type IconName } from "@/icons";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
+import { useCreateNote } from "@/notes/create";
 import { Sheet } from "@/workspace/sheet";
 import { useWorkspace } from "@/lib/workspaces";
 
@@ -26,6 +26,7 @@ export function CreateSheet({ onClose }: { onClose: () => void }) {
 	const accent = useThemeColor("accent");
 	const muted = useThemeColor("muted");
 	const slug = useWorkspace();
+	const createNote = useCreateNote(slug);
 	const ws = useQuery(SHELL, slug ? { slug } : null).data?.workspace;
 	const editable = ws?.projects.some(
 		(p) => p.myAccess === "edit" || p.myAccess === "full",
@@ -87,9 +88,8 @@ export function CreateSheet({ onClose }: { onClose: () => void }) {
 			desc: "Write a page for the team",
 			go: () => {
 				onClose();
-				openOnWebsite(`/w/${slug}/notes`);
+				void createNote();
 			},
-			external: true,
 		},
 		{
 			icon: "solar:bookmark-linear",

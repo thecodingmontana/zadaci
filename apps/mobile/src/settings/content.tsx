@@ -36,7 +36,6 @@ import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { Sheet } from "@/workspace/sheet";
 import { noOutline, PickPill, useQ } from "@/workspace/task-bits";
 import { ConfirmModal } from "./confirm";
@@ -225,8 +224,9 @@ export function NotesSection({ slug, workspace, title }: SectionProps) {
 						key={n.id}
 						icon={<ItemIcon emoji={n.icon} icon="solar:document-text-linear" />}
 						name={noteTitle(n)}
-						// shortcut: a page opens on the website until the app has notes
-						onPress={() => openOnWebsite(`/w/${slug}/notes/${n.id}`)}
+						onPress={() =>
+							router.push({ pathname: "/notes/[id]", params: { id: n.id } })
+						}
 						right={
 							<View className="flex-row items-center gap-1.5">
 								{n.isPrivate && (
@@ -569,7 +569,9 @@ export function CollectionsSection({ slug, workspace, title }: SectionProps) {
 								· {c.count} {c.count === 1 ? "bookmark" : "bookmarks"}
 							</Text>
 						}
-						onPress={() => openOnWebsite(`/w/${slug}/bookmarks?c=${c.id}`)}
+						onPress={() =>
+							router.push({ pathname: "/bookmarks", params: { c: c.id } })
+						}
 						right={
 							<RowMenu
 								label={`Options for ${c.name}`}
