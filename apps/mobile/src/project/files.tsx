@@ -45,6 +45,7 @@ import {
 	PillText,
 	useQ,
 } from "@/workspace/task-bits";
+import { uploadable } from "@/lib/upload";
 
 // The project's Files tab (components/tasks/files-view.tsx): every file on the project and its
 // tasks, with upload, search, type filter, sort, and grid or list layout.
@@ -75,11 +76,7 @@ async function uploadFile(slug: string, projectId: string, file: Picked) {
 		projectId,
 	});
 	const body = new FormData();
-	body.append("file", {
-		uri: file.uri,
-		name: file.name,
-		type: file.mimeType ?? "application/octet-stream",
-	} as unknown as Blob);
+	body.append("file", uploadable(file));
 	body.append("api_key", slot.apiKey);
 	body.append("timestamp", String(slot.timestamp));
 	body.append("signature", slot.signature);

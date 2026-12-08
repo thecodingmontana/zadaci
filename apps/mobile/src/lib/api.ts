@@ -1,6 +1,9 @@
 import { authClient } from "./auth";
 import { SITE_URL } from "./config";
 
+export const OFFLINE =
+	"You're offline, or Zadaci can't be reached. Check your connection and pull to refresh.";
+
 /** A query or mutation from @zadaci/shared/graphql: its text, and what it takes and returns. */
 type Operation<Result, Variables> = {
 	loc?: { source: { body: string } };
@@ -23,6 +26,9 @@ export async function graphql<Result, Variables>(
 		},
 		credentials: "omit",
 		body: JSON.stringify({ query: operation.loc?.source.body, variables }),
+	}).catch(() => {
+		// no connection (or DNS down): a sentence, not "java.net.UnknownHostException…"
+		throw new Error(OFFLINE);
 	});
 	const json = (await res.json().catch(() => ({}))) as {
 		data?: Result;

@@ -44,6 +44,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { useTasks } from "@/workspace/tasks";
+import { uploadable } from "@/lib/upload";
 
 type Picked = DocumentPicker.DocumentPickerAsset;
 
@@ -132,11 +133,7 @@ export default function NewTask() {
 			taskId,
 		});
 		const body = new FormData();
-		body.append("file", {
-			uri: file.uri,
-			name: file.name,
-			type: file.mimeType ?? "application/octet-stream",
-		} as unknown as Blob);
+		body.append("file", uploadable(file));
 		body.append("api_key", slot.apiKey);
 		body.append("timestamp", String(slot.timestamp));
 		body.append("signature", slot.signature);

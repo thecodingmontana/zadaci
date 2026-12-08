@@ -23,6 +23,7 @@ import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { Av, noOutline, useQ } from "@/workspace/task-bits";
 import type { TaskCtx } from "./task-fields";
+import { uploadable } from "@/lib/upload";
 
 /**
  * A description's simple HTML as plain text for the app's editor: paragraphs become blank lines,
@@ -287,11 +288,7 @@ export function Attachments({ slug, t, editable, reload }: TaskCtx) {
 			taskId: t.id,
 		});
 		const body = new FormData();
-		body.append("file", {
-			uri: file.uri,
-			name: file.name,
-			type: file.mimeType ?? "application/octet-stream",
-		} as unknown as Blob);
+		body.append("file", uploadable(file));
 		body.append("api_key", slot.apiKey);
 		body.append("timestamp", String(slot.timestamp));
 		body.append("signature", slot.signature);
