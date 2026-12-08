@@ -1,4 +1,15 @@
-import { and, asc, count, eq, gt, isNull, max, min, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	count,
+	eq,
+	gt,
+	inArray,
+	isNull,
+	max,
+	min,
+	sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
 import { PRIORITY, PROJECT_STATUS, STATUS } from "@zadaci/db/enums";
@@ -172,22 +183,13 @@ export const projectDetailsResolvers = {
 	Project: {
 		startDate: (p: Project) => toDay(p.start_date),
 		dueDate: (p: Project) => toDay(p.due_date),
-		// shortcut: one query per project (fine for tens of projects); batch with a DataLoader
-		// if Overview/Timeline grow to hundreds of projects
-		milestones: (p: Project) =>
-			db
-				.select()
-				.from(tables.project_milestone)
-				.where(
-					and(
-						eq(tables.project_milestone.project_id, p.id),
-						isNull(tables.project_milestone.deleted_at),
-					),
-				)
-				.orderBy(asc(tables.project_milestone.date))
-				.then((rows) =>
-					rows.map((m) => ({ id: m.id, name: m.name, date: toDay(m.date) })),
-				),
+		// a workspace's project list loads them for every project at once (Workspace.projects)
+		milestones: async (
+			p: Project & { milestonesOf?: () => Promise<Map<string, Milestone[]>> },
+		) =>
+			p.milestonesOf
+				? ((await p.milestonesOf()).get(p.id) ?? [])
+				: ((await milestonesFor([p.id])).get(p.id) ?? []),
 	},
 	Task: {
 		dueDate: (t: { due_date: Date | null }) => toDay(t.due_date),
@@ -499,3 +501,27 @@ export const projectDetailsResolvers = {
 		},
 	},
 };
+
+export type Milestone = { id: string; name: string; date: string | null };
+
+/** The live milestones of these projects, by project, earliest first. */
+export async function milestonesFor(projectIds: string[]) {
+	const byProject = new Map<string, Milestone[]>();
+	if (!projectIds.length) return byProject;
+	const rows = await db
+		.select()
+		.from(tables.project_milestone)
+		.where(
+			and(
+				inArray(tables.project_milestone.project_id, projectIds),
+				isNull(tables.project_milestone.deleted_at),
+			),
+		)
+		.orderBy(asc(tables.project_milestone.date));
+	for (const m of rows)
+		byProject.set(m.project_id, [
+			...(byProject.get(m.project_id) ?? []),
+			{ id: m.id, name: m.name, date: toDay(m.date) },
+		]);
+	return byProject;
+}

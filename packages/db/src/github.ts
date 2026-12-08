@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	bigint,
 	boolean,
@@ -90,10 +91,7 @@ export const task_github_pr = pgTable(
 		state: varchar("state", { length: 10 }).notNull(),
 		updated_at: when("updated_at").notNull().defaultNow(),
 	},
-	(t) => [
-		uniqueIndex("task_github_pr_unique").on(t.task_id, t.repo, t.number),
-		index("task_github_pr_task_idx").on(t.task_id),
-	],
+	(t) => [uniqueIndex("task_github_pr_unique").on(t.task_id, t.repo, t.number)],
 );
 
 /** A task's GitHub issue (projects linked through the GitHub App sync both ways). */
@@ -113,7 +111,14 @@ export const task_github_issue = pgTable(
 		card_status: text("card_status"),
 		updated_at: when("updated_at").notNull().defaultNow(),
 	},
-	(t) => [uniqueIndex("task_github_issue_repo_number").on(t.repo, t.number)],
+	(t) => [
+		uniqueIndex("task_github_issue_repo_number").on(t.repo, t.number),
+		// webhooks match the repo whatever its case (lower(repo) = lower($1))
+		index("task_github_issue_lower_repo_number").on(
+			sql`lower(${t.repo})`,
+			t.number,
+		),
+	],
 );
 
 /** A task comment's twin on its GitHub issue (comments sync both ways, like the issue itself). */
@@ -127,5 +132,11 @@ export const task_github_comment = pgTable(
 		github_id: bigint("github_id", { mode: "number" }).notNull(),
 		created_at: when("created_at").notNull().defaultNow(),
 	},
-	(t) => [uniqueIndex("task_github_comment_github").on(t.repo, t.github_id)],
+	(t) => [
+		uniqueIndex("task_github_comment_github").on(t.repo, t.github_id),
+		index("task_github_comment_lower_repo_github").on(
+			sql`lower(${t.repo})`,
+			t.github_id,
+		),
+	],
 );

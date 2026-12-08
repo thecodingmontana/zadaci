@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { db, tables } from "@zadaci/db";
 import { cleanup, gql, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
@@ -137,6 +138,60 @@ test("milestones are added and removed by editors", async () => {
 		(await gql(owner, MS, { s: slug, p: projectId })).data?.workspace.project
 			.milestones,
 		[],
+	);
+});
+
+// The list loads every project's milestones in one query and joins in the linked repo: each
+// project must still get only its own.
+test("the project list gives each project its own milestones and GitHub repo", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const [a, b] = await Promise.all(
+		["Alpha2", "Beta"].map(
+			async (t) =>
+				(await gql(owner, CREATE, { s: slug, i: input(t) })).data?.createProject
+					.id,
+		),
+	);
+	const add = (p: string, name: string, date: string) =>
+		gql(
+			owner,
+			`mutation($s: String!, $p: ID!, $n: String!, $d: String!) { addMilestone(slug: $s, projectId: $p, name: $n, date: $d) { id } }`,
+			{ s: slug, p, n: name, d: date },
+		);
+	await add(a, "Launch", "2026-12-09");
+	await add(a, "Beta", "2026-12-02");
+	await add(b, "Kickoff", "2026-12-05");
+	await db
+		.insert(tables.project_github)
+		.values({ project_id: b, repo: "acme/beta", nonce: "n" });
+	const projects = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { projects { id githubRepo milestones { name date } } } }`,
+			{ s: slug },
+		)
+	).data?.workspace.projects as {
+		id: string;
+		githubRepo: string | null;
+		milestones: { name: string }[];
+	}[];
+	const of = (id: string) => projects.find((p) => p.id === id);
+	assert.deepEqual(
+		of(a)?.milestones.map((m) => m.name),
+		["Beta", "Launch"],
+		"earliest first",
+	);
+	assert.deepEqual(
+		of(b)?.milestones.map((m) => m.name),
+		["Kickoff"],
+	);
+	assert.equal(of(a)?.githubRepo, null);
+	assert.equal(of(b)?.githubRepo, "acme/beta");
+	assert.ok(
+		projects
+			.filter((p) => p.id !== a && p.id !== b)
+			.every((p) => !p.milestones.length),
 	);
 });
 
