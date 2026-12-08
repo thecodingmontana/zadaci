@@ -29,6 +29,7 @@ import {
 	type Group,
 	groupTasks,
 	planDrop,
+	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
 import { Icon } from "@/icons";
 import * as SecureStore from "@/lib/storage";
@@ -66,9 +67,12 @@ export function BoardView({
 	projectId,
 	showProject,
 	storageKey,
+	sort,
 }: {
 	/** already filtered and searched by the toolbar */
 	tasks: TaskItem[];
+	/** the toolbar's sort: a drop only sets the order in manual order */
+	sort: ViewState["sort"];
 	/** where new cards go */
 	projectId?: string;
 	/** show each card's project dot (cross-project boards) */
@@ -155,8 +159,12 @@ export function BoardView({
 			// past the last card: in its own column that means "after the last one"
 			(col.key === t.status ? col.tasks.at(-1)?.id : undefined) ??
 			`col:${col.key}`;
-		const plan = planDrop(columns, t.id, t.status, col.key, over);
-		if (plan) void update(t, { sortOrder: plan.sortOrder, ...plan.set });
+		const plan = planDrop(columns, t.id, t.status, col.key, over, sort);
+		if (plan)
+			void update(t, {
+				...plan.set,
+				...(plan.sortOrder !== undefined && { sortOrder: plan.sortOrder }),
+			});
 	};
 
 	return (

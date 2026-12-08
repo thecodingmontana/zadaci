@@ -193,6 +193,7 @@ function Body({
 							tasks={shown}
 							projectId={projectId}
 							storageKey={projectId}
+							sort={view.sort}
 						/>
 					) : (
 						emptyFilter

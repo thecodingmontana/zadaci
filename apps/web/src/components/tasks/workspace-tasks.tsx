@@ -198,7 +198,12 @@ function AllTasks({ tasks }: { tasks: TaskItem[] }) {
 			{tasks.length > 0 && !shown.length ? (
 				<NoResults onClear={() => setView({ filters: [], q: "" })} />
 			) : mode === "board" ? (
-				<BoardView tasks={shown} showProject storageKey="tasks" />
+				<BoardView
+					tasks={shown}
+					showProject
+					storageKey="tasks"
+					sort={view.sort}
+				/>
 			) : mode === "table" ? (
 				<TableView
 					groups={groups}

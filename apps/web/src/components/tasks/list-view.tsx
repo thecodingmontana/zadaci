@@ -150,12 +150,18 @@ export function ListView({
 		const toGroup = String(
 			over.data.current?.group ?? String(over.id).replace(/^grp:/, ""),
 		);
-		const plan = planDrop(groups, task.id, fromGroup, toGroup, String(over.id));
+		const plan = planDrop(
+			groups,
+			task.id,
+			fromGroup,
+			toGroup,
+			String(over.id),
+			view.sort,
+		);
 		if (!plan) return;
-		// order only means something when the list is in manual order
 		const patch = {
-			...(view.sort.f === "manual" && { sortOrder: plan.sortOrder }),
 			...plan.set,
+			...(plan.sortOrder !== undefined && { sortOrder: plan.sortOrder }),
 		};
 		if (Object.keys(patch).length) update(task, patch);
 	}

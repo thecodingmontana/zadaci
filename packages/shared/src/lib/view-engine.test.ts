@@ -161,6 +161,24 @@ assert.deepEqual(
 	{ sortOrder: 1, set: { status: "completed" } },
 	"into an empty column",
 );
+// under another sort, a drop only changes group; newest-first manual order flips the neighbours
+const byDue = { f: "due" as const, dir: 1 as const };
+assert.equal(
+	planDrop(cols, "d", "todo", "todo", "b", byDue),
+	null,
+	"no reorder by due",
+);
+assert.deepEqual(
+	planDrop(cols, "b", "todo", "completed", "grp:completed", byDue),
+	{
+		set: { status: "completed" },
+	},
+);
+assert.deepEqual(
+	planDrop(cols, "d", "todo", "todo", "b", { f: "manual", dir: -1 }),
+	{ sortOrder: 2, set: {} },
+	"to the top of a descending list: above b (1)",
+);
 console.log("view engine ok");
 
 // My Tasks groups: overdue, today, upcoming (incl. no date) and completed

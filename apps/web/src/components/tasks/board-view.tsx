@@ -34,6 +34,7 @@ import {
 	type Group,
 	groupTasks,
 	planDrop,
+	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
 import { Due, Lbl, PrIcon } from "./bits";
 import { assigneeLabel, Faces, useAssignees } from "./cells";
@@ -50,9 +51,12 @@ export function BoardView({
 	projectId,
 	showProject,
 	storageKey,
+	sort,
 }: {
 	/** already filtered and searched by the toolbar */
 	tasks: TaskItem[];
+	/** the toolbar's sort: a drop only sets the order in manual order */
+	sort: ViewState["sort"];
 	/** where new cards go */
 	projectId?: string;
 	/** show each card's project dot (cross-project boards) */
@@ -104,8 +108,13 @@ export function BoardView({
 			task.status,
 			toGroup,
 			String(over.id),
+			sort,
 		);
-		if (plan) update(task, { sortOrder: plan.sortOrder, ...plan.set });
+		if (plan)
+			update(task, {
+				...plan.set,
+				...(plan.sortOrder !== undefined && { sortOrder: plan.sortOrder }),
+			});
 	}
 
 	return (

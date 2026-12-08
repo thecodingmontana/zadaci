@@ -329,7 +329,8 @@ export function orderBetween(
 /**
  * Where a dragged task lands: its new sort order (from the neighbours it ends up between)
  * and the group values it takes on when it changes group. `overId` is the task it was
- * dropped on, or anything else for "the end of the group".
+ * dropped on, or anything else for "the end of the group". Order only means something in manual
+ * order: under another sort a drop just changes group, and a reorder inside one does nothing.
  */
 export function planDrop<T extends Pick<ViewTask, "id" | "sortOrder">>(
 	groups: Group<T>[],
@@ -337,7 +338,10 @@ export function planDrop<T extends Pick<ViewTask, "id" | "sortOrder">>(
 	fromGroup: string,
 	toGroup: string,
 	overId: string,
+	sort: ViewState["sort"] = DEFAULT_VIEW.sort,
 ) {
+	const manual = sort.f === "manual";
+	if (!manual && fromGroup === toGroup) return null;
 	const target = groups.find((g) => g.key === toGroup);
 	const all = groups.flatMap((g) => g.tasks);
 	if (!target) return null;
@@ -356,8 +360,10 @@ export function planDrop<T extends Pick<ViewTask, "id" | "sortOrder">>(
 	const i = ids.indexOf(taskId);
 	const order = (id: string | undefined) =>
 		all.find((t) => t.id === id)?.sortOrder;
-	return {
-		sortOrder: orderBetween(order(ids[i - 1]), order(ids[i + 1])),
-		set: fromGroup === toGroup ? {} : target.set,
-	};
+	const set = fromGroup === toGroup ? {} : target.set;
+	if (!manual) return { set };
+	// newest-first manual order: the card above has the higher number
+	const [lo, hi] =
+		sort.dir < 0 ? [ids[i + 1], ids[i - 1]] : [ids[i - 1], ids[i + 1]];
+	return { sortOrder: orderBetween(order(lo), order(hi)), set };
 }
