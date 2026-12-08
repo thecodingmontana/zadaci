@@ -6,6 +6,7 @@ import {
 	UNREGISTER_APP_PUSH,
 } from "@zadaci/shared/graphql/operations";
 import { graphql } from "./api";
+import { setPushButtons } from "./push-actions";
 import * as SecureStore from "./storage";
 import { openOnWebsite } from "./website";
 import { setWorkspace } from "./workspaces";
@@ -51,6 +52,7 @@ export async function registerForPush(ask = false): Promise<boolean> {
 			name,
 			importance: Notifications.AndroidImportance.HIGH,
 		});
+	await setPushButtons().catch(() => {});
 	const { granted } = await Notifications.requestPermissionsAsync();
 	if (!granted) return false;
 	// a build without Firebase (google-services.json) has no token to give
@@ -109,6 +111,8 @@ export function openLink(url: string) {
 export function openTappedNotifications() {
 	if (Platform.OS !== "android") return () => {};
 	const open = (r: Notifications.NotificationResponse | null) => {
+		// a button (Reply, Mark done…) does its own thing without opening a page (push-actions.ts)
+		if (r?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
 		const url = r?.notification.request.content.data?.url;
 		if (typeof url === "string") openLink(url);
 	};

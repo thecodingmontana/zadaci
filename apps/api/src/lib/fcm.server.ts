@@ -94,6 +94,14 @@ export type FcmMessage = {
 	tag?: string;
 	/** the app's Android channel (mention, assign, comment, due); 'general' when not said */
 	kind?: string;
+	/** a line under the app's name, e.g. "mentioned you in #design" */
+	subtitle?: string;
+	/** notifications with the same group stack together (a chat's messages) */
+	group?: string;
+	/** the app's buttons on it: chat (Reply, Mark as read), comment (Reply…), task (Mark done…) */
+	category?: "chat" | "comment" | "task";
+	/** what those buttons need (the workspace, the chat or task, the notification) */
+	data?: Record<string, string>;
 };
 
 /** Sends to one app install; 'gone' when FCM no longer knows the token. */
@@ -114,16 +122,10 @@ export async function sendFcm(
 			body: JSON.stringify({
 				message: {
 					token,
-					notification: { title: message.title, body: message.body ?? "" },
-					data: { url: message.url },
-					android: {
-						priority: "high",
-						ttl: "86400s",
-						notification: {
-							channel_id: message.kind ?? "general",
-							tag: message.tag,
-						},
-					},
+					// data only: the app draws it (expo-notifications), with its buttons; the keys
+					// are the ones it reads, and `body` is the JSON the app gets as the data
+					data: fcmData(message),
+					android: { priority: "high", ttl: "86400s" },
 				},
 			}),
 		},
@@ -140,6 +142,21 @@ export async function sendFcm(
 		},
 	});
 	return "failed";
+}
+
+/** The data-only message for the app (expo-notifications' Android payload keys). */
+export function fcmData(message: FcmMessage) {
+	const data: Record<string, string> = {
+		title: message.title,
+		message: message.body ?? "",
+		channelId: message.kind ?? "general",
+		body: JSON.stringify({ ...message.data, url: message.url }),
+	};
+	if (message.tag) data.tag = message.tag;
+	if (message.subtitle) data.subtitle = message.subtitle;
+	if (message.group) data.threadIdentifier = message.group;
+	if (message.category) data.categoryId = message.category;
+	return data;
 }
 
 type FcmError = {

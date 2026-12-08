@@ -162,6 +162,59 @@ async function send(queue: Send[], limitMs = 3000) {
 	await Promise.race([all, new Promise((r) => setTimeout(r, limitMs))]);
 }
 
+/**
+ * A notification as a push: a chat message reads as a chat app's (the sender, then the message,
+ * stacked by conversation), and each kind gets the buttons that make sense on it.
+ */
+export function phonePush(
+	row: NotificationRow,
+	p: {
+		userId: string;
+		slug: string;
+		title: string;
+		actor?: string | null;
+		body: string;
+		url: string;
+		/** a chat message's thread (the message itself when it isn't a reply) */
+		thread?: string;
+		/** the notification row exists (so Mark as read can mark it) */
+		saved: boolean;
+	},
+): PushMessage {
+	const data: Record<string, string> = { slug: p.slug };
+	if (p.saved) data.notificationId = row.id;
+	const base = {
+		userId: p.userId,
+		body: p.body,
+		url: p.url,
+		kind: row.type,
+		data,
+	};
+	if (row.chat_channel_id) {
+		data.channelId = row.chat_channel_id;
+		// a reply goes into the thread only when the message was in one
+		if (p.thread && p.thread !== row.chat_message_id) data.parentId = p.thread;
+		return {
+			...base,
+			title: p.actor ?? p.title,
+			subtitle: row.text,
+			group: row.chat_channel_id,
+			category: "chat",
+		};
+	}
+	if (row.task_id) data.taskId = row.task_id;
+	return {
+		...base,
+		title: p.title,
+		tag: row.task_id ?? undefined,
+		category: !row.task_id
+			? undefined
+			: row.type === "assign"
+				? "task"
+				: "comment",
+	};
+}
+
 type NotificationRow = {
 	id: string;
 	user_id: string;
@@ -176,8 +229,14 @@ type NotificationRow = {
 	chat_message_id?: string | null;
 };
 
-/** Queues an email and a push for each notification, as far as its recipient asked for them. */
-export async function queueNotifications(rows: NotificationRow[]) {
+/**
+ * Queues an email and a push for each notification, as far as its recipient asked for them.
+ * `pushOnly`: a phone push and nothing else, for rows that aren't saved (a chat's later messages).
+ */
+export async function queueNotifications(
+	rows: NotificationRow[],
+	{ pushOnly = false } = {},
+) {
 	const wanted = rows.filter(
 		(r) => r.type in CHANNEL_KEY.email && r.actor_id !== r.user_id,
 	);
@@ -185,7 +244,8 @@ export async function queueNotifications(rows: NotificationRow[]) {
 	const ids = (list: (string | null | undefined)[]) => [
 		...new Set(list.filter((x): x is string => !!x)),
 	];
-	const [people, workspaces, tasks] = await Promise.all([
+	const chatIds = ids(wanted.map((r) => r.chat_message_id));
+	const [people, workspaces, tasks, messages] = await Promise.all([
 		db
 			.select({
 				id: tables.user.id,
@@ -216,7 +276,18 @@ export async function queueNotifications(rows: NotificationRow[]) {
 					.from(tables.task)
 					.where(inArray(tables.task.id, ids(wanted.map((r) => r.task_id))))
 			: Promise.resolve([]),
+		// a reply from the notification goes where the message is (its thread, if it's in one)
+		chatIds.length
+			? db
+					.select({
+						id: tables.chat_message.id,
+						parentId: tables.chat_message.parent_id,
+					})
+					.from(tables.chat_message)
+					.where(inArray(tables.chat_message.id, chatIds))
+			: Promise.resolve([]),
 	]);
+	const threadOf = new Map(messages.map((m) => [m.id, m.parentId ?? m.id]));
 	const person = new Map(people.map((p) => [p.id, p]));
 	const space = new Map(workspaces.map((w) => [w.id, w]));
 	const taskName = new Map(tasks.map((t) => [t.id, t.name]));
@@ -238,16 +309,24 @@ export async function queueNotifications(rows: NotificationRow[]) {
 				: row.chat_channel_id
 					? `${appUrl}/w/${ws.slug}/chat?c=${row.chat_channel_id}${row.chat_message_id ? `&m=${row.chat_message_id}` : ""}`
 					: `${appUrl}/w/${ws.slug}/notifications`;
-		if (notifKey("push", row, to.prefs) && pushed.push(row.id))
-			pushes.push({
-				userId: to.id,
-				title: headline,
-				body: row.snippet ?? ws.name,
-				url: link,
-				tag: row.task_id ?? undefined,
-				kind: row.type,
-			});
-		if (notifKey("email", row, to.prefs))
+		if (notifKey("push", row, to.prefs)) {
+			if (!pushOnly) pushed.push(row.id);
+			pushes.push(
+				phonePush(row, {
+					userId: to.id,
+					slug: ws.slug,
+					title: headline,
+					actor,
+					body: row.snippet ?? ws.name,
+					url: link,
+					thread: row.chat_message_id
+						? threadOf.get(row.chat_message_id)
+						: undefined,
+					saved: !pushOnly,
+				}),
+			);
+		}
+		if (!pushOnly && notifKey("email", row, to.prefs))
 			pending.push({
 				notificationIds: [row.id],
 				start: async () =>

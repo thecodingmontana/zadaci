@@ -197,6 +197,9 @@ async function remindDue(
 				url: `${appUrl}/w/${t.slug}/p/${t.project_id}?task=${t.task_id}`,
 				tag: t.task_id,
 				kind: "due",
+				// Mark done from the notification
+				category: "task" as const,
+				data: { slug: t.slug, taskId: t.task_id },
 			})),
 		).catch((error) =>
 			recordError("cron", `due-reminder push for a person: ${String(error)}`),
