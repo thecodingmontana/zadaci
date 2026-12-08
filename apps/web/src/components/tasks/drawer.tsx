@@ -585,7 +585,8 @@ function EstimateCell({ t, editable }: { t: TaskDetail; editable: boolean }) {
 /** Time logged on the task, with the viewer's own timer (one runs at a time per person). */
 function TimeCell({ t, editable }: { t: TaskDetail; editable: boolean }) {
 	const { slug } = useTaskView();
-	const refetch = { refetchQueries: ["TaskDetail"] };
+	// the top bar's timer (MyTimer) follows the task's
+	const refetch = { refetchQueries: ["TaskDetail", "MyTimer"] };
 	const [start, { loading: starting }] = useMutation(START_TIMER, refetch);
 	const [stop, { loading: stopping }] = useMutation(STOP_TIMER, refetch);
 	const running = t.myTimerStartedAt;

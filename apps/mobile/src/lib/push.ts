@@ -7,6 +7,7 @@ import {
 } from "@zadaci/shared/graphql/operations";
 import { graphql } from "./api";
 import { setPushButtons } from "./push-actions";
+import { isTimer, timerChannel } from "./timer";
 import * as SecureStore from "./storage";
 import { openOnWebsite } from "./website";
 import { setWorkspace } from "./workspaces";
@@ -29,10 +30,11 @@ let token: string | null = null;
 // shown while the app is open too, as on the website (the phone only: the web preview has none)
 if (Platform.OS === "android")
 	Notifications.setNotificationHandler({
-		handleNotification: async () => ({
-			shouldShowBanner: true,
+		// the running timer sits quietly in the bar: no banner, no sound
+		handleNotification: async (n) => ({
+			shouldShowBanner: !isTimer(n),
 			shouldShowList: true,
-			shouldPlaySound: true,
+			shouldPlaySound: !isTimer(n),
 			shouldSetBadge: false,
 		}),
 	});
@@ -52,6 +54,7 @@ export async function registerForPush(ask = false): Promise<boolean> {
 			name,
 			importance: Notifications.AndroidImportance.HIGH,
 		});
+	await timerChannel();
 	await setPushButtons().catch(() => {});
 	const { granted } = await Notifications.requestPermissionsAsync();
 	if (!granted) return false;

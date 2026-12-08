@@ -94,3 +94,27 @@ test("two starts at the same moment (two tabs, an agent) leave one running timer
 		);
 	assert.equal(running.length, 1, "time isn't counted twice");
 });
+
+test("myTimer is the viewer's own running timer, with its task, and none once stopped", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const MINE = `query($s: String!) { workspace(slug: $s) { myTimer { taskId taskName projectId startedAt } tasks { id name projectId } } }`;
+	const before = (await gql(owner, MINE, { s: slug })).data?.workspace;
+	assert.equal(before.myTimer, null, "nothing running yet");
+	const [a] = before.tasks;
+	await gql(owner, START, { s: slug, t: a.id });
+	const mine = (await gql(owner, MINE, { s: slug })).data?.workspace.myTimer;
+	assert.deepEqual(
+		{ taskId: mine.taskId, taskName: mine.taskName, projectId: mine.projectId },
+		{ taskId: a.id, taskName: a.name, projectId: a.projectId },
+	);
+	assert.ok(Date.parse(mine.startedAt) <= Date.now());
+	await gql(owner, `mutation($s: String!) { stopTimer(slug: $s) }`, {
+		s: slug,
+	});
+	assert.equal(
+		(await gql(owner, MINE, { s: slug })).data?.workspace.myTimer,
+		null,
+		"stopped",
+	);
+});

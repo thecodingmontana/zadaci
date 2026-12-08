@@ -104,3 +104,5 @@ peerDependencyRules:
   allowedVersions:
     # production already runs KaTeX 0.19 with the math extension (it lists up to 0.18)
     "@tiptap/extension-mathematics>katex": "0.19"
+patchedDependencies:
+  expo-notifications@58.1.11: patches/expo-notifications@58.1.11.patch

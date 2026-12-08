@@ -8,9 +8,12 @@ import {
 import {
 	ADD_COMMENT,
 	SET_NOTIFICATION_READ,
+	START_TIMER,
+	STOP_TIMER,
 	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
 import { graphql } from "./api";
+import { showTimer } from "./timer";
 
 // The buttons on a push, used without opening the app, as chat apps do: Reply (a chat message, or
 // a comment on the task), Mark as read, Mark done. The server says which set a push gets
@@ -30,6 +33,7 @@ type PushData = {
 	channelId?: string;
 	parentId?: string;
 	taskId?: string;
+	projectId?: string;
 };
 
 const reply = {
@@ -49,8 +53,24 @@ const done = {
 	options: { opensAppToForeground: false },
 };
 
+// the running timer's (lib/timer.ts): Stop, and once stopped, Start again
+const stop = {
+	identifier: "stop",
+	buttonTitle: "Stop",
+	options: { opensAppToForeground: false },
+};
+const startAgain = {
+	identifier: "start",
+	buttonTitle: "Start again",
+	options: { opensAppToForeground: false },
+};
+
 /** The button sets, named as the server's `category`. */
 export async function setPushButtons() {
+	await Notifications.setNotificationCategoryAsync("timer", [stop]);
+	await Notifications.setNotificationCategoryAsync("timerStopped", [
+		startAgain,
+	]);
 	await Notifications.setNotificationCategoryAsync("chat", [reply, read]);
 	await Notifications.setNotificationCategoryAsync("comment", [reply, read]);
 	await Notifications.setNotificationCategoryAsync("task", [done, read]);
@@ -72,6 +92,37 @@ export async function runPushAction(r: Notifications.NotificationResponse) {
 	const text = (r.userText ?? "").trim();
 	const { slug } = d;
 	if (!slug) return;
+	if (action === "stop" || action === "start") {
+		try {
+			if (action === "stop") {
+				await graphql(STOP_TIMER, { slug });
+				// the server's "Stopped · 1h 2m logged" takes its place
+				await showTimer(slug, null);
+			} else if (d.taskId) {
+				await graphql(START_TIMER, { slug, taskId: d.taskId });
+				await showTimer(slug, {
+					taskId: d.taskId,
+					taskName: r.notification.request.content.title ?? "Timer",
+					projectId: d.projectId ?? "",
+					startedAt: new Date().toISOString(),
+				});
+			}
+		} catch (e) {
+			handled.delete(key);
+			await Notifications.scheduleNotificationAsync({
+				content: {
+					title:
+						action === "stop"
+							? "Couldn't stop the timer"
+							: "Couldn't start the timer",
+					body: (e as Error).message,
+					data: { url: d.url },
+				},
+				trigger: null,
+			}).catch(() => {});
+		}
+		return;
+	}
 	try {
 		if (action === "reply" && text) {
 			if (category === "chat" && d.channelId)

@@ -1535,6 +1535,62 @@ kbd,
 	min-width: 0;
 }
 
+/* the running timer in the top bar (apps/web components/shell/running-timer.tsx) */
+.timer-pill {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: var(--q-h-sm);
+	padding-left: 9px;
+	border-radius: var(--q-r-sm);
+	border: 1px solid color-mix(in srgb, var(--q-green) 35%, var(--q-border));
+	background: color-mix(in srgb, var(--q-green) 8%, var(--q-surface));
+	font-size: var(--q-fs-sm);
+	min-width: 0;
+}
+.timer-pill .ibtn {
+	height: calc(var(--q-h-sm) - 2px);
+	width: calc(var(--q-h-sm) - 2px);
+}
+.timer-pill-task {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-width: 0;
+	max-width: 240px;
+	color: var(--q-text);
+}
+.timer-pill-dot {
+	width: 7px;
+	height: 7px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	background: var(--q-green);
+	animation: timer-beat 1.6s ease-in-out infinite;
+}
+.timer-pill-clock {
+	flex-shrink: 0;
+	color: var(--q-green);
+	font-variant-numeric: tabular-nums;
+	font-weight: 500;
+}
+@keyframes timer-beat {
+	50% {
+		opacity: 0.35;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.timer-pill-dot {
+		animation: none;
+	}
+}
+/* phones: the clock and Stop are enough */
+@media (max-width: 900px) {
+	.timer-pill-task .trunc {
+		display: none;
+	}
+}
+
 /* ---- ported shell.css ---- */
 /* ============================================================
    SHELL: SIDEBAR / TOPBAR
