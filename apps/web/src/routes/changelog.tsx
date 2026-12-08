@@ -10,6 +10,7 @@ import {
 	DAY_PREVIEW,
 	DAYS_PAGE,
 	fmtChangeDay,
+	KIND_ICON,
 	KIND_LABEL,
 } from "@zadaci/shared/lib/changelog";
 import { pageHead } from "@zadaci/shared/lib/seo";
@@ -93,8 +94,12 @@ function Changelog() {
 								).map((c) => (
 									<li key={c.title} className="flex items-start gap-3">
 										<span
-											className={`mt-px w-14 shrink-0 rounded-md px-1.5 py-0.5 text-center text-[11.5px] font-medium ${KIND_STYLE[c.kind]}`}
+											className={`mt-px inline-flex w-[4.6rem] shrink-0 items-center justify-center gap-1 rounded-md py-0.5 text-[11.5px] font-medium ${KIND_STYLE[c.kind]}`}
 										>
+											<span
+												aria-hidden
+												className={`${KIND_ICON[c.kind]} size-3`}
+											/>
 											{KIND_LABEL[c.kind]}
 										</span>
 										<span className="text-[14.5px] leading-snug">

@@ -14,6 +14,12 @@ export const KIND_LABEL: Record<Change["kind"], string> = {
 	fixed: "Fixed",
 	faster: "Faster",
 };
+// Tailwind classes for the website; the app reads the same names with iconOf
+export const KIND_ICON: Record<Change["kind"], string> = {
+	new: "icon-[solar--stars-linear]",
+	fixed: "icon-[solar--bug-linear]",
+	faster: "icon-[solar--bolt-linear]",
+};
 export const AREA_LABEL: Record<Change["area"], string> = {
 	website: "Website",
 	app: "App",
