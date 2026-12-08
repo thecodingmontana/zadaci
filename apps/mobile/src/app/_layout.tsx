@@ -12,6 +12,7 @@ import { WORKSPACES } from "@zadaci/shared/graphql/operations";
 import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { openTappedNotifications, registerForPush } from "@/lib/push";
+import { keepDataOf } from "@/lib/db";
 import { clearQueryCache } from "@/lib/query";
 import {
 	chooseWorkspace,
@@ -91,7 +92,10 @@ function Gate() {
 		return openTappedNotifications();
 	}, [userId]);
 	// another account (or none) never sees the last one's data
-	useEffect(() => clearQueryCache(), [userId]);
+	useEffect(() => {
+		clearQueryCache();
+		keepDataOf(userId);
+	}, [userId]);
 	// a new account has no workspace yet: it sets one up first, as on the website
 	const hasWorkspace = useHasWorkspace();
 	useEffect(() => {

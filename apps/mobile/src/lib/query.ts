@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { graphql } from "./api";
+import { reloadWorkspaceData } from "./db";
 
 // The last answer to each query, so a screen opened again shows it at once while it reloads.
 const cache = new Map<string, unknown>();
@@ -13,7 +14,9 @@ const mounted = new Set<() => Promise<void>>();
 
 /** Reloads every query on screen, as Apollo's refetchQueries({ include: "active" }). */
 export const reloadActiveQueries = () =>
-	Promise.all([...mounted].map((load) => load())).then(() => {});
+	Promise.all(
+		[...mounted].map((load) => load()).concat(reloadWorkspaceData()),
+	).then(() => {});
 
 /** Signing out: the next account must never see this one's data. */
 export const clearQueryCache = () => {
