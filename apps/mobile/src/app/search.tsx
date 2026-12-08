@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SEARCH, type SearchResults } from "@zadaci/shared/graphql/operations";
@@ -10,6 +10,7 @@ import * as Storage from "@/lib/storage";
 import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import { openTask } from "@/tasks/context";
+import { useTasksData } from "@/workspace/data";
 import { Empty, projectColor } from "@/workspace/parts";
 import { Av, noOutline, StatusIcon, useQ } from "@/workspace/task-bits";
 
@@ -81,10 +82,56 @@ export default function Search() {
 		SEARCH,
 		slug && debounced ? { slug, q: debounced } : null,
 	);
-	// the last answer stays while the next one loads, as on the website
-	const last = useRef<SearchResults | undefined>(undefined);
-	if (res.data) last.current = res.data.search;
-	const results = query ? last.current : undefined;
+	// only the answer for what's typed: an old one would sit among the phone's matches (and stay
+	// there offline); the phone's matches cover the moment it takes
+	const server = query ? res.data?.search : undefined;
+	// tasks, projects and people saved on the phone match as you type, offline too; the server's
+	// answer adds what isn't here (and notes, bookmarks, comments)
+	const local = useTasksData(slug).data?.workspace;
+	const results = useMemo(() => {
+		if (!query || (!local && !server)) return server;
+		const has = (x: string | null | undefined) =>
+			!!x && x.toLowerCase().includes(query.toLowerCase());
+		const merge = <T extends { id: string }>(mine: T[], theirs: T[] = []) => [
+			...mine,
+			...theirs.filter((t) => !mine.some((m) => m.id === t.id)),
+		];
+		const titles = new Map(local?.projects.map((p) => [p.id, p.title]));
+		return {
+			tasks: merge(
+				(local?.tasks ?? [])
+					.filter((t) => has(t.name))
+					.map((t) => ({
+						id: t.id,
+						name: t.name,
+						status: t.status,
+						projectId: t.projectId,
+						projectTitle: titles.get(t.projectId) ?? "",
+					})),
+				server?.tasks,
+			),
+			projects: merge(
+				(local?.projects ?? [])
+					.filter((p) => has(p.title))
+					.map((p) => ({ id: p.id, title: p.title, color: p.color })),
+				server?.projects,
+			),
+			people: merge(
+				(local?.members ?? [])
+					.filter((m) => has(m.name) || has(m.email))
+					.map((m) => ({
+						id: m.id,
+						name: m.name,
+						email: m.email,
+						image: m.image,
+					})),
+				server?.people,
+			),
+			notes: server?.notes ?? [],
+			bookmarks: server?.bookmarks ?? [],
+			comments: server?.comments ?? [],
+		} satisfies SearchResults;
+	}, [query, local, server]);
 
 	const icon = (name: string, color = q.text3) => (
 		<Icon name={iconOf(name)} size={16} color={color} />
@@ -319,7 +366,7 @@ export default function Search() {
 						))}
 					</View>
 				))}
-				{!!query && results && !shown.length && (
+				{!!query && (server || res.error) && results && !shown.length && (
 					<View className="px-4 pt-10">
 						<Empty
 							icon="hugeicons:search-remove"
@@ -328,9 +375,14 @@ export default function Search() {
 						/>
 					</View>
 				)}
-				{!!query && !results && res.error && (
-					<Text className="px-4 pt-4 font-normal text-sm text-danger">
-						{res.error}
+				{!!query && !server && res.error && (
+					<Text
+						className="px-4 pt-4 font-normal text-sm"
+						style={{ color: q.text2 }}
+					>
+						Zadaci can't be reached, so these are only the tasks, projects and
+						people on this phone. Notes, bookmarks and comments show when you're
+						back online.
 					</Text>
 				)}
 			</ScrollView>
