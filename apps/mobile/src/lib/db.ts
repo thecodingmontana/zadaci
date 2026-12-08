@@ -6,6 +6,8 @@ import {
 import {
 	type Collection,
 	createCollection,
+	type DeleteMutationFnParams,
+	type InsertMutationFnParams,
 	type UpdateMutationFnParams,
 } from "@tanstack/react-db";
 import {
@@ -38,7 +40,11 @@ type Rows = {
  * Several collections filled from one request: whichever loads first fetches it, the others
  * share the answer. `name` scopes the saved rows (one table per collection on the phone).
  */
-function source<Data>(owner: string, name: string, fetch: () => Promise<Data>) {
+export function source<Data>(
+	owner: string,
+	name: string,
+	fetch: () => Promise<Data>,
+) {
 	const key = ["source", owner, name];
 	const answer = () =>
 		queryClient.fetchQuery({ queryKey: key, queryFn: fetch, staleTime: 2000 });
@@ -46,7 +52,11 @@ function source<Data>(owner: string, name: string, fetch: () => Promise<Data>) {
 		part: string,
 		select: (d: Data) => T[],
 		getKey: (row: T) => string,
-		onUpdate?: (params: UpdateMutationFnParams<T, string>) => Promise<void>,
+		on: {
+			onInsert?: (p: InsertMutationFnParams<T, string>) => Promise<void>;
+			onUpdate?: (p: UpdateMutationFnParams<T, string>) => Promise<void>;
+			onDelete?: (p: DeleteMutationFnParams<T, string>) => Promise<void>;
+		} = {},
 	) =>
 		createCollection(
 			persist(
@@ -58,7 +68,7 @@ function source<Data>(owner: string, name: string, fetch: () => Promise<Data>) {
 					select,
 					getKey,
 					queryClient,
-					onUpdate,
+					...on,
 					// the overloads can't follow `select` through this generic; the result is typed below
 				} as unknown as Parameters<typeof queryCollectionOptions>[0]),
 			),
@@ -69,9 +79,9 @@ function source<Data>(owner: string, name: string, fetch: () => Promise<Data>) {
 	return { table, stale };
 }
 
-const byId = (r: { id: string }) => r.id;
+export const byId = (r: { id: string }) => r.id;
 
-function build<C extends Record<string, Rows>>(
+export function build<C extends Record<string, Rows>>(
 	c: C,
 	stale: () => Promise<void>,
 ) {
@@ -94,11 +104,10 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 		`${slug}:tasks:${projectId ?? "all"}`,
 		() => graphql(TASKS, { slug, projectId }),
 	);
-	const tasks = table(
-		"tasks",
-		(d) => d.workspace?.tasks ?? [],
-		byId,
-		async ({ transaction }: UpdateMutationFnParams<TaskItem, string>) => {
+	const tasks = table("tasks", (d) => d.workspace?.tasks ?? [], byId, {
+		onUpdate: async ({
+			transaction,
+		}: UpdateMutationFnParams<TaskItem, string>) => {
 			await Promise.all(
 				transaction.mutations.map((m) => {
 					// the app's rows call it name; the API's patch calls it title
@@ -114,7 +123,7 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 			// here, and every other list of these tasks catches up
 			await staleTasks(owner, slug);
 		},
-	);
+	});
 	return build(
 		{
 			tasks,
@@ -170,20 +179,22 @@ function inboxSet(owner: string, slug: string) {
 				"notifications",
 				(d) => d.workspace?.notifications ?? [],
 				byId,
-				async ({
-					transaction,
-				}: UpdateMutationFnParams<NotificationItem, string>) => {
-					const ms = transaction.mutations;
-					// many at once is "mark all as read"
-					if (ms.length > 1)
-						await graphql(MARK_ALL_NOTIFICATIONS_READ, { slug });
-					else
-						await graphql(SET_NOTIFICATION_READ, {
-							slug,
-							id: String(ms[0].key),
-							read: !!ms[0].modified.read,
-						});
-					await set.reload();
+				{
+					onUpdate: async ({
+						transaction,
+					}: UpdateMutationFnParams<NotificationItem, string>) => {
+						const ms = transaction.mutations;
+						// many at once is "mark all as read"
+						if (ms.length > 1)
+							await graphql(MARK_ALL_NOTIFICATIONS_READ, { slug });
+						else
+							await graphql(SET_NOTIFICATION_READ, {
+								slug,
+								id: String(ms[0].key),
+								read: !!ms[0].modified.read,
+							});
+						await set.reload();
+					},
 				},
 			),
 		},
@@ -196,7 +207,7 @@ const sets = new Map<
 	string,
 	{ owner: string; all: Rows[]; reload: () => Promise<void> }
 >();
-function memo<S extends { all: Rows[]; reload: () => Promise<void> }>(
+export function memo<S extends { all: Rows[]; reload: () => Promise<void> }>(
 	owner: string,
 	key: string,
 	make: () => S,

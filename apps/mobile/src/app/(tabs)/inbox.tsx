@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { Switch, useThemeColor } from "heroui-native";
 import { type ComponentRef, useRef, useState } from "react";
 import {
@@ -101,9 +102,10 @@ export default function Inbox() {
 			n.setRead([x.id], true).catch((e: Error) =>
 				toast.error("Couldn't update the notification", { desc: e.message }),
 			);
-		// a task's conversation opens on its page; a chat message on the website for now
+		// a task's conversation opens on its page; a chat message in its conversation
 		if (x.taskId) openTask(x.taskId);
-		// shortcut: chat messages open on the website until the app has Chat
+		else if (x.chatChannelId)
+			router.push({ pathname: "/chat/[id]", params: { id: x.chatChannelId } });
 		else openOnWebsite(`/w/${slug}/inbox?sel=${x.id}`);
 	};
 

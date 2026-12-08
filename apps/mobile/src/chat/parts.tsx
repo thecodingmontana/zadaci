@@ -1,0 +1,676 @@
+import * as Clipboard from "expo-clipboard";
+import { router } from "expo-router";
+import { useThemeColor } from "heroui-native";
+import { Fragment, useState } from "react";
+import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
+import type {
+	ChatChannel,
+	ChatMessage,
+	ChatShare,
+} from "@zadaci/shared/graphql/chat-operations";
+import type { SettingsMember } from "@zadaci/shared/graphql/operations";
+import { toast } from "@zadaci/shared/lib/toast";
+import { EmojiPicker } from "@/chat/emoji";
+import { Icon, type IconName } from "@/icons";
+import { openOnWebsite } from "@/lib/website";
+import { ConfirmModal } from "@/settings/confirm";
+import { openTask } from "@/tasks/context";
+import { Sheet } from "@/workspace/sheet";
+import { Av, noOutline, useQ } from "@/workspace/task-bits";
+
+// The website's chat pieces (components/chat/chat-nav.tsx, chat-message.tsx), for a phone.
+
+export const EMOJI = ["👍", "❤️", "🎉", "👀", "🚀", "😄", "🙏", "✅"];
+
+/** A DM is named after the others in it (just you: "Your Name (You)"); a channel after itself. */
+export const titleOf = (c: ChatChannel, meId: string | undefined) =>
+	c.kind === "dm"
+		? c.people
+				.filter((p) => p.id !== meId)
+				.map((p) => p.name)
+				.join(", ") || `${c.people[0]?.name ?? "You"} (You)`
+		: (c.name ?? "");
+
+/** Same author within five minutes: shown as one block, without the name again. */
+export const groupedWith = (m: ChatMessage, prev: ChatMessage | undefined) =>
+	!!prev &&
+	prev.author?.id === m.author?.id &&
+	Date.parse(m.createdAt) - Date.parse(prev.createdAt) < 5 * 60_000;
+
+const dayOf = (iso: string) => new Date(iso).toDateString();
+/** "Today", "Yesterday", or the date. */
+export function dayLabel(iso: string) {
+	const d = new Date(iso);
+	const today = new Date();
+	const y = new Date();
+	y.setDate(today.getDate() - 1);
+	if (d.toDateString() === today.toDateString()) return "Today";
+	if (d.toDateString() === y.toDateString()) return "Yesterday";
+	return d.toLocaleDateString("en-US", {
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+		...(d.getFullYear() !== today.getFullYear() && { year: "numeric" }),
+	});
+}
+export const newDay = (m: ChatMessage, prev: ChatMessage | undefined) =>
+	!prev || dayOf(prev.createdAt) !== dayOf(m.createdAt);
+
+const time = (iso: string) =>
+	new Date(iso).toLocaleTimeString("en-US", {
+		hour: "numeric",
+		minute: "2-digit",
+	});
+
+/** A conversation's icon: a person (DM), people (group DM), a lock (private) or a hash. */
+export function ChannelIcon({ c, meId }: { c: ChatChannel; meId?: string }) {
+	const q = useQ();
+	if (c.kind === "dm") {
+		const other = c.people.find((p) => p.id !== meId) ?? c.people[0];
+		if (c.people.length > 2)
+			return (
+				<Icon
+					name="solar:users-group-two-rounded-linear"
+					size={18}
+					color={q.text2}
+				/>
+			);
+		return <Av name={other?.name ?? "?"} image={other?.image} size={22} />;
+	}
+	const icon: IconName =
+		c.link?.kind === "task"
+			? "solar:checklist-minimalistic-linear"
+			: c.link?.kind === "project"
+				? "solar:folder-linear"
+				: c.private
+					? "solar:lock-keyhole-minimalistic-linear"
+					: "solar:hashtag-linear";
+	return <Icon name={icon} size={18} color={q.text2} />;
+}
+
+/** One conversation in the list: its icon, name and unread count. */
+export function ChannelRow({
+	c,
+	title,
+	meId,
+	onPress,
+	onLongPress,
+}: {
+	c: ChatChannel;
+	title: string;
+	meId?: string;
+	onPress: () => void;
+	onLongPress?: () => void;
+}) {
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	const onAccent = useThemeColor("accent-foreground");
+	const foreground = useThemeColor("foreground");
+	const unread = c.unread > 0;
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={unread ? `${title}, ${c.unread} unread` : title}
+			onPress={onPress}
+			onLongPress={onLongPress}
+			className="min-h-12 flex-row items-center gap-3 px-4 py-2.5"
+		>
+			<View className="w-6 items-center">
+				<ChannelIcon c={c} meId={meId} />
+			</View>
+			<Text
+				numberOfLines={1}
+				className={`min-w-0 flex-1 text-[15px] ${unread ? "font-semibold" : "font-normal"}`}
+				style={{ color: unread ? foreground : q.text2 }}
+			>
+				{title}
+			</Text>
+			{c.favorite && <Icon name="solar:star-bold" size={13} color={q.amber} />}
+			{unread && (
+				<View
+					className="h-5 min-w-5 items-center justify-center rounded-full px-1.5"
+					style={{ backgroundColor: accent }}
+				>
+					<Text
+						className="font-semibold text-[11px]"
+						style={{ color: onAccent }}
+					>
+						{c.unread > 99 ? "99+" : c.unread}
+					</Text>
+				</View>
+			)}
+		</Pressable>
+	);
+}
+
+/** Message text with the people picked from the @ list in the accent. */
+function Body({ m, names }: { m: ChatMessage; names: Map<string, string> }) {
+	const accent = useThemeColor("accent");
+	const picked = [
+		...new Set(m.mentions.map((id) => names.get(id)).filter(Boolean)),
+	] as string[];
+	if (!picked.length) return <>{m.body}</>;
+	// longest first, so "Sam Lee" wins over "Sam"
+	const escaped = picked
+		.sort((a, b) => b.length - a.length)
+		.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	const parts = m.body.split(new RegExp(`(@(?:${escaped.join("|")}))`));
+	let at = 0;
+	return (
+		<>
+			{parts.map((part, i) => {
+				const key = at;
+				at += part.length;
+				return i % 2 ? (
+					<Text key={key} className="font-medium" style={{ color: accent }}>
+						{part}
+					</Text>
+				) : (
+					<Fragment key={key}>{part}</Fragment>
+				);
+			})}
+		</>
+	);
+}
+
+const SHARE: Record<ChatShare["kind"], { label: string; icon: IconName }> = {
+	task: { label: "Task", icon: "solar:checklist-minimalistic-linear" },
+	project: { label: "Project", icon: "solar:folder-linear" },
+	note: { label: "Note", icon: "solar:document-text-linear" },
+	bookmark: { label: "Bookmark", icon: "solar:bookmark-linear" },
+};
+
+function openShare(slug: string, s: ChatShare) {
+	if (s.kind === "task") return openTask(s.id);
+	if (s.kind === "project")
+		return router.push({ pathname: "/p/[id]", params: { id: s.id } });
+	// shortcut: notes and bookmarks open on the website until the app has them
+	openOnWebsite(
+		s.kind === "note" ? `/w/${slug}/notes/${s.id}` : `/w/${slug}/bookmarks`,
+	);
+}
+
+const kb = (n: number) =>
+	n < 1024 * 1024
+		? `${Math.max(1, Math.round(n / 1024))} KB`
+		: `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/** A message: who and when (unless it follows theirs), its text, files, shares and reactions. */
+export function MessageRow({
+	m,
+	grouped,
+	slug,
+	names,
+	pending,
+	onReact,
+	onMenu,
+	onThread,
+}: {
+	m: ChatMessage;
+	grouped: boolean;
+	slug: string;
+	names: Map<string, string>;
+	/** still on its way to the server */
+	pending?: boolean;
+	onReact: (emoji: string) => void;
+	onMenu: () => void;
+	/** open its thread (not inside a thread) */
+	onThread?: () => void;
+}) {
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	return (
+		<Pressable
+			onLongPress={onMenu}
+			delayLongPress={300}
+			accessibilityHint="Long press for reactions, reply, edit and more"
+			className={`flex-row gap-2.5 px-4 ${grouped ? "pt-0.5" : "pt-3"}`}
+			style={pending ? { opacity: 0.6 } : undefined}
+		>
+			<View className="w-8">
+				{!grouped && (
+					<Av name={m.author?.name ?? "?"} image={m.author?.image} size={32} />
+				)}
+			</View>
+			<View className="min-w-0 flex-1 gap-1 pb-0.5">
+				{!grouped && (
+					<View className="flex-row items-baseline gap-2">
+						<Text className="font-semibold text-[15px] text-foreground">
+							{m.author?.name ?? "Deleted user"}
+						</Text>
+						<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+							{pending ? "Sending…" : time(m.createdAt)}
+						</Text>
+						{m.pinned && (
+							<Icon name="solar:pin-linear" size={12} color={q.text3} />
+						)}
+					</View>
+				)}
+				{!!m.body && (
+					<Text
+						selectable
+						className="font-normal text-[15px] leading-[21px] text-foreground"
+					>
+						<Body m={m} names={names} />
+						{m.editedAt && (
+							<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+								{" "}
+								(edited)
+							</Text>
+						)}
+					</Text>
+				)}
+				{m.attachments.map((a) =>
+					a.type.startsWith("image/") ? (
+						<Pressable
+							key={a.url}
+							accessibilityRole="imagebutton"
+							accessibilityLabel={a.name}
+							onPress={() => void Linking.openURL(a.url)}
+						>
+							<Image
+								source={{ uri: a.url }}
+								className="h-48 w-64 rounded-xl border border-border"
+								resizeMode="cover"
+							/>
+						</Pressable>
+					) : (
+						<Pressable
+							key={a.url}
+							accessibilityRole="link"
+							onPress={() => void Linking.openURL(a.url)}
+							className="flex-row items-center gap-2.5 self-start rounded-xl border border-border bg-surface px-3 py-2"
+						>
+							<Icon name="solar:file-linear" size={18} color={q.text2} />
+							<View className="max-w-56">
+								<Text
+									numberOfLines={1}
+									className="font-medium text-sm text-foreground"
+								>
+									{a.name}
+								</Text>
+								<Text
+									className="font-normal text-xs"
+									style={{ color: q.text3 }}
+								>
+									{kb(a.size)}
+								</Text>
+							</View>
+						</Pressable>
+					),
+				)}
+				{m.shares.map((s) => (
+					<Pressable
+						key={`${s.kind}:${s.id}`}
+						accessibilityRole="link"
+						onPress={() => openShare(slug, s)}
+						className="flex-row items-center gap-2 self-start rounded-xl border border-border bg-surface px-3 py-2"
+					>
+						<Icon name={SHARE[s.kind].icon} size={16} color={q.text2} />
+						<Text className="font-medium text-sm text-foreground">
+							Open {SHARE[s.kind].label.toLowerCase()}
+						</Text>
+					</Pressable>
+				))}
+				{m.reactions.length > 0 && (
+					<View className="flex-row flex-wrap gap-1.5 pt-0.5">
+						{m.reactions.map((r) => (
+							<Pressable
+								key={r.emoji}
+								accessibilityRole="button"
+								accessibilityLabel={`${r.emoji} ${r.count}, ${r.names.join(", ")}`}
+								onPress={() => onReact(r.emoji)}
+								className="h-7 flex-row items-center gap-1 rounded-full border px-2"
+								style={{
+									borderColor: r.mine ? accent : q.borderStrong,
+									...(r.mine && { backgroundColor: `${accent}1a` }),
+								}}
+							>
+								<Text className="text-sm text-foreground">{r.emoji}</Text>
+								<Text
+									className="font-normal text-xs"
+									style={{ color: q.text2 }}
+								>
+									{r.count}
+								</Text>
+							</Pressable>
+						))}
+					</View>
+				)}
+				{onThread && m.replyCount > 0 && (
+					<Pressable
+						accessibilityRole="button"
+						onPress={onThread}
+						className="flex-row items-center gap-1.5 self-start py-1"
+					>
+						<Icon
+							name="solar:chat-round-line-linear"
+							size={14}
+							color={accent}
+						/>
+						<Text className="font-medium text-[13px]" style={{ color: accent }}>
+							{m.replyCount} {m.replyCount === 1 ? "reply" : "replies"}
+						</Text>
+					</Pressable>
+				)}
+			</View>
+		</Pressable>
+	);
+}
+
+/** A day's heading between messages. */
+export function DayLine({ iso }: { iso: string }) {
+	const q = useQ();
+	return (
+		<View className="flex-row items-center gap-3 px-4 pt-4 pb-1">
+			<View className="h-px flex-1" style={{ backgroundColor: q.divider }} />
+			<Text className="font-medium text-xs" style={{ color: q.text3 }}>
+				{dayLabel(iso)}
+			</Text>
+			<View className="h-px flex-1" style={{ backgroundColor: q.divider }} />
+		</View>
+	);
+}
+
+/** A message's long-press menu: react, reply in a thread, copy, and for yours edit and delete. */
+export function MessageMenu({
+	m,
+	inThread,
+	onReact,
+	onThread,
+	onEdit,
+	onPin,
+	onDelete,
+	onClose,
+}: {
+	m: ChatMessage;
+	inThread: boolean;
+	onReact: (emoji: string) => void;
+	onThread: () => void;
+	onEdit: () => void;
+	onPin: () => void;
+	onDelete: () => void;
+	onClose: () => void;
+}) {
+	const q = useQ();
+	const [deleting, setDeleting] = useState(false);
+	const [picking, setPicking] = useState(false);
+	const items: {
+		icon: IconName;
+		label: string;
+		danger?: boolean;
+		run: () => void;
+	}[] = [
+		...(inThread
+			? []
+			: [
+					{
+						icon: "solar:chat-round-line-linear" as IconName,
+						label: "Reply in thread",
+						run: onThread,
+					},
+				]),
+		{
+			icon: "solar:copy-linear",
+			label: "Copy text",
+			run: () => {
+				void Clipboard.setStringAsync(m.body);
+				toast.success("Copied");
+			},
+		},
+		{
+			icon: "solar:pin-linear",
+			label: m.pinned ? "Unpin" : "Pin to conversation",
+			run: onPin,
+		},
+		...(m.mine
+			? [
+					{ icon: "solar:pen-linear" as IconName, label: "Edit", run: onEdit },
+					{
+						icon: "solar:trash-bin-minimalistic-linear" as IconName,
+						label: "Delete",
+						danger: true,
+						run: () => setDeleting(true),
+					},
+				]
+			: []),
+	];
+	return (
+		<>
+			{picking && (
+				<EmojiPicker
+					onClose={onClose}
+					onPick={(e) => {
+						onReact(e);
+						onClose();
+					}}
+				/>
+			)}
+			{!deleting && !picking && (
+				<Sheet title="Message" onClose={onClose}>
+					<View className="flex-row justify-between px-4 pb-2">
+						{EMOJI.slice(0, 7).map((e) => (
+							<Pressable
+								key={e}
+								accessibilityRole="button"
+								accessibilityLabel={`React ${e}`}
+								onPress={() => {
+									onReact(e);
+									onClose();
+								}}
+								className="size-10 items-center justify-center rounded-full bg-surface"
+							>
+								<Text className="text-xl text-foreground">{e}</Text>
+							</Pressable>
+						))}
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel="More reactions"
+							onPress={() => setPicking(true)}
+							className="size-10 items-center justify-center rounded-full bg-surface"
+						>
+							<Icon
+								name="solar:smile-circle-linear"
+								size={20}
+								color={q.text2}
+							/>
+						</Pressable>
+					</View>
+					<View className="px-4 pb-2">
+						{items.map((it) => (
+							<Pressable
+								key={it.label}
+								accessibilityRole="button"
+								onPress={() => {
+									if (it.label !== "Delete") onClose();
+									it.run();
+								}}
+								className="min-h-12 flex-row items-center gap-3"
+							>
+								<Icon
+									name={it.icon}
+									size={18}
+									color={it.danger ? q.red : q.text2}
+								/>
+								<Text
+									className="font-normal text-base text-foreground"
+									style={it.danger ? { color: q.red } : undefined}
+								>
+									{it.label}
+								</Text>
+							</Pressable>
+						))}
+					</View>
+				</Sheet>
+			)}
+			<ConfirmModal
+				open={deleting}
+				onOpenChange={(open) => {
+					setDeleting(open);
+					if (!open) onClose();
+				}}
+				title="Delete this message?"
+				body="It's removed for everyone. This can't be undone."
+				ok="Delete message"
+				danger
+				onConfirm={onDelete}
+			/>
+		</>
+	);
+}
+
+/**
+ * The message box: @ suggests people (picked ones are mentioned), send shows it at once. Editing
+ * a message puts it here with "Save".
+ */
+export function Composer({
+	members,
+	placeholder,
+	editing,
+	onSend,
+	onCancelEdit,
+	onTyping,
+	onEmoji,
+}: {
+	members: SettingsMember[];
+	placeholder: string;
+	/** a message of yours being edited */
+	editing?: ChatMessage | null;
+	onSend: (body: string, mentionIds: string[]) => void;
+	onCancelEdit: () => void;
+	onTyping: () => void;
+	/** opens the emoji picker; what's picked goes in at the caret */
+	onEmoji: (insert: (emoji: string) => void) => void;
+}) {
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	const onAccent = useThemeColor("accent-foreground");
+	const [text, setText] = useState("");
+	const [caret, setCaret] = useState(0);
+	const [picked, setPicked] = useState<string[]>([]);
+	const [editingId, setEditingId] = useState<string | null>(null);
+	// starting an edit fills the box with that message
+	if ((editing?.id ?? null) !== editingId) {
+		setEditingId(editing?.id ?? null);
+		setText(editing?.body ?? "");
+		setCaret(editing?.body.length ?? 0);
+		setPicked(editing?.mentions ?? []);
+	}
+	const mention = /@([\w.-]*)$/.exec(text.slice(0, caret))?.[1];
+	const matches =
+		mention === undefined
+			? []
+			: members
+					.filter((m) =>
+						m.name
+							.toLowerCase()
+							.split(/\s+/)
+							.some((w) => w.startsWith(mention.toLowerCase())),
+					)
+					.slice(0, 5);
+	const pick = (m: SettingsMember) => {
+		const before = text.slice(0, caret).replace(/@[\w.-]*$/, `@${m.name} `);
+		setText(before + text.slice(caret));
+		setCaret(before.length);
+		setPicked((p) => (p.includes(m.id) ? p : [...p, m.id]));
+	};
+	const submit = () => {
+		const body = text.trim();
+		if (!body) return;
+		// only the people still named in the text
+		const ids = picked.filter((id) => {
+			const name = members.find((m) => m.id === id)?.name;
+			return name && body.includes(`@${name}`);
+		});
+		setText("");
+		setCaret(0);
+		setPicked([]);
+		onSend(body, ids);
+	};
+	return (
+		<View className="border-t border-border bg-background px-3 pt-2">
+			{editing && (
+				<View className="mb-2 flex-row items-center gap-2 px-1">
+					<Icon name="solar:pen-linear" size={14} color={q.text2} />
+					<Text
+						className="flex-1 font-medium text-[13px]"
+						style={{ color: q.text2 }}
+					>
+						Editing message
+					</Text>
+					<Pressable
+						accessibilityRole="button"
+						onPress={onCancelEdit}
+						hitSlop={8}
+					>
+						<Text className="font-medium text-[13px]" style={{ color: accent }}>
+							Cancel
+						</Text>
+					</Pressable>
+				</View>
+			)}
+			{matches.length > 0 && (
+				<View className="mb-2 overflow-hidden rounded-xl border border-border bg-surface">
+					{matches.map((m) => (
+						<Pressable
+							key={m.id}
+							accessibilityRole="button"
+							onPress={() => pick(m)}
+							className="flex-row items-center gap-2 px-3 py-2.5"
+						>
+							<Av name={m.name} image={m.image} />
+							<Text className="flex-1 font-normal text-sm text-foreground">
+								{m.name}
+							</Text>
+						</Pressable>
+					))}
+				</View>
+			)}
+			<View className="flex-row items-end gap-2">
+				<TextInput
+					accessibilityLabel="Message"
+					placeholder={placeholder}
+					placeholderTextColor={q.text3}
+					value={text}
+					onChangeText={(v) => {
+						setText(v);
+						setCaret(v.length);
+						if (v) onTyping();
+					}}
+					onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)}
+					multiline
+					style={{ ...noOutline, maxHeight: 140 }}
+					className="min-h-10 flex-1 rounded-2xl border border-border bg-field px-3 py-2.5 font-normal text-[15px] text-foreground"
+				/>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Add an emoji"
+					onPress={() =>
+						onEmoji((e) => {
+							setText((t) => t.slice(0, caret) + e + t.slice(caret));
+							setCaret(caret + e.length);
+						})
+					}
+					className="size-10 items-center justify-center"
+				>
+					<Icon name="solar:smile-circle-linear" size={22} color={q.text2} />
+				</Pressable>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel={editing ? "Save" : "Send"}
+					accessibilityState={{ disabled: !text.trim() }}
+					disabled={!text.trim()}
+					onPress={submit}
+					className="size-10 items-center justify-center rounded-full"
+					style={{ backgroundColor: accent, opacity: text.trim() ? 1 : 0.5 }}
+				>
+					<Icon
+						name={editing ? "solar:check-read-linear" : "solar:arrow-up-linear"}
+						size={18}
+						color={onAccent}
+					/>
+				</Pressable>
+			</View>
+		</View>
+	);
+}

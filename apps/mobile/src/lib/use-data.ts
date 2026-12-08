@@ -1,4 +1,8 @@
-import { type Collection, useLiveQuery } from "@tanstack/react-db";
+import {
+	type Collection,
+	useLiveQuery,
+	type WithVirtualProps,
+} from "@tanstack/react-db";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { authClient } from "./auth";
@@ -16,7 +20,7 @@ export function useRows<T extends object>(
 ) {
 	const r = useLiveQuery({ query: (q) => (c ? q.from({ r: c }) : undefined) });
 	return {
-		rows: r.isReady ? (r.data as T[]) : undefined,
+		rows: r.isReady ? (r.data as WithVirtualProps<T>[]) : undefined,
 		failed: r.isLoadingError,
 	};
 }

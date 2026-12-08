@@ -90,7 +90,11 @@ export function openLink(url: string) {
 	setWorkspace(slug);
 	if (rest.startsWith("/notifications"))
 		return router.navigate("/notifications");
-	if (rest.startsWith("/chat")) return router.navigate("/chat");
+	if (rest.startsWith("/chat")) {
+		const channel = /[?&]c=([^&#]+)/.exec(rest)?.[1];
+		if (!channel) return router.navigate("/chat");
+		return router.push({ pathname: "/chat/[id]", params: { id: channel } });
+	}
 	const [, projectId, query = ""] = /^\/p\/([^/?#]+)(.*)$/.exec(rest) ?? [];
 	const taskId = /[?&]task=([^&#]+)/.exec(query)?.[1];
 	if (taskId)
