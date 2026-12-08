@@ -41,7 +41,7 @@ import {
 	projectScope,
 	requireUser,
 } from "./schema.server";
-import { requireWorkspace } from "./settings.server";
+import { DAY, requireWorkspace } from "./settings.server";
 
 // Tasks (reference actions.js createTask / updateTask / applyPatch): the rows every task view
 // reads, and every change those views make. Reading needs view rights on the project,
@@ -140,9 +140,6 @@ export const tasksTypeDefs = /* GraphQL */ `
 	}
 `;
 
-const DAY = z
-	.string()
-	.regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-10-31");
 const STATUS_IDS: [string, ...string[]] = [
 	"abandoned",
 	...TASK_STATUSES.map((s) => s.id),

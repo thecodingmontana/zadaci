@@ -1,3 +1,4 @@
+import { taskProgress } from "@zadaci/shared/lib/tasks";
 import { useStored } from "#/lib/stored";
 import {
 	addDays,
@@ -32,13 +33,6 @@ type Zoom = "week" | "month";
 
 const ROW = 36;
 const iso = (d: Date) => format(d, "yyyy-MM-dd");
-
-/** How far along a task is: done, its subtasks, else its status (reference taskProg). */
-const progress = (t: TaskItem) => {
-	if (t.status === "completed") return 100;
-	if (t.subtaskCount) return Math.round((t.subtaskDone / t.subtaskCount) * 100);
-	return { idea: 0, todo: 5, in_progress: 45, in_review: 80 }[t.status] ?? 0;
-};
 
 export function useTimelineState(key: string, defaultGroup: GroupBy) {
 	const [state, setState] = useStored<{ zoom: Zoom; group: GroupBy }>(
@@ -447,7 +441,10 @@ export function TimelineView({
 											);
 										}}
 									>
-										<span className="pf" style={{ width: `${progress(t)}%` }} />
+										<span
+											className="pf"
+											style={{ width: `${taskProgress(t)}%` }}
+										/>
 										{w > 110 && (
 											<>
 												{member(t.assigneeId) && (

@@ -8,7 +8,8 @@ import {
 } from "@zadaci/shared/graphql/chat-operations";
 import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
-import { ChannelRow, titleOf } from "@/chat/parts";
+import { titleOf } from "@zadaci/shared/lib/chat";
+import { ChannelRow } from "@/chat/parts";
 import { chatData } from "@/chat/data";
 import { NewChannelSheet } from "@/chat/new-channel";
 import { Icon, type IconName } from "@/icons";

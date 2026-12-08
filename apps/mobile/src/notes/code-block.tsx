@@ -6,106 +6,19 @@ import {
 } from "@tiptap/react";
 import { useEffect, useState } from "react";
 import CodeBlockShiki from "tiptap-extension-code-block-shiki";
+import {
+	DEFAULT_THEME,
+	LANGUAGES,
+	type Theme,
+	THEMES,
+	themeOf,
+} from "@zadaci/shared/lib/code-themes";
+
 import { bundledThemes } from "./shiki-lite";
 
 // Code blocks highlighted by Shiki, as the website's (components/notes/code-block.tsx): the same
 // languages, colour themes and fields, and a header to pick the language and theme, copy the
 // code and wrap lines. The phone's own pickers stand in for the website's menus.
-
-/** [Shiki id, label]; null is plain text */
-const LANGUAGES: [string | null, string][] = [
-	[null, "Plain text"],
-	["javascript", "JavaScript"],
-	["typescript", "TypeScript"],
-	["jsx", "JSX"],
-	["tsx", "TSX"],
-	["json", "JSON"],
-	["html", "HTML"],
-	["css", "CSS"],
-	["bash", "Bash"],
-	["python", "Python"],
-	["go", "Go"],
-	["rust", "Rust"],
-	["java", "Java"],
-	["kotlin", "Kotlin"],
-	["swift", "Swift"],
-	["c", "C"],
-	["cpp", "C++"],
-	["csharp", "C#"],
-	["php", "PHP"],
-	["ruby", "Ruby"],
-	["sql", "SQL"],
-	["graphql", "GraphQL"],
-	["yaml", "YAML"],
-	["markdown", "Markdown"],
-	["dockerfile", "Dockerfile"],
-];
-
-const THEMES = [
-	{ id: "github", label: "GitHub", light: "github-light", dark: "github-dark" },
-	{
-		id: "vitesse",
-		label: "Vitesse",
-		light: "vitesse-light",
-		dark: "vitesse-dark",
-	},
-	{ id: "one", label: "One", light: "one-light", dark: "one-dark-pro" },
-	{
-		id: "catppuccin",
-		label: "Catppuccin",
-		light: "catppuccin-latte",
-		dark: "catppuccin-mocha",
-	},
-	{
-		id: "rose-pine",
-		label: "Rosé Pine",
-		light: "rose-pine-dawn",
-		dark: "rose-pine",
-	},
-	{
-		id: "night-owl",
-		label: "Night Owl",
-		light: "night-owl-light",
-		dark: "night-owl",
-	},
-	{
-		id: "kanagawa",
-		label: "Kanagawa",
-		light: "kanagawa-lotus",
-		dark: "kanagawa-wave",
-	},
-	{
-		id: "everforest",
-		label: "Everforest",
-		light: "everforest-light",
-		dark: "everforest-dark",
-	},
-	{
-		id: "gruvbox",
-		label: "Gruvbox",
-		light: "gruvbox-light-medium",
-		dark: "gruvbox-dark-medium",
-	},
-	{
-		id: "solarized",
-		label: "Solarized",
-		light: "solarized-light",
-		dark: "solarized-dark",
-	},
-	{
-		id: "material",
-		label: "Material",
-		light: "material-theme-lighter",
-		dark: "material-theme-darker",
-	},
-	{ id: "min", label: "Minimal", light: "min-light", dark: "min-dark" },
-] as const;
-type Theme = (typeof THEMES)[number];
-const DEFAULT_THEME: Theme = THEMES[0];
-const themeOf = (value: unknown): Theme =>
-	THEMES.find(
-		(t) => t.light === (value as { light?: unknown } | null)?.light,
-	) ?? DEFAULT_THEME;
 
 // the web view's clipboard API needs a secure page, which this isn't always: the old way works
 function copyText(text: string) {

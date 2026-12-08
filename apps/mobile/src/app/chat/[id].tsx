@@ -18,6 +18,7 @@ import {
 	PIN_CHAT_MESSAGE,
 } from "@zadaci/shared/graphql/chat-operations";
 import { toast } from "@zadaci/shared/lib/toast";
+import { groupedWith, titleOf } from "@zadaci/shared/lib/chat";
 import { chatData, messageData, PAGE, react } from "@/chat/data";
 import { EmojiPicker } from "@/chat/emoji";
 import { useChatRoom } from "@/chat/live";
@@ -25,11 +26,9 @@ import {
 	ChannelIcon,
 	Composer,
 	DayLine,
-	groupedWith,
 	MessageMenu,
 	MessageRow,
 	newDay,
-	titleOf,
 } from "@/chat/parts";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";

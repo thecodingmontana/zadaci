@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from "@apollo/client/react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { noteTitle } from "@zadaci/shared/lib/note-tree";
 import { NoteComments } from "#/components/notes/note-comments";
 import { NoteEditor } from "#/components/notes/note-editor";
-import { noteTitle, useCreateNote } from "#/components/notes/notes-tree";
+import { useCreateNote } from "#/components/notes/notes-tree";
 import { NotePageSkeleton } from "#/components/shell/page-skeletons";
 import { NOTE, NOTES } from "@zadaci/shared/graphql/note-operations";
 import { reloadOnEnter } from "#/lib/routing";

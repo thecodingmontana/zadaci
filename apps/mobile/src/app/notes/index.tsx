@@ -8,7 +8,7 @@ import {
 	TOGGLE_NOTE_FAVORITE,
 } from "@zadaci/shared/graphql/note-operations";
 import { SHELL } from "@zadaci/shared/graphql/operations";
-import { childrenOf } from "@zadaci/shared/lib/note-tree";
+import { childrenOf, noteTitle } from "@zadaci/shared/lib/note-tree";
 import { can } from "@zadaci/shared/lib/permissions";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
@@ -18,7 +18,7 @@ import { useWorkspace } from "@/lib/workspaces";
 import { Empty, SkeletonRows } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
 import { useQ } from "@/workspace/task-bits";
-import { noteTitle, useCreateNote } from "@/notes/create";
+import { useCreateNote } from "@/notes/create";
 
 // The website's Notes (its sidebar tree, components/notes/notes-tree.tsx) as a page: pages nest,
 // open and close with the chevron, and open in the website's editor (app/notes/[id].tsx).

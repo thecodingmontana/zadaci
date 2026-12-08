@@ -32,6 +32,7 @@ import {
 	childrenOf,
 	type DropSpot,
 	dropTarget,
+	noteTitle,
 } from "@zadaci/shared/lib/note-tree";
 import { can } from "@zadaci/shared/lib/permissions";
 import { copy, toast } from "#/lib/toast";
@@ -41,8 +42,6 @@ import { cn } from "@zadaci/shared/lib/utils";
 // chevron, and drag onto a page (inside) or its top/bottom edge (reorder).
 
 const openKey = (slug: string) => `zadaci.notes-open.${slug}`;
-
-export const noteTitle = (n: { title: string }) => n.title || "Untitled";
 
 export function NoteIcon({ note }: { note: { icon: string | null } }) {
 	return note.icon ? (

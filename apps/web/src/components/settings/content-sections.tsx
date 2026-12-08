@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { noteTitle } from "@zadaci/shared/lib/note-tree";
 import { REFETCH } from "#/components/bookmarks/bookmark-card";
 import {
 	CollectionIcon,
@@ -8,7 +9,7 @@ import {
 	CollectionModal,
 	useCanCreateCollection,
 } from "#/components/bookmarks/collection-modal";
-import { NoteIcon, NoteMenu, noteTitle } from "#/components/notes/notes-tree";
+import { NoteIcon, NoteMenu } from "#/components/notes/notes-tree";
 import { ConfirmModal } from "#/components/q/confirm";
 import {
 	ARCHIVE_BOOKMARK,

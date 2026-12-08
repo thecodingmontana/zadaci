@@ -11,6 +11,7 @@ import {
 } from "@zadaci/shared/graphql/operations";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
+import { escapeRe } from "@zadaci/shared/lib/files";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { ConfirmModal } from "@/settings/confirm";
@@ -99,7 +100,7 @@ function CommentText({
 	const accent = useThemeColor("accent");
 	const names = members.map((m) => m.name).sort((a, b) => b.length - a.length);
 	if (!names.length) return <>{text}</>;
-	const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	const escaped = names.map(escapeRe);
 	// splitting on a captured group alternates plain text and mentions
 	const parts = text.split(new RegExp(`(@(?:${escaped.join("|")}))`));
 	let offset = 0;

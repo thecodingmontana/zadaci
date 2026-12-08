@@ -1,3 +1,4 @@
+import { titleOf } from "@zadaci/shared/lib/chat";
 import { useStored } from "#/lib/stored";
 import { useMutation } from "@apollo/client/react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -31,15 +32,6 @@ type Section = "pinned" | "favorites" | "channels" | "teams" | "dms";
 /** which copy of a conversation was clicked: under Pinned, Favourites, or its own section */
 export type Via = "pin" | "fav";
 const FOLDED_KEY = "zadaci:chat-folded";
-
-/** A DM is named after the others in it (just you: "Your Name (You)"); a channel after itself. */
-export const titleOf = (c: ChatChannel, meId: string | undefined) =>
-	c.kind === "dm"
-		? c.people
-				.filter((p) => p.id !== meId)
-				.map((p) => p.name)
-				.join(", ") || `${c.people[0]?.name ?? "You"} (You)`
-		: (c.name ?? "");
 
 /** The DM with exactly these people (you included), if it exists. */
 export const dmWith = (channels: ChatChannel[], ids: string[]) => {

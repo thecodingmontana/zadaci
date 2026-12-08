@@ -2,7 +2,6 @@ import { useQuery } from "@apollo/client/react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { useAssistant } from "#/components/ai/assistant-context";
-import { noteTitle } from "#/components/notes/notes-tree";
 import { ProjectModalLoader } from "#/components/projects/project-modal";
 import { Av } from "#/components/q/av";
 import {
@@ -19,7 +18,7 @@ import type {
 	ShellProject,
 	ShellTeam,
 } from "@zadaci/shared/graphql/operations";
-import { ancestors } from "@zadaci/shared/lib/note-tree";
+import { ancestors, noteTitle } from "@zadaci/shared/lib/note-tree";
 import { cn } from "@zadaci/shared/lib/utils";
 import { type ShellUser, UserMenuContent } from "./app-sidebar";
 import { useCommandMenu, useModKey } from "./command-menu";

@@ -15,6 +15,7 @@ import {
 import { can } from "@zadaci/shared/lib/permissions";
 import {
 	DATE_FMTS,
+	formatDate,
 	LANGS,
 	TIME_FMTS,
 	WEEK_STARTS,
@@ -553,17 +554,6 @@ export function LanguageSection({ me, title, reload }: SectionProps) {
 			</SRow>
 		</>
 	);
-}
-
-/** Formats a date with one of the DATE_FMTS patterns (the website's formatDate). */
-function formatDate(date: Date, fmt: string) {
-	const d = date.getDate();
-	const m = date.getMonth() + 1;
-	if (fmt === "d/M") return `${d}/${m}`;
-	if (fmt === "M/d") return `${m}/${d}`;
-	if (fmt === "yyyy-MM-dd")
-		return `${date.getFullYear()}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-	return `${date.toLocaleString("en-US", { month: "short" })} ${d}`;
 }
 
 function timeZones(): [string, string][] {

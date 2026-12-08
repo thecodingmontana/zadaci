@@ -5,9 +5,9 @@ import {
 	type ChatMessage,
 } from "@zadaci/shared/graphql/chat-operations";
 import { cn } from "@zadaci/shared/lib/utils";
+import { groupedWith } from "@zadaci/shared/lib/chat";
 import {
 	Composer,
-	groupedWith,
 	type Mentionable,
 	MessageRow,
 	MessagesSkeleton,

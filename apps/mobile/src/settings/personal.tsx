@@ -12,6 +12,7 @@ import {
 	AVATAR_COLORS,
 	DIGEST_HOURS,
 	HOME_OPTS,
+	hourLabel,
 	OPEN_TASKS,
 } from "@zadaci/shared/lib/preferences";
 import { toast } from "@zadaci/shared/lib/toast";
@@ -85,11 +86,6 @@ const NOTIF_SECTIONS: Record<
 		],
 	},
 };
-
-const hourLabel = (h: number, fmt: string) =>
-	fmt === "24"
-		? `${String(h).padStart(2, "0")}:00`
-		: `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
 
 const DEVICE: Record<"loading" | "blocked" | "off" | "on", string> = {
 	loading: "Checking this phone…",
