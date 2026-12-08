@@ -25,6 +25,9 @@ updates:
       # better-auth and its plugins must stay on one exact version (root package.json overrides)
       - dependency-name: "better-auth"
       - dependency-name: "@better-auth/*"
+      # HeroUI Native needs tailwind-variants 3 (4 crashes the app); lift when HeroUI moves to 4
+      - dependency-name: "tailwind-variants"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
