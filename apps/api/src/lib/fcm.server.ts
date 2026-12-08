@@ -99,7 +99,9 @@ export type FcmMessage = {
 	/** notifications with the same group stack together (a chat's messages) */
 	group?: string;
 	/** the app's buttons on it: chat (Reply, Mark as read), comment (Reply…), task (Mark done…) */
-	category?: "chat" | "comment" | "task";
+	category?: "chat" | "comment" | "task" | "timer" | "timerStopped";
+	/** stays in the bar until replaced (a running timer) */
+	sticky?: boolean;
 	/** what those buttons need (the workspace, the chat or task, the notification) */
 	data?: Record<string, string>;
 };
@@ -156,6 +158,7 @@ export function fcmData(message: FcmMessage) {
 	if (message.subtitle) data.subtitle = message.subtitle;
 	if (message.group) data.threadIdentifier = message.group;
 	if (message.category) data.categoryId = message.category;
+	if (message.sticky) data.sticky = "true";
 	return data;
 }
 

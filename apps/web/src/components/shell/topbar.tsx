@@ -22,6 +22,7 @@ import { ancestors, noteTitle } from "@zadaci/shared/lib/note-tree";
 import { cn } from "@zadaci/shared/lib/utils";
 import { type ShellUser, UserMenuContent } from "./app-sidebar";
 import { useCommandMenu, useModKey } from "./command-menu";
+import { RunningTimer } from "./running-timer";
 import { BOTTOM_NAV, navItem } from "./nav";
 import { useShell } from "./shell-state";
 
@@ -129,6 +130,7 @@ export function Topbar({
 			<span className="sp" />
 			{/* pages put their own actions here (a note's save status and menu) */}
 			<div id="topbar-page" className="row" style={{ gap: 6 }} />
+			<RunningTimer slug={slug} />
 			<button
 				type="button"
 				className="topsearch"

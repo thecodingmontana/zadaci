@@ -2035,6 +2035,31 @@ export const STOP_TIMER: TypedDocumentNode<
 	}
 `;
 
+export type RunningTimer = {
+	taskId: string;
+	taskName: string;
+	projectId: string;
+	startedAt: string;
+};
+
+/** The viewer's running timer (the top bar, the tab title, the phone's notification). */
+export const MY_TIMER: TypedDocumentNode<
+	{ workspace: { id: string; myTimer: RunningTimer | null } | null },
+	{ slug: string }
+> = gql`
+	query MyTimer($slug: String!) {
+		workspace(slug: $slug) {
+			id
+			myTimer {
+				taskId
+				taskName
+				projectId
+				startedAt
+			}
+		}
+	}
+`;
+
 export const DELETE_AI_CONVERSATION: TypedDocumentNode<
 	{ deleteAiConversation: boolean },
 	{ slug: string; id: string }

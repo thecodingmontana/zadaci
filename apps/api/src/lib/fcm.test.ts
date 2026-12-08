@@ -56,3 +56,25 @@ test("FCM: a data-only message the app draws, with its buttons and data", () => 
 	// FCM only takes strings in data
 	for (const v of Object.values(data)) assert.equal(typeof v, "string");
 });
+
+test("FCM: a running timer stays in the bar and carries where its clock starts", () => {
+	const data = fcmData({
+		title: "Fix sign-in",
+		body: "Timer running",
+		url: "https://x/w/goods/p/p1?task=t1",
+		tag: "zadaci-timer",
+		kind: "timer",
+		sticky: true,
+		category: "timer",
+		data: { slug: "goods", taskId: "t1", timerFrom: "1765200000000" },
+	});
+	assert.equal(data.sticky, "true");
+	assert.equal(data.tag, "zadaci-timer");
+	assert.equal(data.categoryId, "timer");
+	assert.equal(JSON.parse(data.body).timerFrom, "1765200000000");
+	assert.equal(
+		fcmData({ title: "t", url: "u" }).sticky,
+		undefined,
+		"others can be swiped away",
+	);
+});

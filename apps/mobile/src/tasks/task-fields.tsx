@@ -22,6 +22,7 @@ import {
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
 import { fmtDuration, relDay } from "@zadaci/shared/lib/time";
+import { showTimer } from "@/lib/timer";
 import { toast } from "@zadaci/shared/lib/toast";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { assigneeLabel } from "./cells";
@@ -395,6 +396,7 @@ function TimeCell({ slug, t, editable, change }: TaskCtx) {
 		t.timeSpent + (running ? Math.floor((now - loadedAt) / 1000) : 0);
 	async function flip() {
 		setBusy(true);
+		const starting = !running;
 		try {
 			await change(
 				() =>
@@ -410,6 +412,18 @@ function TimeCell({ slug, t, editable, change }: TaskCtx) {
 						? null
 						: new Date().toISOString();
 				},
+			);
+			// the notification bar's clock (lib/timer.ts), at once
+			void showTimer(
+				slug,
+				starting
+					? {
+							taskId: t.id,
+							taskName: t.name,
+							projectId: t.projectId,
+							startedAt: new Date().toISOString(),
+						}
+					: null,
 			);
 		} catch (error) {
 			toast.error("Couldn't change the timer", {

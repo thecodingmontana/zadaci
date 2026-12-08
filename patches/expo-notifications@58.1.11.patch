@@ -1,0 +1,18 @@
+diff --git a/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt b/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+index 769b5522b9e20caba4b4bebd50a7817759be1eff..27c3697b1bb24cb329480d033b97cba7be14cc26 100644
+--- a/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
++++ b/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
+@@ -119,6 +119,13 @@ open class ExpoNotificationBuilder(
+       builder.setDeleteIntent(NotificationsService.createGroupedNotificationDeletedIntent(context, notification))
+     }
+ 
++    // Zadaci: a running timer counts up on its own (Android's chronometer), from `timerFrom` (ms)
++    content.body?.optLong("timerFrom", 0L)?.takeIf { it > 0L }?.let {
++      builder.setWhen(it)
++      builder.setShowWhen(true)
++      builder.setUsesChronometer(true)
++    }
++
+     if (content.body != null) {
+       // Add body - JSON data - to extras
+       val extras = builder.extras

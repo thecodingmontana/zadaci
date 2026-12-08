@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NOTIFICATION_COUNTS } from "@zadaci/shared/graphql/operations";
 import { Icon, type IconName } from "@/icons";
 import { useQuery } from "@/lib/query";
+import { useTimerNotification } from "@/lib/use-timer";
 import { useWorkspace } from "@/lib/workspaces";
 import { CreateSheet } from "@/workspace/create-sheet";
 
@@ -31,6 +32,7 @@ function TabBar({
 	const unread =
 		useQuery(NOTIFICATION_COUNTS, slug ? { slug } : null).data?.workspace
 			?.unreadNotifications ?? 0;
+	useTimerNotification(slug);
 
 	const tab = (index: number) => {
 		const route = state.routes[index];

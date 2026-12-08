@@ -1,9 +1,14 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { waitUntil } from "@vercel/functions";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
 import { isEmoji } from "../lib/emoji";
 import { isUploadUrl, MAX_BYTES } from "@zadaci/shared/lib/files";
+import { SITE_URL } from "@zadaci/shared/lib/seo";
+import { fmtDuration } from "@zadaci/shared/lib/time";
+import { env } from "../env";
+import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { taskKey } from "@zadaci/shared/lib/tasks";
@@ -40,6 +45,60 @@ const stopRunning = (q: Q, memberId: string) =>
 				isNull(tables.time_entry.ended_at),
 			),
 		);
+
+/**
+ * Puts the person's timer in their phone's notification bar (app only, one notification, tag
+ * zadaci-timer): running, with a clock that counts on its own and Stop; or stopped, with the time
+ * logged and Start again. Sent after every start and stop, from any device, so the phone always
+ * shows what the server has.
+ */
+async function pushTimer(userId: string, slug: string, memberId: string) {
+	const e = tables.time_entry;
+	const [last] = await db
+		.select({
+			taskId: e.task_id,
+			startedAt: e.started_at,
+			endedAt: e.ended_at,
+			name: tables.task.name,
+			projectId: tables.task.project_id,
+		})
+		.from(e)
+		.innerJoin(tables.task, eq(tables.task.id, e.task_id))
+		.where(eq(e.member_id, memberId))
+		.orderBy(desc(e.started_at))
+		.limit(1);
+	if (!last) return;
+	const running = !last.endedAt;
+	const [total] = await db
+		.select({
+			s: sql<number>`coalesce(sum(extract(epoch from coalesce(${e.ended_at}, now()) - ${e.started_at})), 0)::int`,
+		})
+		.from(e)
+		.where(eq(e.task_id, last.taskId));
+	const site = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
+	await sendPushes([
+		{
+			userId,
+			appOnly: true,
+			title: last.name,
+			body: running
+				? "Timer running"
+				: `Stopped · ${fmtDuration(total?.s ?? 0)} logged`,
+			url: `${site}/w/${slug}/p/${last.projectId}?task=${last.taskId}`,
+			tag: "zadaci-timer",
+			kind: "timer",
+			sticky: running,
+			category: running ? "timer" : "timerStopped",
+			data: {
+				slug,
+				taskId: last.taskId,
+				projectId: last.projectId,
+				// the app's chronometer counts from here (patches/expo-notifications)
+				...(running && { timerFrom: String(last.startedAt.getTime()) }),
+			},
+		},
+	]);
+}
 
 export const taskExtrasTypeDefs = /* GraphQL */ `
 	type Reaction {
@@ -92,6 +151,19 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		timeSpent: Int!
 		"when the viewer's own timer on this task started, while it runs"
 		myTimerStartedAt: String
+	}
+
+	"the viewer's running timer"
+	type RunningTimer {
+		taskId: ID!
+		taskName: String!
+		projectId: ID!
+		startedAt: String!
+	}
+
+	extend type Workspace {
+		"the viewer's running timer in this workspace, if any"
+		myTimer: RunningTimer
 	}
 
 	extend type Project {
@@ -500,6 +572,27 @@ export const taskExtrasResolvers = {
 				.orderBy(asc(tables.saved_view.created_at))
 				.then((rows) => rows.map(viewShape)),
 	},
+	Workspace: {
+		myTimer: async (w: { memberId?: string }) => {
+			if (!w.memberId) return null;
+			const [row] = await db
+				.select({
+					taskId: tables.time_entry.task_id,
+					taskName: tables.task.name,
+					projectId: tables.task.project_id,
+					startedAt: tables.time_entry.started_at,
+				})
+				.from(tables.time_entry)
+				.innerJoin(tables.task, eq(tables.task.id, tables.time_entry.task_id))
+				.where(
+					and(
+						eq(tables.time_entry.member_id, w.memberId),
+						isNull(tables.time_entry.ended_at),
+					),
+				);
+			return row ? { ...row, startedAt: row.startedAt.toISOString() } : null;
+		},
+	},
 	Mutation: {
 		startTimer: async (
 			_: unknown,
@@ -521,6 +614,7 @@ export const taskExtrasResolvers = {
 					.values({ task_id: task.id, member_id: member })
 					.onConflictDoNothing();
 			});
+			waitUntil(pushTimer(requireUser(ctx).id, args.slug, member));
 			return true;
 		},
 		stopTimer: async (
@@ -531,6 +625,9 @@ export const taskExtrasResolvers = {
 			const [workspace] = await findWorkspaces(requireUser(ctx).id, args.slug);
 			if (!workspace) badInput("Workspace not found");
 			await stopRunning(db, workspace.memberId ?? "");
+			waitUntil(
+				pushTimer(requireUser(ctx).id, args.slug, workspace.memberId ?? ""),
+			);
 			return true;
 		},
 		addComment: async (

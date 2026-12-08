@@ -61,6 +61,14 @@ export function relDay(day: string | null | undefined) {
 	return fmtDay(day);
 }
 
+/** A running clock: "0:42", "12:05", "1:02:09". */
+export const fmtClock = (s: number) => {
+	const h = Math.floor(s / 3600);
+	const m = Math.floor((s % 3600) / 60);
+	const sec = String(s % 60).padStart(2, "0");
+	return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+
 /** Time logged: "2h 5m", "12m" or "40s". */
 export const fmtDuration = (s: number) => {
 	const h = Math.floor(s / 3600);

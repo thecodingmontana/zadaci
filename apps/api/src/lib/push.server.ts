@@ -32,7 +32,9 @@ export type PushMessage = {
 	tag?: string;
 	/** the phone app's Android channel (mention, assign, comment, due), so each can be muted */
 	kind?: string;
-} & Pick<FcmMessage, "subtitle" | "group" | "category" | "data">;
+	/** the phone app only, never browsers (the timer in the notification bar) */
+	appOnly?: boolean;
+} & Pick<FcmMessage, "subtitle" | "group" | "category" | "data" | "sticky">;
 
 /** Sends each message to every device of its person; forgets devices the browser dropped. */
 export async function sendPushes(messages: PushMessage[]) {
@@ -47,9 +49,13 @@ export async function sendPushes(messages: PushMessage[]) {
 		);
 	let sent = 0;
 	await Promise.allSettled(
-		messages.flatMap(({ userId, ...message }) =>
+		messages.flatMap(({ userId, appOnly, ...message }) =>
 			subs
-				.filter((s) => s.user_id === userId)
+				.filter(
+					(s) =>
+						s.user_id === userId &&
+						(!appOnly || s.endpoint.startsWith(FCM_PREFIX)),
+				)
 				.map(async (s) => {
 					if (s.endpoint.startsWith(FCM_PREFIX)) {
 						const result = await sendFcm(
