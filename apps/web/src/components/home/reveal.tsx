@@ -60,39 +60,78 @@ export function RiseLines({
 	);
 }
 
+/**
+ * One screenshot in both themes: AVIF with a WebP fallback, each at full and half width, so phones
+ * fetch the small one. Both are lazy: the browser then never fetches the theme it hides.
+ */
+export function ThemedPicture({
+	src,
+	width,
+	height,
+	sizes,
+	alt,
+	className,
+	priority = false,
+}: {
+	/** e.g. "/landing/board": the files are <src>-<theme>[-<half>].<avif|webp> */
+	src: string;
+	width: number;
+	height: number;
+	sizes: string;
+	alt: string;
+	className?: string;
+	/** near the top of the page: fetched before other images */
+	priority?: boolean;
+}) {
+	const half = Math.round(width / 2);
+	const set = (theme: string, ext: string) =>
+		`${src}-${theme}-${half}.${ext} ${half}w, ${src}-${theme}.${ext} ${width}w`;
+	return (["light", "dark"] as const).map((theme) => (
+		<picture key={theme}>
+			<source type="image/avif" srcSet={set(theme, "avif")} sizes={sizes} />
+			<img
+				src={`${src}-${theme}.webp`}
+				srcSet={set(theme, "webp")}
+				sizes={sizes}
+				width={width}
+				height={height}
+				alt={alt}
+				decoding="async"
+				loading="lazy"
+				fetchPriority={priority ? "high" : undefined}
+				className={cn(
+					className,
+					theme === "light" ? "block dark:hidden" : "hidden dark:block",
+				)}
+			/>
+		</picture>
+	));
+}
+
 /** A real Zadaci screenshot: the light capture in light mode, the dark one in dark mode. */
 export function Shot({
 	name,
 	alt,
 	className,
 	priority = false,
+	sizes = "(min-width: 1200px) 1152px, 100vw",
 }: {
 	name: string;
 	alt: string;
 	className?: string;
 	priority?: boolean;
+	/** how wide it shows, so phones fetch the half-width file */
+	sizes?: string;
 }) {
-	const common = {
-		width: 1440,
-		height: 823,
-		decoding: "async" as const,
-		loading: priority ? ("eager" as const) : ("lazy" as const),
-		fetchPriority: priority ? ("high" as const) : undefined,
-	};
 	return (
-		<>
-			<img
-				{...common}
-				src={`/landing/${name}-light.webp`}
-				alt={alt}
-				className={`${className ?? ""} block h-auto w-full dark:hidden`}
-			/>
-			<img
-				{...common}
-				src={`/landing/${name}-dark.webp`}
-				alt={alt}
-				className={`${className ?? ""} hidden h-auto w-full dark:block`}
-			/>
-		</>
+		<ThemedPicture
+			src={`/landing/${name}`}
+			width={1440}
+			height={823}
+			sizes={sizes}
+			alt={alt}
+			priority={priority}
+			className={cn(className, "h-auto w-full")}
+		/>
 	);
 }

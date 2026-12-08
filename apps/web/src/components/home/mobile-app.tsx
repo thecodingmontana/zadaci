@@ -1,6 +1,6 @@
 import { APK_URL } from "@zadaci/shared/lib/credits";
 import { BTN_LG } from "./hero";
-import { Reveal, RiseLines } from "./reveal";
+import { Reveal, RiseLines, ThemedPicture } from "./reveal";
 
 // What the phone app does, each with the screen that shows it (public/app, captured from the app).
 const SCREENS = [
@@ -34,25 +34,15 @@ const POINTS = [
 
 /** A phone frame around one screen, light or dark with the page. */
 function Phone({ name, alt }: { name: string; alt: string }) {
-	const img = {
-		width: 540,
-		height: 1169,
-		decoding: "async" as const,
-		loading: "lazy" as const,
-	};
 	return (
 		<div className="overflow-hidden rounded-[28px] border-[5px] border-(color:--q-text) bg-(--q-text) shadow-xl dark:border-(color:--q-surface-3) dark:bg-(--q-surface-3)">
-			<img
-				{...img}
-				src={`/app/${name}-light.webp`}
+			<ThemedPicture
+				src={`/app/${name}`}
+				width={540}
+				height={1169}
+				sizes="(min-width: 1024px) 270px, 50vw"
 				alt={alt}
-				className="block h-auto w-full dark:hidden"
-			/>
-			<img
-				{...img}
-				src={`/app/${name}-dark.webp`}
-				alt={alt}
-				className="hidden h-auto w-full dark:block"
+				className="h-auto w-full"
 			/>
 		</div>
 	);

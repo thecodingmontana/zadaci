@@ -10,6 +10,15 @@ import { type CSSProperties, useRef } from "react";
 import { MultiplayerText } from "./multiplayer-text";
 import { Reveal, Shot } from "./reveal";
 
+// the frame's width: 76rem less its padding, or the screen less 40px on phones
+const HERO_SIZES = "(min-width: 1216px) 1150px, calc(100vw - 40px)";
+
+/**
+ * The hero shot is the phone's largest paint. Its <img>s are lazy (so the hidden theme's is never
+ * fetched), which would leave it waiting for layout: this fetches the shown theme's AVIF at once.
+ */
+export const HERO_PRELOAD = `(function(){var t=document.documentElement.classList.contains("dark")?"dark":"light",l=document.createElement("link");l.rel="preload";l.as="image";l.type="image/avif";l.fetchPriority="high";l.imageSrcset="/landing/board-"+t+"-720.avif 720w, /landing/board-"+t+".avif 1440w";l.imageSizes=${JSON.stringify(HERO_SIZES)};document.head.appendChild(l)})()`;
+
 /** the app's large button size (.btn at --q-h-lg), for the page's main calls to action */
 export const BTN_LG = {
 	"--h": "var(--q-h-lg)",
@@ -106,6 +115,7 @@ export function Hero() {
 							<Shot
 								name="board"
 								alt="A Zadaci project board with tasks in Backlog, To Do, In Progress and Review"
+								sizes={HERO_SIZES}
 								priority
 							/>
 						</div>

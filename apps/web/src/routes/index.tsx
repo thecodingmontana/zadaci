@@ -7,7 +7,7 @@ import {
 	ClosingCta,
 	LandingFooter,
 } from "#/components/home/closing";
-import { Hero } from "#/components/home/hero";
+import { HERO_PRELOAD, Hero } from "#/components/home/hero";
 import { LandingNav } from "#/components/home/landing-nav";
 import { MobileApp } from "#/components/home/mobile-app";
 import { Principles } from "#/components/home/principles";
@@ -60,6 +60,7 @@ function Home() {
 	return (
 		<div className="min-h-dvh overflow-x-clip bg-(--q-bg) text-(color:--q-text) antialiased">
 			<ScriptOnce>{REVEAL_SCRIPT}</ScriptOnce>
+			<ScriptOnce>{HERO_PRELOAD}</ScriptOnce>
 			<LandingNav />
 			<main>
 				<Hero />

@@ -130,7 +130,7 @@ export function LandingFooter() {
 							className="group flex items-center gap-x-1 rounded-sm"
 						>
 							<img
-								src="https://avatars.githubusercontent.com/u/63234437?v=4"
+								src="https://avatars.githubusercontent.com/u/63234437?v=4&s=40"
 								alt=""
 								width={20}
 								height={20}
