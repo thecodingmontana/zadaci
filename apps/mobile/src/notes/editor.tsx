@@ -72,7 +72,7 @@ export default function NoteEditor({
 	title: startTitle,
 	icon: startIcon,
 	cover: startCover,
-	coverY,
+	coverY: startCoverY,
 	editable,
 	dark,
 	people,
@@ -106,6 +106,10 @@ export default function NoteEditor({
 	const [title, setTitle] = useState(startTitle);
 	const [icon, setIcon] = useState(startIcon);
 	const [cover, setCover] = useState(startCover);
+	const [coverY, setCoverY] = useState(startCoverY);
+	// Reposition: where the image sits while it's dragged (null when not repositioning)
+	const [moving, setMoving] = useState<number | null>(null);
+	const drag = useRef<{ y: number; start: number } | null>(null);
 	const [blocked, setBlocked] = useState(false);
 	const pending = useRef<NotePatch>({});
 	const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -224,23 +228,82 @@ export default function NoteEditor({
 		const picked = await pickCover(!!cover);
 		if (picked === undefined) return;
 		setCover(picked);
+		setCoverY(50);
+		setMoving(null);
 		queue({ cover: picked, coverY: 50 });
 	};
-	const coverStyle = cover ? coverBackground(cover, coverY) : null;
+	const coverStyle = cover ? coverBackground(cover, moving ?? coverY) : null;
+	const isImage = !!cover && !cover.startsWith("gallery:");
 
 	return (
 		<div className="app-note">
 			{/* the cover, icon and title stay put while the page scrolls under them, as on the website */}
 			<div className={cn("note-head", coverStyle && "has-cover")}>
 				{coverStyle && (
-					<button
-						type="button"
-						className="note-cover"
-						style={coverStyle}
-						aria-label="Change cover"
-						disabled={!canEdit}
-						onClick={() => void chooseCover()}
-					/>
+					// as the website's NoteCover: Change cover, and Reposition by dragging the image
+					<div
+						className={cn("note-cover", moving !== null && "moving")}
+						style={{
+							...coverStyle,
+							touchAction: moving !== null ? "none" : undefined,
+						}}
+						onPointerDown={(e) => {
+							if (
+								moving === null ||
+								(e.target as HTMLElement).closest(".cover-acts")
+							)
+								return;
+							e.currentTarget.setPointerCapture(e.pointerId);
+							drag.current = { y: e.clientY, start: moving };
+						}}
+						onPointerMove={(e) => {
+							if (!drag.current) return;
+							// dragging down shows more of the top of the image
+							const dy = e.clientY - drag.current.y;
+							const next =
+								drag.current.start - (dy / e.currentTarget.clientHeight) * 100;
+							setMoving(Math.round(Math.min(100, Math.max(0, next))));
+						}}
+						onPointerUp={() => {
+							drag.current = null;
+						}}
+					>
+						{moving !== null && (
+							<span className="cover-hint">Drag image to reposition</span>
+						)}
+						{canEdit && (
+							<div className="cover-acts">
+								{moving !== null ? (
+									<>
+										<button
+											type="button"
+											onClick={() => {
+												setCoverY(moving);
+												queue({ coverY: moving });
+												setMoving(null);
+											}}
+										>
+											Save position
+										</button>
+										<button type="button" onClick={() => setMoving(null)}>
+											Cancel
+										</button>
+									</>
+								) : (
+									<>
+										<button type="button" onClick={() => void chooseCover()}>
+											Change cover
+										</button>
+										{isImage && (
+											<button type="button" onClick={() => setMoving(coverY)}>
+												Reposition
+											</button>
+										)}
+									</>
+								)}
+							</div>
+						)}
+					</div>
 				)}
 				<div className={cn("note-page", coverStyle && "has-cover")}>
 					{blocked && (
