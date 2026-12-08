@@ -11,6 +11,7 @@ import type {
 import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { EmojiPicker } from "@/chat/emoji";
+import { ShareCard } from "@/chat/share-card";
 import { Icon, type IconName } from "@/icons";
 import { ConfirmModal } from "@/settings/confirm";
 import { openTask } from "@/tasks/context";
@@ -142,12 +143,16 @@ export function ChannelRow({
 	);
 }
 
-/** Message text with the people picked from the @ list in the accent. */
+/** Message text with the people picked from the @ list marked, each opening their page. */
 function Body({ m, names }: { m: ChatMessage; names: Map<string, string> }) {
 	const accent = useThemeColor("accent");
-	const picked = [
-		...new Set(m.mentions.map((id) => names.get(id)).filter(Boolean)),
-	] as string[];
+	// each picked person by name (the first pick wins if two share a name)
+	const byName = new Map<string, string>();
+	for (const id of m.mentions) {
+		const name = names.get(id);
+		if (name && !byName.has(name)) byName.set(name, id);
+	}
+	const picked = [...byName.keys()];
 	if (!picked.length) return <>{m.body}</>;
 	// longest first, so "Sam Lee" wins over "Sam"
 	const escaped = picked
@@ -160,8 +165,24 @@ function Body({ m, names }: { m: ChatMessage; names: Map<string, string> }) {
 			{parts.map((part, i) => {
 				const key = at;
 				at += part.length;
+				const who = byName.get(part.slice(1));
 				return i % 2 ? (
-					<Text key={key} className="font-medium" style={{ color: accent }}>
+					// a mention stands out from the text and opens that person's page
+					<Text
+						key={key}
+						accessibilityRole="link"
+						onPress={
+							who
+								? () =>
+										router.push({
+											pathname: "/members/[id]",
+											params: { id: who },
+										})
+								: undefined
+						}
+						className="font-semibold"
+						style={{ color: accent, backgroundColor: `${accent}26` }}
+					>
 						{part}
 					</Text>
 				) : (
@@ -171,13 +192,6 @@ function Body({ m, names }: { m: ChatMessage; names: Map<string, string> }) {
 		</>
 	);
 }
-
-const SHARE: Record<ChatShare["kind"], { label: string; icon: IconName }> = {
-	task: { label: "Task", icon: "solar:checklist-minimalistic-linear" },
-	project: { label: "Project", icon: "solar:folder-linear" },
-	note: { label: "Note", icon: "solar:document-text-linear" },
-	bookmark: { label: "Bookmark", icon: "solar:bookmark-linear" },
-};
 
 function openShare(s: ChatShare) {
 	if (s.kind === "task") return openTask(s.id);
@@ -296,17 +310,11 @@ export function MessageRow({
 					),
 				)}
 				{m.shares.map((s) => (
-					<Pressable
+					<ShareCard
 						key={`${s.kind}:${s.id}`}
-						accessibilityRole="link"
-						onPress={() => openShare(s)}
-						className="flex-row items-center gap-2 self-start rounded-xl border border-border bg-surface px-3 py-2"
-					>
-						<Icon name={SHARE[s.kind].icon} size={16} color={q.text2} />
-						<Text className="font-medium text-sm text-foreground">
-							Open {SHARE[s.kind].label.toLowerCase()}
-						</Text>
-					</Pressable>
+						s={s}
+						open={() => openShare(s)}
+					/>
 				))}
 				{m.reactions.length > 0 && (
 					<View className="flex-row flex-wrap gap-1.5 pt-0.5">
