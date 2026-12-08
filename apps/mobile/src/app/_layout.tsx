@@ -1,10 +1,23 @@
 import "../global.css";
 import { useFonts } from "expo-font";
-import { Redirect, router, Stack, usePathname, useSegments } from "expo-router";
+import {
+	type ErrorBoundaryProps,
+	Redirect,
+	router,
+	Stack,
+	usePathname,
+	useSegments,
+} from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
+import {
+	Pressable,
+	ScrollView,
+	Text,
+	useColorScheme,
+	View,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUniwind } from "uniwind";
 import { trackScreen, trackUser } from "@/lib/analytics";
@@ -30,6 +43,53 @@ import { loadTheme } from "@/lib/theme";
 import { SyncPill } from "@/workspace/refresh";
 import { Toaster } from "@/toast";
 import { UpdatePrompt } from "@/update-prompt";
+
+/**
+ * Anything that throws while the app draws lands here instead of closing the app: what went wrong,
+ * to screenshot and send, and a way to try again. Plain views: the theme may be what broke.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+	const dark = useColorScheme() === "dark";
+	const fg = dark ? "#f4f2ee" : "#1c1b19";
+	const muted = dark ? "#b5b2ab" : "#57544e";
+	return (
+		<ScrollView
+			style={{ flex: 1, backgroundColor: dark ? "#1c1b19" : "#faf9f7" }}
+			contentContainerStyle={{ padding: 24, paddingTop: 80, gap: 14 }}
+		>
+			<Text style={{ color: fg, fontSize: 22, fontWeight: "600" }}>
+				Zadaci hit a problem
+			</Text>
+			<Text style={{ color: muted, fontSize: 15, lineHeight: 21 }}>
+				Please send a screenshot of this page to the developer, then try again.
+			</Text>
+			<Text
+				selectable
+				style={{ color: fg, fontSize: 13, fontFamily: "monospace" }}
+			>
+				{`${error.name}: ${error.message}\n\n${error.stack ?? ""}`.slice(
+					0,
+					4000,
+				)}
+			</Text>
+			<Pressable
+				accessibilityRole="button"
+				onPress={retry}
+				style={{
+					alignSelf: "flex-start",
+					backgroundColor: "#ea5a32",
+					borderRadius: 10,
+					paddingHorizontal: 18,
+					paddingVertical: 11,
+				}}
+			>
+				<Text style={{ color: "#ffffff", fontSize: 15, fontWeight: "600" }}>
+					Try again
+				</Text>
+			</Pressable>
+		</ScrollView>
+	);
+}
 
 export default function RootLayout() {
 	const [fontsReady] = useFonts({

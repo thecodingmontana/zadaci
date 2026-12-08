@@ -150,7 +150,8 @@ export async function refreshUpdate(minGap = MIN_CHECK_GAP_MS) {
 		run++;
 		stopping = "cancel";
 		task?.cancel();
-		downloadNotice.stop();
+		// only a notice this run started: up to date on opening, there's none to stop
+		if (noticeOn) downloadNotice.stop();
 		noticeOn = false;
 		clearOldDownloads();
 		updateStore.set({
@@ -164,7 +165,7 @@ export async function refreshUpdate(minGap = MIN_CHECK_GAP_MS) {
 		// superseded: stop and delete the older APK; the new one carries its notes
 		stopping = "cancel";
 		task?.cancel();
-		downloadNotice.stop();
+		if (noticeOn) downloadNotice.stop();
 		noticeOn = false;
 		const old = apkFile(known);
 		if (old.exists) old.delete();
