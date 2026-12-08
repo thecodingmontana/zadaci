@@ -6,6 +6,31 @@ export const CHANGES: Change[] = [
 		date: "2026-12-08",
 		kind: "new",
 		area: "everywhere",
+		title: "Running timer in the top bar, tab title and Android notification",
+	},
+	{
+		date: "2026-12-08",
+		kind: "faster",
+		area: "website",
+		title:
+			"AVIF screenshots with srcset, one theme fetched, hero preloaded, subset fonts",
+	},
+	{
+		date: "2026-12-08",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Changelog colours: new in green, bug fixes in red",
+	},
+	{
+		date: "2026-12-08",
+		kind: "new",
+		area: "everywhere",
+		title: "Icons on the changelog's New, Fixed and Faster badges",
+	},
+	{
+		date: "2026-12-08",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Changelog pages, Android download on the landing page, grouped credits",
 	},
