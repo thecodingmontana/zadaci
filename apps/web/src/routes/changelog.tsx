@@ -25,10 +25,11 @@ export const Route = createFileRoute("/changelog")({
 	component: Changelog,
 });
 
-// New in the accent, fixes in green, speed-ups in blue: theme tokens, readable in both themes
+// New in green, bug fixes in red, speed-ups in blue: theme tokens, readable in both themes
 const KIND_STYLE: Record<Change["kind"], string> = {
-	new: "bg-(--q-accent-soft) text-(color:--q-accent)",
-	fixed: "bg-(--q-green-soft) text-(color:--q-green)",
+	new: "bg-(--q-green-soft) text-(color:--q-green)",
+	fixed:
+		"bg-[color-mix(in_srgb,var(--q-red)_11%,transparent)] text-(color:--q-red)",
 	faster:
 		"bg-[color-mix(in_srgb,var(--q-blue)_11%,transparent)] text-(color:--q-blue)",
 };

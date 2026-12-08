@@ -26,13 +26,13 @@ export default function Changelog() {
 	const [area, setArea] = useState<(typeof FILTERS)[number][0]>("all");
 	const [days, setDays] = useState(DAYS_PAGE);
 	const [open, setOpen] = useState<string[]>([]);
-	const accent = useThemeColor("accent");
 	const success = useThemeColor("success");
+	const danger = useThemeColor("danger");
 	const muted = useThemeColor("muted");
-	// new in the accent, fixes in green, speed-ups in the muted ink, as tinted pills
+	// new in green, bug fixes in red, speed-ups in the muted ink, as tinted pills
 	const tint: Record<Change["kind"], string> = {
-		new: accent,
-		fixed: success,
+		new: success,
+		fixed: danger,
 		faster: muted,
 	};
 	// "everywhere" changes belong to both the website and the app
