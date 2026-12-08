@@ -4,6 +4,8 @@
 export const SUPPORT_EMAIL = "thecodingmontana@gmail.com";
 export const REPO_URL = "https://github.com/thecodingmontana/zadaci";
 export const SPONSOR_URL = "https://github.com/sponsors/thecodingmontana";
+/** The Android app: GitHub sends this to the newest release's APK, so it never goes stale. */
+export const APK_URL = `${REPO_URL}/releases/latest/download/zadaci.apk`;
 
 export const MAKER = {
 	handle: "@codewithmontana",
@@ -11,89 +13,150 @@ export const MAKER = {
 	avatar: "https://avatars.githubusercontent.com/u/63234437?v=4",
 };
 
-// [name, link, logo] — projects without a logo in the icon set get a lettered tile
-export const BUILT_WITH: [string, string, string?][] = [
-	["React", "https://react.dev", "icon-[logos--react]"],
-	[
-		"TypeScript",
-		"https://www.typescriptlang.org",
-		"icon-[logos--typescript-icon]",
-	],
-	["TanStack Start", "https://tanstack.com"],
-	["Vite", "https://vite.dev", "icon-[logos--vitejs]"],
-	["Hono", "https://hono.dev", "icon-[logos--hono]"],
-	["GraphQL", "https://graphql.org", "icon-[logos--graphql]"],
-	["GraphQL Yoga", "https://the-guild.dev/graphql/yoga-server"],
-	["Apollo", "https://www.apollographql.com", "icon-[logos--apollostack]"],
-	["Drizzle ORM", "https://orm.drizzle.team", "icon-[logos--drizzle-icon]"],
-	["PostgreSQL", "https://www.postgresql.org", "icon-[logos--postgresql]"],
-	["Better Auth", "https://www.better-auth.com"],
-	["Tiptap", "https://tiptap.dev"],
-	["Tailwind CSS", "https://tailwindcss.com", "icon-[logos--tailwindcss-icon]"],
-	["Radix UI", "https://www.radix-ui.com"],
-	["Motion", "https://motion.dev", "icon-[logos--framer]"],
-	["Iconify", "https://iconify.design"],
-	["Cloudinary", "https://cloudinary.com", "icon-[logos--cloudinary-icon]"],
-	["Oxc", "https://oxc.rs", "icon-[logos--oxc]"],
-];
-
 type Credit = [name: string, link: string, logo?: string];
+/** A group of credits; a credit without a logo in the icon sets gets a lettered tile. */
+export type CreditGroup = { title: string; items: Credit[] };
 
-/** What the phone app is built with (its own stack, not the website's), by what each part does. */
-export const APP_BUILT_WITH: { title: string; items: Credit[] }[] = [
+// shared by both lists
+const TS: Credit = [
+	"TypeScript",
+	"https://www.typescriptlang.org",
+	"icon-[logos--typescript-icon]",
+];
+const TAILWIND: Credit = [
+	"Tailwind CSS",
+	"https://tailwindcss.com",
+	"icon-[logos--tailwindcss-icon]",
+];
+const ICONIFY: Credit = [
+	"Iconify",
+	"https://iconify.design",
+	"icon-[simple-icons--iconify]",
+];
+const TIPTAP: Credit = ["Tiptap", "https://tiptap.dev"];
+const SHIKI: Credit = ["Shiki", "https://shiki.style"];
+const KATEX: Credit = ["KaTeX", "https://katex.org"];
+const GRAPHQL: Credit = [
+	"GraphQL",
+	"https://graphql.org",
+	"icon-[logos--graphql]",
+];
+const REALTIME: Credit = [
+	"Supabase Realtime",
+	"https://supabase.com/realtime",
+	"icon-[logos--supabase-icon]",
+];
+const BETTER_AUTH: Credit = [
+	"Better Auth",
+	"https://www.better-auth.com",
+	"icon-[simple-icons--betterauth]",
+];
+const SENTRY: Credit = [
+	"Sentry",
+	"https://sentry.io",
+	"icon-[simple-icons--sentry]",
+];
+const SERVER: CreditGroup = {
+	title: "Server",
+	items: [
+		["Hono", "https://hono.dev", "icon-[logos--hono]"],
+		GRAPHQL,
+		["GraphQL Yoga", "https://the-guild.dev/graphql/yoga-server"],
+		["Drizzle ORM", "https://orm.drizzle.team", "icon-[logos--drizzle-icon]"],
+		["PostgreSQL", "https://www.postgresql.org", "icon-[logos--postgresql]"],
+		BETTER_AUTH,
+		["Vercel", "https://vercel.com", "icon-[simple-icons--vercel]"],
+	],
+};
+
+/** What the website is built with, by what each part does. */
+export const WEB_BUILT_WITH: CreditGroup[] = [
 	{
-		title: "App",
+		title: "Website",
 		items: [
-			["React Native", "https://reactnative.dev", "icon-[logos--react]"],
-			["Expo", "https://expo.dev", "icon-[logos--expo-icon]"],
-			["Expo Router", "https://docs.expo.dev/router/introduction"],
+			["React", "https://react.dev", "icon-[logos--react]"],
+			TS,
 			[
-				"TypeScript",
-				"https://www.typescriptlang.org",
-				"icon-[logos--typescript-icon]",
+				"TanStack Start",
+				"https://tanstack.com/start",
+				"icon-[simple-icons--tanstack]",
+			],
+			["Vite", "https://vite.dev", "icon-[logos--vitejs]"],
+			[
+				"Apollo Client",
+				"https://www.apollographql.com",
+				"icon-[simple-icons--apollographql]",
 			],
 		],
 	},
 	{
 		title: "Interface",
 		items: [
-			["HeroUI Native", "https://heroui.com"],
+			TAILWIND,
+			["Radix UI", "https://www.radix-ui.com", "icon-[simple-icons--radixui]"],
+			["Motion", "https://motion.dev", "icon-[devicon--motion]"],
+			["dnd kit", "https://dndkit.com"],
+			ICONIFY,
+		],
+	},
+	{ title: "Notes", items: [TIPTAP, SHIKI, KATEX] },
+	SERVER,
+	{
+		title: "Services and tooling",
+		items: [
+			REALTIME,
+			["Cloudinary", "https://cloudinary.com", "icon-[logos--cloudinary-icon]"],
+			SENTRY,
+			["Oxc", "https://oxc.rs", "icon-[logos--oxc]"],
+			["Turborepo", "https://turborepo.com", "icon-[simple-icons--turborepo]"],
+		],
+	},
+];
+
+/** What the phone app is built with (its own stack, not the website's), by what each part does. */
+export const APP_BUILT_WITH: CreditGroup[] = [
+	{
+		title: "App",
+		items: [
+			["React Native", "https://reactnative.dev", "icon-[logos--react]"],
+			["Expo", "https://expo.dev", "icon-[logos--expo-icon]"],
+			["Expo Router", "https://docs.expo.dev/router/introduction"],
+			TS,
+		],
+	},
+	{
+		title: "Interface",
+		items: [
+			["HeroUI Native", "https://heroui.com", "icon-[simple-icons--heroui]"],
 			["Uniwind", "https://uniwind.dev"],
-			[
-				"Tailwind CSS",
-				"https://tailwindcss.com",
-				"icon-[logos--tailwindcss-icon]",
-			],
+			TAILWIND,
 			["Reanimated", "https://docs.swmansion.com/react-native-reanimated"],
-			["Iconify", "https://iconify.design"],
+			ICONIFY,
 		],
 	},
 	{
 		title: "Data and sync",
 		items: [
-			["TanStack DB", "https://tanstack.com/db"],
-			["TanStack Query", "https://tanstack.com/query"],
-			["SQLite", "https://www.sqlite.org"],
-			["GraphQL", "https://graphql.org", "icon-[logos--graphql]"],
 			[
-				"Supabase Realtime",
-				"https://supabase.com/realtime",
-				"icon-[logos--supabase-icon]",
+				"TanStack DB",
+				"https://tanstack.com/db",
+				"icon-[simple-icons--tanstack]",
 			],
+			[
+				"TanStack Query",
+				"https://tanstack.com/query",
+				"icon-[logos--react-query-icon]",
+			],
+			["SQLite", "https://www.sqlite.org", "icon-[devicon--sqlite]"],
+			GRAPHQL,
+			REALTIME,
 		],
 	},
-	{
-		title: "Notes",
-		items: [
-			["Tiptap", "https://tiptap.dev"],
-			["Shiki", "https://shiki.style"],
-			["KaTeX", "https://katex.org"],
-		],
-	},
+	{ title: "Notes", items: [TIPTAP, SHIKI, KATEX] },
 	{
 		title: "Sign-in and services",
 		items: [
-			["Better Auth", "https://www.better-auth.com"],
+			BETTER_AUTH,
 			[
 				"Google Sign-In",
 				"https://developers.google.com/identity",
@@ -104,17 +167,8 @@ export const APP_BUILT_WITH: { title: string; items: Credit[] }[] = [
 				"https://firebase.google.com",
 				"icon-[logos--firebase-icon]",
 			],
-			// its dark purple logo vanishes in dark mode: a lettered tile instead
-			["Sentry", "https://sentry.io"],
+			SENTRY,
 		],
 	},
-	{
-		title: "Server",
-		items: [
-			["Hono", "https://hono.dev", "icon-[logos--hono]"],
-			["GraphQL Yoga", "https://the-guild.dev/graphql/yoga-server"],
-			["Drizzle ORM", "https://orm.drizzle.team", "icon-[logos--drizzle-icon]"],
-			["PostgreSQL", "https://www.postgresql.org", "icon-[logos--postgresql]"],
-		],
-	},
+	SERVER,
 ];

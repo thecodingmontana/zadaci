@@ -5,10 +5,11 @@ import { MobileMenu } from "./mobile-menu";
 import { StarButton } from "./star-button";
 
 const LINKS = [
-	{ href: "#plan", label: "Plan" },
-	{ href: "#together", label: "Together" },
-	{ href: "#ai", label: "AI" },
-	{ href: "#github", label: "GitHub" },
+	{ href: "/#plan", label: "Plan" },
+	{ href: "/#together", label: "Together" },
+	{ href: "/#ai", label: "AI" },
+	{ href: "/#github", label: "GitHub" },
+	{ href: "/#mobile", label: "Mobile" },
 ];
 
 export function LandingNav() {
@@ -19,7 +20,7 @@ export function LandingNav() {
 				className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6"
 			>
 				<a
-					href="#top"
+					href="/#top"
 					className="flex items-center gap-2 rounded-md text-[15px] font-semibold tracking-tight"
 				>
 					<ZadaciLogo className="size-6" />

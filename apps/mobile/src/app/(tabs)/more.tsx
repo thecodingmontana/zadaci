@@ -263,6 +263,11 @@ export default function More() {
 						}
 					/>
 					<Row
+						icon="solar:stars-linear"
+						label="What's new"
+						onPress={() => router.push("/changelog")}
+					/>
+					<Row
 						icon="hugeicons:favourite"
 						label="Credits"
 						onPress={() => router.push("/credits")}

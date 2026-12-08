@@ -26,6 +26,7 @@ import { useInstall } from "#/lib/install";
 import { can, type Permission } from "@zadaci/shared/lib/permissions";
 import { pstat } from "@zadaci/shared/lib/projects";
 import { copy } from "#/lib/toast";
+import { APK_URL } from "@zadaci/shared/lib/credits";
 import { cn } from "@zadaci/shared/lib/utils";
 import { useCommandMenu, useModKey } from "./command-menu";
 import {
@@ -631,6 +632,20 @@ export function AppSidebar({
 							}
 						>
 							Sponsor Zadaci
+						</MenuItem>
+						<MenuItem
+							icon="icon-[solar--stars-linear]"
+							onSelect={() => window.open("/changelog", "_blank", "noopener")}
+						>
+							What's new
+						</MenuItem>
+						<MenuItem
+							icon="icon-[simple-icons--android]"
+							onSelect={() => {
+								window.location.href = APK_URL;
+							}}
+						>
+							Get the Android app
 						</MenuItem>
 						<MenuItem
 							icon="icon-[hugeicons--favourite]"
