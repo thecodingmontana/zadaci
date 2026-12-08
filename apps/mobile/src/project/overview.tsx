@@ -34,6 +34,12 @@ import {
 import { ActivityLine } from "./activity";
 import { Refresh } from "@/workspace/refresh";
 
+/** An edit to the project on its page: shown at once, put back (rejecting) if the server refuses. */
+export type ProjectChange = (
+	send: () => Promise<unknown>,
+	edit?: (p: ProjectDetail) => void,
+) => Promise<void>;
+
 // The project's Overview tab, as the website's (components/projects/overview.tsx): About,
 // Progress and Coming up, then Details, Milestones and Recent activity, one column on a phone.
 
@@ -96,6 +102,7 @@ export function ProjectOverview({
 	onShare,
 	refreshing,
 	onRefresh,
+	change,
 }: {
 	slug: string;
 	project: ProjectDetail;
@@ -107,6 +114,7 @@ export function ProjectOverview({
 	onShare: () => void;
 	refreshing: boolean;
 	onRefresh: () => void;
+	change: ProjectChange;
 }) {
 	const q = useQ();
 	const accent = useThemeColor("accent");
@@ -129,21 +137,19 @@ export function ProjectOverview({
 	const st = statusOf(project.status);
 
 	const setStatus = (status: string) =>
-		toast
-			.promise(
+		void change(
+			() =>
 				graphql(UPDATE_PROJECT, {
 					slug,
 					projectId: project.id,
 					input: { status },
 				}),
-				{
-					loading: "Changing the status…",
-					success: `${project.title} marked ${pstat(status).name}`,
-					error: "Couldn't change the status",
-				},
-			)
-			.then(onRefresh)
-			.catch(() => {});
+			(p) => {
+				p.status = status;
+			},
+		).catch((error: Error) =>
+			toast.error("Couldn't change the status", { desc: error.message }),
+		);
 
 	const row = (icon: IconName, label: string, value: ReactNode) => (
 		<View className="min-h-10 flex-row items-center gap-3 py-1">
@@ -424,7 +430,7 @@ export function ProjectOverview({
 				slug={slug}
 				project={project}
 				canEdit={canEdit}
-				onChange={onRefresh}
+				change={change}
 			/>
 
 			<Panel title="Recent activity">
@@ -447,12 +453,12 @@ function Milestones({
 	slug,
 	project,
 	canEdit,
-	onChange,
+	change,
 }: {
 	slug: string;
 	project: ProjectDetail;
 	canEdit: boolean;
-	onChange: () => void;
+	change: ProjectChange;
 }) {
 	const q = useQ();
 	const onAccent = useThemeColor("accent-foreground");
@@ -462,28 +468,31 @@ function Milestones({
 	const [busy, setBusy] = useState(false);
 
 	async function submit() {
-		if (!name.trim() || !date) return;
+		const title = name.trim();
+		if (!title || !date) return;
 		setBusy(true);
 		try {
-			await toast.promise(
-				graphql(ADD_MILESTONE, {
-					slug,
-					projectId: project.id,
-					name: name.trim(),
-					date,
-				}),
-				{
-					loading: "Adding milestone…",
-					success: `Added “${name.trim()}”`,
-					error: "Couldn't add the milestone",
+			const saving = change(
+				() =>
+					graphql(ADD_MILESTONE, {
+						slug,
+						projectId: project.id,
+						name: title,
+						date,
+					}),
+				(p) => {
+					p.milestones.push({ id: `new-${Date.now()}`, name: title, date });
+					p.milestones.sort((a, b) => a.date.localeCompare(b.date));
 				},
 			);
 			setName("");
 			setDate("");
 			setAdding(false);
-			onChange();
-		} catch {
-			// the toast already shows why
+			await saving;
+		} catch (error) {
+			toast.error("Couldn't add the milestone", {
+				desc: (error as Error).message,
+			});
 		}
 		setBusy(false);
 	}
@@ -532,21 +541,23 @@ function Milestones({
 									accessibilityLabel={`Remove ${m.name}`}
 									hitSlop={8}
 									onPress={() =>
-										toast
-											.promise(
+										void change(
+											() =>
 												graphql(DELETE_MILESTONE, {
 													slug,
 													projectId: project.id,
 													id: m.id,
 												}),
-												{
-													loading: `Removing “${m.name}”…`,
-													success: `Removed “${m.name}”`,
-													error: "Couldn't remove the milestone",
-												},
-											)
-											.then(onChange)
-											.catch(() => {})
+											(p) => {
+												p.milestones = p.milestones.filter(
+													(x) => x.id !== m.id,
+												);
+											},
+										).catch((error: Error) =>
+											toast.error("Couldn't remove the milestone", {
+												desc: error.message,
+											}),
+										)
 									}
 								>
 									<Icon

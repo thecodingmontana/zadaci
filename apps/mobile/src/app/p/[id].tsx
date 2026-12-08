@@ -26,7 +26,7 @@ import { useWorkspace } from "@/lib/workspaces";
 import { ProjectActivity } from "@/project/activity";
 import { ProjectEditSheet, ShareSheet } from "@/project/edit";
 import { FilesView } from "@/project/files";
-import { ProjectOverview } from "@/project/overview";
+import { type ProjectChange, ProjectOverview } from "@/project/overview";
 import { ProjectTasks, type TaskViewType } from "@/tasks/project-tasks";
 import { Empty, projectColor } from "@/workspace/parts";
 import { useQ } from "@/workspace/task-bits";
@@ -63,7 +63,6 @@ export default function ProjectPage() {
 		ACTIVITY,
 		slug ? { slug, filter: "all", projectId: id } : null,
 	);
-	const [star, setStar] = useState<boolean | null>(null);
 	const strip = useRef<ComponentRef<typeof ScrollView>>(null);
 	const at = useRef<Record<string, { x: number; w: number }>>({});
 	// the underline slides from tab to tab, as on Twitter
@@ -94,24 +93,27 @@ export default function ProjectPage() {
 		await Promise.all([page.refresh(), feed.refresh()]);
 	};
 	const color = projectColor(project?.color);
-	const starred = star ?? project?.isFavorite ?? false;
+	const starred = project?.isFavorite ?? false;
+	const change: ProjectChange = (send, edit) =>
+		page.change(
+			send,
+			edit &&
+				((d) => {
+					if (d.workspace?.project) edit(d.workspace.project);
+				}),
+		);
 
-	async function toggleStar() {
+	const toggleStar = () => {
 		if (!slug || !project) return;
-		setStar(!starred);
-		try {
-			const { toggleFavorite } = await graphql(TOGGLE_FAVORITE, {
-				slug,
-				projectId: project.id,
-			});
-			setStar(toggleFavorite);
-		} catch (error) {
-			setStar(null);
-			toast.error("Couldn't change favorites", {
-				desc: (error as Error).message,
-			});
-		}
-	}
+		void change(
+			() => graphql(TOGGLE_FAVORITE, { slug, projectId: project.id }),
+			(p) => {
+				p.isFavorite = !p.isFavorite;
+			},
+		).catch((error: Error) =>
+			toast.error("Couldn't change favorites", { desc: error.message }),
+		);
+	};
 
 	const tabs = [
 		...TABS,
@@ -279,6 +281,7 @@ export default function ProjectPage() {
 								onShare={() => setSharing(true)}
 								refreshing={refreshing}
 								onRefresh={refresh}
+								change={change}
 							/>
 						)
 					) : tab === "activity" ? (

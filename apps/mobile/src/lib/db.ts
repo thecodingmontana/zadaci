@@ -16,8 +16,11 @@ import {
 	NOTIFICATIONS,
 	PROJECTS,
 	SET_NOTIFICATION_READ,
+	BULK_UPDATE_TASKS,
+	DELETE_TASKS,
 	TASKS,
 	type TaskItem,
+	type TaskPatch,
 	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
 import { graphql } from "./api";
@@ -108,19 +111,38 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 		onUpdate: async ({
 			transaction,
 		}: UpdateMutationFnParams<TaskItem, string>) => {
-			await Promise.all(
-				transaction.mutations.map((m) => {
-					// the app's rows call it name; the API's patch calls it title
-					const { name, ...patch } = m.changes;
-					return graphql(UPDATE_TASK, {
-						slug,
-						id: String(m.key),
-						patch: name === undefined ? patch : { ...patch, title: name },
-					});
-				}),
-			);
+			const bulk = (transaction.mutations[0]?.metadata as { bulk?: TaskPatch })
+				?.bulk;
+			// many tasks given one change (the list's bulk bar) go as one request
+			if (bulk)
+				await graphql(BULK_UPDATE_TASKS, {
+					slug,
+					ids: transaction.mutations.map((m) => String(m.key)),
+					patch: bulk,
+				});
+			else
+				await Promise.all(
+					transaction.mutations.map((m) => {
+						// the app's rows call it name; the API's patch calls it title
+						const { name, ...patch } = m.changes;
+						return graphql(UPDATE_TASK, {
+							slug,
+							id: String(m.key),
+							patch: name === undefined ? patch : { ...patch, title: name },
+						});
+					}),
+				);
 			// what the server works out from the change (completedAt, a repeat's next task) shows
 			// here, and every other list of these tasks catches up
+			await staleTasks(owner, slug);
+		},
+		onDelete: async ({
+			transaction,
+		}: DeleteMutationFnParams<TaskItem, string>) => {
+			await graphql(DELETE_TASKS, {
+				slug,
+				ids: transaction.mutations.map((m) => String(m.key)),
+			});
 			await staleTasks(owner, slug);
 		},
 	});

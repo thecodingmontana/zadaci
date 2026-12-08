@@ -9,8 +9,6 @@ import {
 	View,
 } from "react-native";
 import {
-	BULK_UPDATE_TASKS,
-	DELETE_TASKS,
 	RESTORE_TASKS,
 	TASK_DETAIL,
 	type TaskItem,
@@ -492,34 +490,20 @@ export function BulkBar({
 	slug: string;
 	onClear: () => void;
 }) {
-	const { reload } = useTaskView();
+	const { reload, bulk, remove: drop } = useTaskView();
 	const q = useQ();
 	const assignees = useAssigneeItems([]);
 	if (!ids.length) return null;
 	const label = count(ids.length, "task");
 	const apply = (patch: TaskPatch) =>
-		toast
-			.promise(
-				graphql(BULK_UPDATE_TASKS, { slug, ids, patch }).then(async (d) => {
-					await reload();
-					return d;
-				}),
-				{
-					loading: `Updating ${label}…`,
-					success: (d) => `Updated ${count(d.bulkUpdateTasks, "task")}`,
-					error: "Couldn't update those tasks",
-				},
-			)
-			.catch(() => {});
+		void bulk(ids, patch).catch((error?: Error) =>
+			toast.error("Couldn't update those tasks", { desc: error?.message }),
+		);
 	const remove = async () => {
-		const id = toast.pending(`Deleting ${label}…`);
+		onClear();
 		try {
-			await graphql(DELETE_TASKS, { slug, ids });
-			await reload();
-			onClear();
-			toast.update(id, {
-				title: `Deleted ${label}`,
-				type: "success",
+			await drop(ids);
+			toast.success(`Deleted ${label}`, {
 				action: {
 					label: "Undo",
 					onClick: () =>
@@ -532,10 +516,8 @@ export function BulkBar({
 				},
 			});
 		} catch (error) {
-			toast.update(id, {
-				title: "Couldn't delete those tasks",
-				desc: (error as Error).message,
-				type: "error",
+			toast.error("Couldn't delete those tasks", {
+				desc: (error as Error | undefined)?.message,
 			});
 		}
 	};

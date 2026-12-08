@@ -30,6 +30,10 @@ type Ctx = {
 	meId: string;
 	canEdit: (projectId: string) => boolean;
 	update: (task: TaskItem, patch: TaskPatch) => Promise<void>;
+	/** one change to many tasks, shown at once; rejects (put back) if the server refuses */
+	bulk: (ids: string[], patch: TaskPatch) => Promise<void>;
+	/** deletes tasks, gone at once; rejects (put back) if the server refuses */
+	remove: (ids: string[]) => Promise<void>;
 	create: (
 		input: TaskPatch & {
 			projectId: string;
@@ -120,6 +124,25 @@ export function TaskViewProvider({
 				);
 		};
 		const tasks = tasksR.rows ?? [];
+		const here = (ids: string[]) => ids.filter((id) => c?.tasks.has(id));
+		const bulk = async (ids: string[], patch: TaskPatch) => {
+			const mine = here(ids);
+			if (!c || !mine.length) return;
+			const { title, ...rest } = patch;
+			if (rest.assigneeId !== undefined)
+				rest.assigneeIds = rest.assigneeId ? [rest.assigneeId] : [];
+			await c.tasks
+				.update(mine, { metadata: { bulk: patch } }, (drafts) => {
+					for (const d of drafts)
+						Object.assign(d, rest, title !== undefined && { name: title });
+				})
+				.when("settled");
+		};
+		const remove = async (ids: string[]) => {
+			const mine = here(ids);
+			if (!c || !mine.length) return;
+			await c.tasks.delete(mine).when("settled");
+		};
 		return {
 			slug,
 			// My Tasks: only yours
@@ -138,6 +161,8 @@ export function TaskViewProvider({
 			member: (id) => (id ? byMember.get(id) : undefined),
 			project: (id) => byProject.get(id),
 			update: apply,
+			bulk,
+			remove,
 			create: async (input) => {
 				const withMe =
 					assigneeId && input.assigneeId === undefined

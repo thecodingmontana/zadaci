@@ -35,40 +35,39 @@ export default function Notifications() {
 	const unread = ws?.unreadNotifications ?? 0;
 	const items = ws?.notifications ?? [];
 
+	// read and unread show at once; put back with a note if the server refuses
+	const setRead = (
+		ids: string[] | "all",
+		read: boolean,
+		send: () => Promise<unknown>,
+	) =>
+		void n
+			.change(send, (d) => {
+				const w = d.workspace;
+				if (!w) return;
+				for (const x of w.notifications)
+					if ((ids === "all" || ids.includes(x.id)) && x.read !== read) {
+						x.read = read;
+						w.unreadNotifications += read ? -1 : 1;
+					}
+			})
+			.catch((e: Error) =>
+				toast.error("Couldn't update the notification", { desc: e.message }),
+			);
 	const markAll = () =>
 		slug &&
-		toast
-			.promise(
-				graphql(MARK_ALL_NOTIFICATIONS_READ, { slug }).then(() => n.reload()),
-				{
-					loading: "Marking all as read…",
-					success: "You're all caught up.",
-					error: "Couldn't mark them as read",
-				},
-			)
-			.catch(() => {});
+		setRead("all", true, () => graphql(MARK_ALL_NOTIFICATIONS_READ, { slug }));
 	const toggleRead = (x: NotificationItem) =>
 		slug &&
-		toast
-			.promise(
-				graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: !x.read }).then(
-					() => n.reload(),
-				),
-				{
-					loading: x.read ? "Marking as unread…" : "Marking as read…",
-					success: x.read ? "Marked as unread" : "Marked as read",
-					error: "Couldn't update the notification",
-				},
-			)
-			.catch(() => {});
+		setRead([x.id], !x.read, () =>
+			graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: !x.read }),
+		);
 	// opening one marks it read quietly, then goes to its project (as the website does)
 	const open = (x: NotificationItem) => {
 		if (slug && !x.read)
-			graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: true })
-				.then(() => n.reload())
-				.catch((e: Error) =>
-					toast.error("Couldn't update the notification", { desc: e.message }),
-				);
+			setRead([x.id], true, () =>
+				graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: true }),
+			);
 		if (x.taskId) openTask(x.taskId);
 		else if (x.projectId)
 			router.push({ pathname: "/p/[id]", params: { id: x.projectId } });
