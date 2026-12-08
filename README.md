@@ -13,23 +13,35 @@ A collaborative project and task manager for teams: plan work in the view that f
 
 ## Features
 
-- **Workspaces:** roles (Owner, Admin, Member, Guest), invites, invite links and teams.
+- **Workspaces:** roles (Owner, Admin, Member, Guest), invites, invite links, teams, and a page for each member and team.
 - **Projects:** board, list, table, calendar, timeline, files and activity views; saved views, milestones, leads, private or workspace-wide sharing.
-- **Tasks:** subtasks, assignees, priorities, labels, dates, estimates, dependencies, repeats, comments with @mentions, attachments, time tracking and bulk edits.
-- **Notes:** Notion-style pages with a Tiptap editor, blocks, embeds, covers and live task cards.
-- **Chat:** channels, DMs, threads, project and task chats, files, voice notes, live presence.
+- **Tasks:** subtasks, assignees, priorities, labels, dates, estimates, dependencies, repeats, comments with @mentions and reactions, attachments, time tracking and bulk edits.
+- **Across the workspace:** My Tasks, all tasks, calendar and timeline, overview, activity feed, Favorites, and an Archive to restore deleted work.
+- **Notes:** Notion-style pages with a Tiptap editor, blocks, embeds, covers, comments and live task cards.
+- **Chat:** channels, DMs, threads, project and task chats, pins, files, voice notes, live presence.
 - **Bookmarks:** links with previews, filed in shared or private collections.
+- **Command menu** (`Ctrl/⌘ K`): every page and setting, quick create, Zad, and integrations.
 - **Zad assistant:** acts with your permissions; free models or your own Claude, OpenAI, Gemini or OpenRouter key.
 - **AI agents (MCP):** connect Claude, Claude Code, Cursor, Codex or VS Code at `https://zadaci.vercel.app/api/mcp`.
 - **GitHub:** two-way task ↔ issue sync, comments, pull requests linked by task key, and a GitHub Projects board.
-- **Live and offline:** changes appear for everyone without reloading (Supabase Realtime); the app works offline.
-- **Notifications:** inbox, reminders, a morning email digest and push on web and Android.
+- **Live and offline:** changes appear for everyone without reloading (Supabase Realtime); offline edits wait and send when you're back.
+- **Notifications:** inbox, due reminders, a morning email digest at your hour, and push on web and Android.
+- **Sharing:** public read-only links for projects and notes.
 - **Account security:** Google, email links and passkeys; optional two-step verification; CSRF-safe API.
-- **Your data:** export everything as JSON, or delete your account.
+- **Settings:** light and dark themes, accent colours, density, motion, language, date and time formats.
+- **Your data:** import a workspace, export everything as JSON, or delete your account.
+- **Installable:** the website installs as an app and tells you when a new version is out.
 
 ### Android app
 
 A native app (Expo) with the website's look and features: home, My Tasks, projects, task pages, chat, notes, bookmarks, search, Zad and settings. Data is cached on the phone, so screens open at once and work offline. Notification actions let you reply, mark a task done or mark a notification read.
+
+<p>
+  <img src="apps/web/public/app/home-light.webp" width="180" alt="Home" />
+  <img src="apps/web/public/app/my-tasks-light.webp" width="180" alt="My Tasks" />
+  <img src="apps/web/public/app/chat-light.webp" width="180" alt="Chat" />
+  <img src="apps/web/public/app/task-light.webp" width="180" alt="A task" />
+</p>
 
 Every push to `main` that touches the app builds a signed APK and publishes it as a [GitHub release](https://github.com/thecodingmontana/zadaci/releases). The [latest APK link](https://github.com/thecodingmontana/zadaci/releases/latest/download/zadaci.apk) always points to the newest build.
 
@@ -152,7 +164,7 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code 
 
 ## Support
 
-Questions or problems: [thecodingmontana@gmail.com](mailto:thecodingmontana@gmail.com). Designed and built by [@codewithmontana](https://x.com/codewithmontana). If Zadaci helps you, consider [sponsoring](https://github.com/sponsors/thecodingmontana).
+Questions or problems: [thecodingmontana@gmail.com](mailto:thecodingmontana@gmail.com). Designed and built by [@codewithmontana](https://x.com/codewithmontana). If Zadaci helps you, consider [sponsoring](https://github.com/sponsors/thecodingmontana). See the [privacy policy](https://zadaci.vercel.app/privacy) and [terms](https://zadaci.vercel.app/terms).
 
 ## License
 
