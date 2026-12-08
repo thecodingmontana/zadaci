@@ -2,6 +2,7 @@ import { useThemeColor } from "heroui-native";
 import { type ReactNode, useState } from "react";
 import {
 	Alert,
+	FlatList,
 	Pressable,
 	ScrollView,
 	Text,
@@ -63,6 +64,11 @@ const CELL: Record<Col, (p: { t: TaskItem }) => ReactNode> = {
 	project: CellProject,
 };
 
+type Line =
+	| { kind: "head"; key: string; g: Group<TaskItem> }
+	| { kind: "row"; key: string; t: TaskItem }
+	| { kind: "composer"; key: string; g: Group<TaskItem>; target: string };
+
 export function ListView({
 	groups,
 	cols = ["status", "assignee", "priority", "due", "labels"],
@@ -99,12 +105,42 @@ export function ListView({
 		projectId ??
 		projects.find((p) => p.status !== "complete" && canEdit(p.id))?.id;
 	const ids = all.filter((t) => selected.has(t.id)).map((t) => t.id);
+	// the groups as one list of lines: each group's head, its open rows, and its composer
+	const items: Line[] =
+		listed.length || !empty
+			? groups.flatMap((g) => {
+					const open = !collapsed.has(g.key);
+					const target = g.set.projectId ?? fallbackProject;
+					return [
+						...(showHeaders
+							? [{ kind: "head" as const, key: `h:${g.key}`, g }]
+							: []),
+						...(open
+							? g.tasks.map((t) => ({
+									kind: "row" as const,
+									key: `${g.key}:${t.id}`,
+									t,
+								}))
+							: []),
+						...(open && target
+							? [{ kind: "composer" as const, key: `c:${g.key}`, g, target }]
+							: []),
+					];
+				})
+			: [];
 
 	return (
 		<View className="flex-1">
-			<ScrollView
+			{/* only the rows in sight are drawn; more as you scroll */}
+			<FlatList
+				data={items}
+				keyExtractor={(x) => x.key}
+				extraData={[selected, collapsed]}
 				contentContainerClassName="px-4 pb-28"
 				keyboardShouldPersistTaps="handled"
+				initialNumToRender={20}
+				windowSize={9}
+				ListEmptyComponent={empty ? <>{empty}</> : undefined}
 				refreshControl={
 					<Refresh
 						refreshing={refreshing}
@@ -113,46 +149,35 @@ export function ListView({
 						colors={[accent]}
 					/>
 				}
-			>
-				{!listed.length && empty
-					? empty
-					: groups.map((g) => {
-							const open = !collapsed.has(g.key);
-							const target = g.set.projectId ?? fallbackProject;
-							return (
-								<View key={g.key}>
-									{showHeaders && (
-										<GroupHead
-											g={g}
-											icon={groupIcon?.(g.key)}
-											open={open}
-											onToggle={() => {
-												const next = new Set(collapsed);
-												next.has(g.key) ? next.delete(g.key) : next.add(g.key);
-												setCollapsed(next);
-											}}
-										/>
-									)}
-									{open &&
-										g.tasks.map((t) => (
-											<Row
-												key={t.id}
-												t={t}
-												cols={cols as Col[]}
-												complete={complete}
-												selected={selected.has(t.id)}
-												onSelect={() => {
-													const next = new Set(selected);
-													next.has(t.id) ? next.delete(t.id) : next.add(t.id);
-													setSelected(next);
-												}}
-											/>
-										))}
-									{open && target && <Composer group={g} projectId={target} />}
-								</View>
-							);
-						})}
-			</ScrollView>
+				renderItem={({ item: x }) =>
+					x.kind === "head" ? (
+						<GroupHead
+							g={x.g}
+							icon={groupIcon?.(x.g.key)}
+							open={!collapsed.has(x.g.key)}
+							onToggle={() => {
+								const next = new Set(collapsed);
+								next.has(x.g.key) ? next.delete(x.g.key) : next.add(x.g.key);
+								setCollapsed(next);
+							}}
+						/>
+					) : x.kind === "row" ? (
+						<Row
+							t={x.t}
+							cols={cols as Col[]}
+							complete={complete}
+							selected={selected.has(x.t.id)}
+							onSelect={() => {
+								const next = new Set(selected);
+								next.has(x.t.id) ? next.delete(x.t.id) : next.add(x.t.id);
+								setSelected(next);
+							}}
+						/>
+					) : (
+						<Composer group={x.g} projectId={x.target} />
+					)
+				}
+			/>
 			{!complete && (
 				<BulkBar ids={ids} slug={slug} onClear={() => setSelected(new Set())} />
 			)}

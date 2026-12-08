@@ -225,6 +225,8 @@ function Gate() {
 					headerShown: false,
 					contentStyle: { backgroundColor: background },
 					animation: "slide_from_right",
+					// a page under another one stops redrawing until you're back on it
+					freezeOnBlur: true,
 				}}
 			>
 				<Stack.Screen name="welcome" options={{ animation: "fade" }} />

@@ -106,7 +106,12 @@ export default function TabsLayout() {
 				tabBar={(props) => (
 					<TabBar {...props} onCreate={() => setCreating(true)} />
 				)}
-				screenOptions={{ headerShown: false }}
+				screenOptions={{
+					headerShown: false,
+					// tabs slide softly into place; a tab you've left stops redrawing while hidden
+					animation: "shift",
+					freezeOnBlur: true,
+				}}
 			>
 				<Tabs.Screen name="index" />
 				<Tabs.Screen name="my-tasks" />

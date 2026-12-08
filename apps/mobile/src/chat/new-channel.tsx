@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Modal, ScrollView, Text, TextInput, View } from "react-native";
 import {
 	CHAT_LINK_OPTIONS,
+	type ChatChannel,
 	CREATE_CHAT_CHANNEL,
 } from "@zadaci/shared/graphql/chat-operations";
 import type { SettingsMember } from "@zadaci/shared/graphql/operations";
@@ -36,7 +37,8 @@ export function NewChannelSheet({
 	/** everyone else in the workspace, to add to a private one */
 	people: SettingsMember[];
 	onClose: () => void;
-	onCreated: (id: string) => void;
+	/** the server made it: its row, with the id to open it by */
+	onCreated: (channel: ChatChannel) => void;
 }) {
 	const q = useQ();
 	const danger = useThemeColor("danger");
@@ -87,7 +89,7 @@ export function NewChannelSheet({
 				projectId: linkKind === "project" && link ? link : undefined,
 				taskId: linkKind === "task" && link ? link : undefined,
 			});
-			onCreated(createChatChannel.id);
+			onCreated(createChatChannel);
 		} catch (e) {
 			toast.error("Couldn't start it", { desc: (e as Error).message });
 			setBusy(false);
