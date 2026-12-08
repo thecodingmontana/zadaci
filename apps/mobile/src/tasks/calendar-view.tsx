@@ -493,7 +493,7 @@ export function MoveSheet({
 	return (
 		<Modal transparent animationType="none" onRequestClose={onClose}>
 			<Sheet title={`Move “${t.name}”`} onClose={onClose}>
-				<View className="items-center px-4 pb-2">
+				<View className="px-4 pb-2">
 					<DateContent
 						value={t.dueDate}
 						close={onClose}
