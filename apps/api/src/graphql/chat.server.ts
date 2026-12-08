@@ -17,6 +17,7 @@ import { isEmoji } from "../lib/emoji";
 import { isUploadUrl } from "@zadaci/shared/lib/files";
 import { can, projectRight } from "@zadaci/shared/lib/permissions";
 import { announceChat } from "../lib/realtime.server";
+import { queueNotifications } from "../lib/email.server";
 import { notify } from "./activity.server";
 import { findEmbed } from "./notes.server";
 import { requireProject } from "./projects.server";
@@ -927,6 +928,7 @@ async function notifyChat(
 	// exactly the people picked from the @ list (two people can share a name)
 	const mentioned = others.filter((m) => mentionIds.includes(m.id));
 	let dmTo: typeof others = [];
+	let pushOnlyTo: typeof others = [];
 	if (channel.kind === "dm") {
 		// shortcut: a DM notifies once per 10-minute burst per sender, so a chat isn't a stream of emails
 		const [recent] = await db
@@ -941,6 +943,8 @@ async function notifyChat(
 			);
 		if ((recent?.n ?? 0) <= 1)
 			dmTo = others.filter((m) => !mentioned.includes(m));
+		// the rest of the burst still reaches their phone, as a chat app's would (no email or inbox row)
+		else pushOnlyTo = others.filter((m) => !mentioned.includes(m));
 	}
 	const starter = parent
 		? others.find(
@@ -959,6 +963,16 @@ async function notifyChat(
 		chat_channel_id: channel.id,
 		chat_message_id: messageId,
 	};
+	if (pushOnlyTo.length)
+		await queueNotifications(
+			pushOnlyTo.map((m) => ({
+				...base,
+				id: "",
+				user_id: m.userId,
+				text: "sent you a message",
+			})),
+			{ pushOnly: true },
+		);
 	await notify(db, [
 		...mentioned.map((m) => ({
 			...base,

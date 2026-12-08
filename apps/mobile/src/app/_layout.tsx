@@ -26,6 +26,7 @@ import { WORKSPACES } from "@zadaci/shared/graphql/operations";
 import { graphql } from "@/lib/api";
 import { authClient } from "@/lib/auth";
 import { openTappedNotifications, registerForPush } from "@/lib/push";
+import { handlePushActions } from "@/lib/push-actions";
 import { keepDataOf } from "@/lib/db";
 import {
 	chooseWorkspace,
@@ -152,7 +153,12 @@ function Gate() {
 	useEffect(() => {
 		if (!userId) return;
 		void registerForPush().catch(() => {});
-		return openTappedNotifications();
+		const stopOpening = openTappedNotifications();
+		const stopActions = handlePushActions();
+		return () => {
+			stopOpening();
+			stopActions();
+		};
 	}, [userId]);
 	// another account (or none) never sees the last one's data
 	useEffect(() => {

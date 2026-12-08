@@ -3,7 +3,7 @@ import * as webpush from "web-push";
 import { db, tables } from "@zadaci/db";
 import { env } from "../env";
 import { log } from "../evlog";
-import { FCM_PREFIX, fcmReady, sendFcm } from "./fcm.server";
+import { FCM_PREFIX, type FcmMessage, fcmReady, sendFcm } from "./fcm.server";
 
 // Push to the browsers people turned on in Settings → Push (web push; the service worker,
 // public/sw.js, shows each message and opens its link when tapped) and to the phone app
@@ -32,7 +32,7 @@ export type PushMessage = {
 	tag?: string;
 	/** the phone app's Android channel (mention, assign, comment, due), so each can be muted */
 	kind?: string;
-};
+} & Pick<FcmMessage, "subtitle" | "group" | "category" | "data">;
 
 /** Sends each message to every device of its person; forgets devices the browser dropped. */
 export async function sendPushes(messages: PushMessage[]) {
@@ -65,7 +65,13 @@ export async function sendPushes(messages: PushMessage[]) {
 						return;
 					}
 					if (!ready) return;
-					const { kind: _, ...webMessage } = message;
+					// the browser's service worker shows title, body, url and tag
+					const webMessage = {
+						title: message.title,
+						body: message.body,
+						url: message.url,
+						tag: message.tag,
+					};
 					try {
 						await webpush.sendNotification(
 							{
