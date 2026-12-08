@@ -11,7 +11,7 @@ import {
 import { SHELL } from "@zadaci/shared/graphql/operations";
 import { can } from "@zadaci/shared/lib/permissions";
 import { BookmarkSheet } from "@/bookmarks/bookmark-sheet";
-import { BookmarkCard, BookmarkRow, KINDS } from "@/bookmarks/card";
+import { BookmarkGrid, BookmarkRow, KINDS } from "@/bookmarks/card";
 import {
 	CollectionMenu,
 	CollectionSheet,
@@ -231,22 +231,7 @@ export default function Bookmarks() {
 				))}
 			</View>
 		);
-	else
-		body = (
-			// two cards a row, as on the website at phone width
-			<View className="gap-3">
-				{Array.from({ length: Math.ceil(shown.length / 2) }, (_, r) => (
-					<View key={shown[r * 2].id} className="flex-row gap-3">
-						{shown.slice(r * 2, r * 2 + 2).map((b) => (
-							<View key={b.id} className="flex-1">
-								<BookmarkCard b={b} {...cardProps} />
-							</View>
-						))}
-						{r * 2 + 1 === shown.length && <View className="flex-1" />}
-					</View>
-				))}
-			</View>
-		);
+	else body = <BookmarkGrid items={shown} {...cardProps} />;
 
 	return (
 		<Page

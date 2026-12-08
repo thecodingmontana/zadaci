@@ -33,6 +33,7 @@ const IN_APP: Record<
 	| "/activity"
 	| "/archive"
 	| "/bookmarks"
+	| "/favorites"
 	| "/members"
 	| "/teams"
 > = {
@@ -47,6 +48,7 @@ const IN_APP: Record<
 	activity: "/activity",
 	archive: "/archive",
 	bookmarks: "/bookmarks",
+	favorites: "/favorites",
 	members: "/members",
 	teams: "/teams",
 };
