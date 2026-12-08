@@ -52,6 +52,8 @@ allowBuilds:
   # its install script would set up git hooks; the root prepare script does that instead
   lefthook: false
   lightningcss: true
+  # downloads sentry-cli, which the Android build uses to upload source maps to Sentry
+  "@sentry/cli": true
   protobufjs: false
 skills:
   dirs:

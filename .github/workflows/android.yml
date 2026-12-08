@@ -94,6 +94,11 @@ jobs:
 
       - name: Build the APK
         working-directory: apps/mobile/android
+        env:
+          # uploads the source maps so Sentry shows crashes at our own lines; without the secret the
+          # build skips the upload instead of failing
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_DISABLE_AUTO_UPLOAD: ${{ secrets.SENTRY_AUTH_TOKEN == '' && 'true' || 'false' }}
         # phones only (the x86 builds are for emulators): about half the download
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 

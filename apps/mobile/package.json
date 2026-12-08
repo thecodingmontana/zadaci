@@ -17,6 +17,7 @@
 		"@react-native-firebase/analytics": "27.2.0",
 		"@react-native-firebase/app": "27.2.0",
 		"@react-native-google-signin/google-signin": "17.0.0",
+		"@sentry/react-native": "~8.28.1",
 		"@supabase/realtime-js": "catalog:",
 		"@tanstack/ai-client": "^1.4.0",
 		"@tanstack/expo-db-sqlite-persistence": "1.0.0-rc.1.7",

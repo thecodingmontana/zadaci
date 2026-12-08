@@ -3,6 +3,7 @@ import {
 	logScreenView,
 	setUserId,
 } from "@react-native-firebase/analytics";
+import { Sentry } from "./sentry";
 
 // Firebase Analytics (Google Analytics). Builds without google-services.json
 // have no Firebase app, so every call is allowed to fail quietly.
@@ -22,4 +23,5 @@ export function trackScreen(route: string) {
 /** Ties events to the signed-in account's id (never their name or email). */
 export function trackUser(id: string | null) {
 	quietly(() => setUserId(getAnalytics(), id));
+	Sentry.setUser(id ? { id } : null);
 }

@@ -48,14 +48,23 @@
 				"expo-notifications",
 				{ "color": "#ea5a32", "defaultChannel": "general" }
 			],
-			"./plugins/with-release-signing"
+			"./plugins/with-release-signing",
+			[
+				"@sentry/react-native/expo",
+				{
+					"url": "https://sentry.io/",
+					"organization": "the-goods-lab-bs",
+					"project": "zadaci-mobile"
+				}
+			]
 		],
 		"experiments": {
 			"typedRoutes": true
 		},
 		"extra": {
 			"siteUrl": "https://zadaci.vercel.app",
-			"googleWebClientId": "535359153835-cab29cvjfoahq9snhb0tetklln3t8k00.apps.googleusercontent.com"
+			"googleWebClientId": "535359153835-cab29cvjfoahq9snhb0tetklln3t8k00.apps.googleusercontent.com",
+			"sentryDsn": "https://9cdc4fab384c2fb6a8ee61fa7ba383b5@o4512565982461952.ingest.de.sentry.io/4512566003040336"
 		}
 	}
 }

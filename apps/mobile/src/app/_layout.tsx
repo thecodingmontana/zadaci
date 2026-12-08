@@ -1,4 +1,5 @@
 import "../global.css";
+import { Sentry } from "@/lib/sentry";
 import { useFonts } from "expo-font";
 import {
 	type ErrorBoundaryProps,
@@ -48,7 +49,7 @@ import { UpdatePrompt } from "@/update-prompt";
  * Anything that throws while the app draws lands here instead of closing the app: what went wrong,
  * to screenshot and send, and a way to try again. Plain views: the theme may be what broke.
  */
-export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
 	const dark = useColorScheme() === "dark";
 	const fg = dark ? "#f4f2ee" : "#1c1b19";
 	const muted = dark ? "#b5b2ab" : "#57544e";
@@ -91,7 +92,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 	);
 }
 
-export default function RootLayout() {
+// what the error screen caught is also reported to Sentry, with the screen it happened on
+export const ErrorBoundary = Sentry.wrapExpoRouterErrorBoundary(ErrorScreen);
+
+function RootLayout() {
 	const [fontsReady] = useFonts({
 		"Bricolage-Regular": require("../../assets/fonts/Bricolage-Regular.ttf"),
 		"Bricolage-Medium": require("../../assets/fonts/Bricolage-Medium.ttf"),
@@ -244,3 +248,5 @@ function Gate() {
 		</>
 	);
 }
+
+export default Sentry.wrap(RootLayout);
