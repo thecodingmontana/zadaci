@@ -45,7 +45,6 @@ import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { useEdit } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
 import { Av, noOutline, PickPill, PillText, useQ } from "@/workspace/task-bits";
@@ -949,7 +948,7 @@ export function ProjectsSection({
 						<SmallButton
 							label="Open archive"
 							icon="solar:archive-linear"
-							onPress={() => openOnWebsite(`/w/${slug}/archive`)}
+							onPress={() => router.push("/archive")}
 						/>
 					</View>
 				</SBlock>

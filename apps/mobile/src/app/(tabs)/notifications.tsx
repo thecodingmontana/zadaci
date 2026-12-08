@@ -13,7 +13,6 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
@@ -128,9 +127,14 @@ export default function Notifications() {
 						<Button.Label>Mark all as read</Button.Label>
 					</Button>
 					<Pressable
-						accessibilityRole="link"
+						accessibilityRole="button"
 						accessibilityLabel="Notification preferences"
-						onPress={() => openOnWebsite(`/w/${slug}/settings?sec=notif-email`)}
+						onPress={() =>
+							router.push({
+								pathname: "/settings/[sec]",
+								params: { sec: "notif-email" },
+							})
+						}
 						className="size-9 items-center justify-center"
 					>
 						<Icon name="solar:settings-linear" size={17} color={q.text2} />

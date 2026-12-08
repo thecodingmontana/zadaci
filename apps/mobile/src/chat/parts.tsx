@@ -12,7 +12,6 @@ import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { EmojiPicker } from "@/chat/emoji";
 import { Icon, type IconName } from "@/icons";
-import { openOnWebsite } from "@/lib/website";
 import { ConfirmModal } from "@/settings/confirm";
 import { openTask } from "@/tasks/context";
 import { Sheet } from "@/workspace/sheet";
@@ -180,14 +179,13 @@ const SHARE: Record<ChatShare["kind"], { label: string; icon: IconName }> = {
 	bookmark: { label: "Bookmark", icon: "solar:bookmark-linear" },
 };
 
-function openShare(slug: string, s: ChatShare) {
+function openShare(s: ChatShare) {
 	if (s.kind === "task") return openTask(s.id);
 	if (s.kind === "project")
 		return router.push({ pathname: "/p/[id]", params: { id: s.id } });
-	// shortcut: notes and bookmarks open on the website until the app has them
-	openOnWebsite(
-		s.kind === "note" ? `/w/${slug}/notes/${s.id}` : `/w/${slug}/bookmarks`,
-	);
+	if (s.kind === "note")
+		return router.push({ pathname: "/notes/[id]", params: { id: s.id } });
+	router.push("/bookmarks");
 }
 
 const kb = (n: number) =>
@@ -199,7 +197,6 @@ const kb = (n: number) =>
 export function MessageRow({
 	m,
 	grouped,
-	slug,
 	names,
 	pending,
 	onReact,
@@ -208,7 +205,6 @@ export function MessageRow({
 }: {
 	m: ChatMessage;
 	grouped: boolean;
-	slug: string;
 	names: Map<string, string>;
 	/** still on its way to the server */
 	pending?: boolean;
@@ -303,7 +299,7 @@ export function MessageRow({
 					<Pressable
 						key={`${s.kind}:${s.id}`}
 						accessibilityRole="link"
-						onPress={() => openShare(slug, s)}
+						onPress={() => openShare(s)}
 						className="flex-row items-center gap-2 self-start rounded-xl border border-border bg-surface px-3 py-2"
 					>
 						<Icon name={SHARE[s.kind].icon} size={16} color={q.text2} />

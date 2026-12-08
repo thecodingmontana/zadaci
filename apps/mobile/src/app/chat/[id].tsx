@@ -223,7 +223,6 @@ export default function Conversation() {
 								<MessageRow
 									m={m}
 									grouped={!day && groupedWith(m, prev)}
-									slug={slug ?? ""}
 									names={names}
 									pending={m.$origin === "local" && sending.has(m.id)}
 									onReact={(e) => c && me && react(c, m, e, me.name)}
@@ -251,7 +250,6 @@ export default function Conversation() {
 									<MessageRow
 										m={parent}
 										grouped={false}
-										slug={slug ?? ""}
 										names={names}
 										onReact={(e) =>
 											main && me && react(main, parent, e, me.name)
