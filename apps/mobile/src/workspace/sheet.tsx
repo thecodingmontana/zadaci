@@ -74,8 +74,11 @@ export function Sheet({
 								style={{ backgroundColor: border }}
 							/>
 						</View>
-						<View className="flex-row items-center justify-between px-4 pt-2.5 pb-3">
-							<Text className="font-semibold text-base text-foreground">
+						<View className="flex-row items-center gap-3 px-4 pt-2.5 pb-3">
+							<Text
+								className="min-w-0 flex-1 font-semibold text-base text-foreground"
+								numberOfLines={2}
+							>
 								{title}
 							</Text>
 							<Pressable
