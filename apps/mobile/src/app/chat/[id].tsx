@@ -1,11 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	FlatList,
 	KeyboardAvoidingView,
-	Platform,
 	Pressable,
 	StyleSheet,
 	Text,
@@ -13,8 +12,10 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+	CHAT_PINS,
 	type ChatMessage,
 	MARK_CHAT_READ,
+	PIN_CHAT_MESSAGE,
 } from "@zadaci/shared/graphql/chat-operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { chatData, messageData, PAGE, react } from "@/chat/data";
@@ -32,6 +33,7 @@ import {
 } from "@/chat/parts";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
+import { useQuery } from "@/lib/query";
 import { useOwner, useReload, useRows } from "@/lib/use-data";
 import { useWorkspace } from "@/lib/workspaces";
 import { useTasksData } from "@/workspace/data";
@@ -89,6 +91,55 @@ export default function Conversation() {
 		[rows],
 	);
 	const title = channel ? titleOf(channel, me?.id) : "";
+
+	// a conversation keeps one pinned message, shown in a bar on top as on the website. A loaded
+	// row is the truth (it changes at once); one further back comes from the server's list.
+	const pins = useQuery(
+		CHAT_PINS,
+		slug && !thread ? { slug, channelId: id } : null,
+	);
+	const far = pins.data?.chatPins[0];
+	const pinned =
+		messages.findLast((m) => m.pinned && !m.parentId) ??
+		(far && !messages.some((m) => m.id === far.id) ? far : undefined);
+	const list = useRef<FlatList<(typeof messages)[number]>>(null);
+	const pin = (m: ChatMessage) => {
+		if (!c || !slug) return;
+		// further back than what's loaded: not in the collection, so straight to the server
+		if (!messages.some((x) => x.id === m.id))
+			return void graphql(PIN_CHAT_MESSAGE, {
+				slug,
+				id: m.id,
+				pinned: !m.pinned,
+			})
+				.then(() => pins.reload())
+				.catch(() => toast.error("Couldn't unpin"));
+		// pinning one unpins the one before (the server does the same)
+		const before = m.pinned
+			? []
+			: messages.filter((x) => x.pinned && x.id !== m.id).map((x) => x.id);
+		const tx = c.messages.update([...before, m.id], (ds) => {
+			for (const d of ds) d.pinned = d.id === m.id ? !m.pinned : false;
+		});
+		tx.when("settled")
+			.then(() => pins.reload())
+			.catch((e?: Error) =>
+				toast.error(m.pinned ? "Couldn't unpin" : "Couldn't pin the message", {
+					desc: e?.message,
+				}),
+			);
+	};
+	const showPinned = () => {
+		if (!pinned) return;
+		if (pinned.parentId)
+			return router.push({
+				pathname: "/chat/[id]",
+				params: { id, thread: pinned.parentId },
+			});
+		const index = data.findIndex((m) => m.id === pinned.id);
+		if (index < 0) return toast.info("It's further back: scroll up to it");
+		list.current?.scrollToIndex({ index, viewPosition: 0.5 });
+	};
 
 	// opening it, and each new message while it's open, marks it read
 	const count = rows?.length;
@@ -160,10 +211,7 @@ export default function Conversation() {
 			: `Message #${title}`;
 
 	return (
-		<KeyboardAvoidingView
-			className="flex-1 bg-background"
-			behavior={Platform.OS === "ios" ? "padding" : undefined}
-		>
+		<KeyboardAvoidingView className="flex-1 bg-background" behavior="padding">
 			<View
 				className="flex-row items-center gap-2 border-b border-border px-2 pb-2"
 				style={{ paddingTop: insets.top + 6 }}
@@ -200,13 +248,53 @@ export default function Conversation() {
 				</View>
 			</View>
 
+			{pinned && (
+				<View className="flex-row items-center gap-2 border-b border-border py-1.5 pl-4 pr-1.5">
+					<Icon name="solar:pin-bold" size={15} color={accent} />
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Show the pinned message"
+						onPress={showPinned}
+						className="min-w-0 flex-1"
+					>
+						<Text className="font-medium text-xs" style={{ color: accent }}>
+							Pinned
+						</Text>
+						<Text
+							numberOfLines={1}
+							className="font-normal text-sm text-foreground"
+						>
+							<Text className="font-semibold">
+								{pinned.author?.name ?? "Deleted user"}:
+							</Text>{" "}
+							{pinned.body ||
+								(pinned.attachments.length === 1
+									? pinned.attachments[0]?.name
+									: `${pinned.attachments.length} files`)}
+						</Text>
+					</Pressable>
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Unpin"
+						onPress={() => pin(pinned)}
+						className="size-9 items-center justify-center rounded-lg"
+					>
+						<Icon name="solar:close-circle-linear" size={17} color={q.text3} />
+					</Pressable>
+				</View>
+			)}
+
 			{!rows ? (
 				<View className="flex-1 justify-end px-4 pb-4">
 					<SkeletonRows rows={6} avatar />
 				</View>
 			) : (
 				<FlatList
+					ref={list}
 					inverted
+					onScrollToIndexFailed={() =>
+						toast.info("It's further back: scroll up to it")
+					}
 					data={data}
 					keyExtractor={(m) => m.id}
 					onEndReached={() => void loadOlder()}
@@ -277,10 +365,7 @@ export default function Conversation() {
 						</View>
 					}
 					ListEmptyComponent={
-						<View
-							className="items-center gap-1 px-8 py-16"
-							style={{ transform: [{ scaleY: -1 }] }}
-						>
+						<View className="items-center gap-1 px-8 py-16">
 							<Text className="font-semibold text-base text-foreground">
 								{thread ? "No replies yet" : "No messages yet"}
 							</Text>
@@ -343,14 +428,7 @@ export default function Conversation() {
 							})
 						}
 						onEdit={() => setEditing(menu)}
-						onPin={() => {
-							const tx = c.messages.update(menu.id, (d) => {
-								d.pinned = !d.pinned;
-							});
-							tx.when("settled").catch((e?: Error) =>
-								toast.error("Couldn't pin the message", { desc: e?.message }),
-							);
-						}}
+						onPin={() => pin(menu)}
 						onDelete={() => {
 							const tx = c.messages.delete(menu.id);
 							setMenu(null);

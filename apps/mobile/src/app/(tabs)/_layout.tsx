@@ -100,6 +100,7 @@ function TabBar({
 export default function TabsLayout() {
 	const [creating, setCreating] = useState(false);
 	const close = useCallback(() => setCreating(false), []);
+	const background = useThemeColor("background");
 	return (
 		<View className="flex-1">
 			<Tabs
@@ -108,9 +109,10 @@ export default function TabsLayout() {
 				)}
 				screenOptions={{
 					headerShown: false,
-					// tabs slide softly into place; a tab you've left stops redrawing while hidden
+					// tabs slide softly into place, over the theme's background (not the navigator's
+					// light grey, which flashed between tabs in dark mode)
 					animation: "shift",
-					freezeOnBlur: true,
+					sceneStyle: { backgroundColor: background },
 				}}
 			>
 				<Tabs.Screen name="index" />

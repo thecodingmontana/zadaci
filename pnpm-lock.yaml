@@ -213,9 +213,6 @@ catalogs:
       specifier: ^4.6.7
       version: 4.6.7
   tiptap:
-    '@tiptap/extension-code-block':
-      specifier: 3.35.1
-      version: 3.35.1
     '@tiptap/extension-details':
       specifier: 3.35.1
       version: 3.35.1
@@ -467,9 +464,6 @@ importers:
       '@tanstack/react-db':
         specifier: 1.0.0-rc.1.7
         version: 1.0.0-rc.1.7(react@19.3.1)(typescript@7.0.2)
-      '@tiptap/extension-code-block':
-        specifier: catalog:tiptap
-        version: 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)
       '@tiptap/extension-details':
         specifier: catalog:tiptap
         version: 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/extension-text-style@3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1)))(@tiptap/pm@3.35.1)
@@ -620,6 +614,9 @@ importers:
       react-native-worklets:
         specifier: 0.14.1
         version: 0.14.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)
+      shiki:
+        specifier: 4.6.0
+        version: 4.6.0
       tailwind-merge:
         specifier: ^3.7.3
         version: 3.7.3
@@ -629,6 +626,9 @@ importers:
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
+      tiptap-extension-code-block-shiki:
+        specifier: 1.2.0
+        version: 1.2.0(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(shiki@4.6.0)
       uniwind:
         specifier: ^1.14.0
         version: 1.14.0(@expo/metro-config@58.0.25(expo@58.1.1)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.88.1(supports-color@8.1.1))(metro-transform-worker@0.87.3(supports-color@8.1.1))(metro@0.88.1(supports-color@8.1.1))(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(tailwindcss@4.3.5)
