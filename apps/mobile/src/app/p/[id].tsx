@@ -134,11 +134,11 @@ export default function ProjectPage() {
 		const next = order[order.indexOf(tab) + by];
 		if (next) go(next);
 	};
-	// swiping the page moves to the next or previous tab, except on views that scroll sideways
-	// themselves (the board's columns, the table, the timeline): there the swipe stays in the view
-	const viewType = savedView?.type ?? tab;
+	// swiping the page moves to the next or previous tab, but only on the pages that don't scroll
+	// sideways themselves: the task views (their toolbar, the list, board, table and timeline)
+	// keep the swipe for their own scrolling
 	const swipe = Gesture.Pan()
-		.enabled(!["board", "table", "timeline"].includes(viewType))
+		.enabled(["overview", "files", "activity"].includes(tab))
 		.activeOffsetX([-24, 24])
 		.failOffsetY([-14, 14])
 		.onEnd((e) => {

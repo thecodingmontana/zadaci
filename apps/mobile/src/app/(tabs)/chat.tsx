@@ -71,6 +71,13 @@ export default function Chat() {
 		);
 	};
 
+	// a conversation the server just made: into the list at once (a new one waits for its id), then
+	// open it
+	async function show(x: ChatChannel) {
+		await c?.channels.utils.writeUpsert(x).catch(() => c.reload());
+		openChannel(x.id);
+	}
+
 	// someone you have no DM with yet: it starts on the first tap
 	async function talkTo(p: SettingsMember) {
 		if (!slug || !me) return;
@@ -82,8 +89,7 @@ export default function Chat() {
 				slug,
 				memberIds: p.isMe ? [] : [p.id],
 			});
-			void c?.reload();
-			openChannel(openChatDm.id);
+			await show(openChatDm);
 		} catch (e) {
 			toast.error("Couldn't open the conversation", {
 				desc: (e as Error).message,
@@ -214,10 +220,9 @@ export default function Chat() {
 					slug={slug}
 					people={everyone.filter((p) => !p.isMe)}
 					onClose={() => setStarting(false)}
-					onCreated={(id) => {
+					onCreated={(x) => {
 						setStarting(false);
-						void c?.reload();
-						openChannel(id);
+						void show(x);
 					}}
 				/>
 			)}
