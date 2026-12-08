@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import { chat_channel, chat_message } from "./chat";
 import { project, task } from "./project";
@@ -106,6 +107,10 @@ export const notification = pgTable(
 		index("notification_workspace_id_idx").on(table.workspace_id),
 		index("notification_chat_channel_id_idx").on(table.chat_channel_id),
 		index("notification_chat_message_id_idx").on(table.chat_message_id),
+		// the unread counts every open tab asks for each minute
+		index("notification_unread_idx")
+			.on(table.user_id, table.workspace_id)
+			.where(sql`read_at is null`),
 	],
 );
 

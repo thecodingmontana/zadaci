@@ -81,10 +81,17 @@ export const bookmark = pgTable(
 			table.workspace_id,
 			table.created_at,
 		),
+		// search matches title, link or description: each needs one for Postgres to use any
 		index("bookmark_title_trgm_idx").using(
 			"gin",
 			table.title.op("gin_trgm_ops"),
 		),
+		index("bookmark_url_trgm_idx").using("gin", table.url.op("gin_trgm_ops")),
+		index("bookmark_description_trgm_idx").using(
+			"gin",
+			table.description.op("gin_trgm_ops"),
+		),
+		index("bookmark_created_by_idx").on(table.created_by),
 	],
 );
 

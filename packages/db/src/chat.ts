@@ -88,6 +88,8 @@ export const chat_channel = pgTable(
 		uniqueIndex("chat_channel_task_chat_unique")
 			.on(t.task_id)
 			.where(sql`follows_project and task_id is not null`),
+		// moving a task finds its chats by task alone
+		index("chat_channel_task_idx").on(t.task_id),
 	],
 );
 
@@ -172,6 +174,8 @@ export const chat_message = pgTable(
 		index("chat_message_channel_idx").on(t.channel_id, t.created_at),
 		index("chat_message_parent_idx").on(t.parent_id, t.created_at),
 		index("chat_message_pinned_by_idx").on(t.pinned_by),
+		// the per-minute send limit counts a sender's recent messages on every send
+		index("chat_message_author_created_idx").on(t.author_id, t.created_at),
 		uniqueIndex("chat_message_client_unique")
 			.on(t.author_id, t.client_id)
 			.where(sql`client_id is not null`),

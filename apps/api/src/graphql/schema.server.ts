@@ -35,6 +35,7 @@ import { snippet } from "../lib/search";
 import { adminUserIds, logActivity, notify } from "./activity.server";
 import { visibleBookmarks } from "./bookmarks.server";
 import { visible as visibleNotes } from "./notes.server";
+import { type Milestone, milestonesFor } from "./project-details.server";
 import { checkInviteBudget } from "./settings.server";
 
 /** A sent invite that can still be accepted (pending, not revoked, not expired). */
@@ -930,8 +931,14 @@ const resolvers = {
 					isFavorite: sql<boolean>`${tables.favorite.id} is not null`,
 					onProject: tables.project_members.id,
 					permission: tables.project_members.permission,
+					// joined here so the list isn't one more query per project (Project.githubRepo)
+					githubRepo: tables.project_github.repo,
 				})
 				.from(tables.project)
+				.leftJoin(
+					tables.project_github,
+					eq(tables.project_github.project_id, tables.project.id),
+				)
 				.leftJoin(
 					tables.favorite,
 					and(
@@ -958,17 +965,22 @@ const resolvers = {
 					),
 				)
 				.orderBy(asc(tables.project.sort_order), asc(tables.project.created_at))
-				.then((rows) =>
-					rows.map(({ onProject, permission, ...p }) => ({
+				.then((rows) => {
+					// every listed project's milestones in one query, only if a page asks for them
+					let milestones: Promise<Map<string, Milestone[]>> | undefined;
+					const milestonesOf = () =>
+						(milestones ??= milestonesFor(rows.map((r) => r.id)));
+					return rows.map(({ onProject, permission, ...p }) => ({
 						...p,
+						milestonesOf,
 						myAccess: projectRight(
 							w.role,
 							{ access: p.access, isLead: p.lead_id === w.memberId },
 							onProject ? permission : undefined,
 							w.settings,
 						),
-					})),
-				),
+					}));
+				}),
 		teams: (w: Workspace) =>
 			db
 				.select({

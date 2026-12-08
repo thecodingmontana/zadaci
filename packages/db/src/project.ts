@@ -142,6 +142,17 @@ export const task = pgTable(
 		index("tasks_parent_task_id_idx").on(table.parent_task_id),
 		// trigram indexes keep search's substring matching (ilike '%q%') fast
 		index("tasks_name_trgm_idx").using("gin", table.name.op("gin_trgm_ops")),
+		// search matches name or description: both need one for Postgres to use either
+		index("tasks_description_trgm_idx").using(
+			"gin",
+			table.description.op("gin_trgm_ops"),
+		),
+		// the Archive count, asked for each minute with the unread counts
+		index("tasks_archived_idx")
+			.on(table.project_id)
+			.where(
+				sql`archived_at is not null and deleted_at is null and parent_task_id is null`,
+			),
 	],
 );
 

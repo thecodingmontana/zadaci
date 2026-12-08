@@ -290,14 +290,16 @@ export const githubResolvers = {
 		},
 	},
 	Project: {
-		// shortcut: one query per project (fine for tens of projects); batch with a DataLoader
-		githubRepo: async (p: { id: string }) =>
-			(
-				await db
-					.select({ repo: tables.project_github.repo })
-					.from(tables.project_github)
-					.where(eq(tables.project_github.project_id, p.id))
-			)[0]?.repo ?? null,
+		// a workspace's project list joins it in (Workspace.projects); a single project looks it up
+		githubRepo: async (p: { id: string; githubRepo?: string | null }) =>
+			p.githubRepo !== undefined
+				? p.githubRepo
+				: ((
+						await db
+							.select({ repo: tables.project_github.repo })
+							.from(tables.project_github)
+							.where(eq(tables.project_github.project_id, p.id))
+					)[0]?.repo ?? null),
 	},
 	GitHubAccount: {
 		repos: async (a: { repos: () => Promise<string[] | null> }) =>
