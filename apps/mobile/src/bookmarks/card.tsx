@@ -166,6 +166,27 @@ export function BookmarkCard(props: CardProps) {
 	);
 }
 
+/** Links as cards, two a row as on the website at phone width. */
+export function BookmarkGrid({
+	items,
+	...props
+}: Omit<CardProps, "b"> & { items: BookmarkItem[] }) {
+	return (
+		<View className="gap-3">
+			{Array.from({ length: Math.ceil(items.length / 2) }, (_, r) => (
+				<View key={items[r * 2].id} className="flex-row gap-3">
+					{items.slice(r * 2, r * 2 + 2).map((b) => (
+						<View key={b.id} className="flex-1">
+							<BookmarkCard b={b} {...props} />
+						</View>
+					))}
+					{r * 2 + 1 === items.length && <View className="flex-1" />}
+				</View>
+			))}
+		</View>
+	);
+}
+
 /** A link as a row of a list: a small image, its tags, title and where it's from. */
 export function BookmarkRow(props: CardProps) {
 	const { b } = props;

@@ -21,6 +21,7 @@ import {
 } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
 import { Av, PrIcon, StatusIcon, useQ } from "@/workspace/task-bits";
+import { TaskLine } from "@/workspace/task-line";
 import { useTasks } from "@/workspace/tasks";
 import { useProjectsData } from "@/workspace/data";
 
@@ -306,44 +307,7 @@ export default function Home() {
 				{loading ? (
 					<SkeletonRows rows={4} />
 				) : cur.length ? (
-					cur.map((x) => {
-						const done = x.status === "completed";
-						return (
-							<Pressable
-								key={x.id}
-								accessibilityRole="button"
-								onPress={() => t.open(x)}
-								className="min-h-[38px] flex-row items-center gap-3 border-t border-border px-4 py-2.5"
-							>
-								<Pressable
-									accessibilityRole="checkbox"
-									accessibilityState={{
-										checked: done,
-										disabled: !t.canEdit(x),
-									}}
-									accessibilityLabel={`Complete ${x.name}`}
-									disabled={!t.canEdit(x)}
-									onPress={() => t.toggle(x)}
-									hitSlop={8}
-									className="size-4 items-center justify-center rounded-full border"
-									style={{
-										borderColor: done ? q.done : q.borderStrong,
-										backgroundColor: done ? q.done : undefined,
-									}}
-								>
-									{done && <Icon name="tick" size={10} color="#fff" />}
-								</Pressable>
-								<StatusIcon status={x.status} />
-								<Text
-									numberOfLines={1}
-									className={`min-w-0 flex-1 font-normal text-[14px] ${done ? "text-muted line-through" : "text-foreground"}`}
-								>
-									{x.name}
-								</Text>
-								<PrIcon p={x.priority} />
-							</Pressable>
-						);
-					})
+					cur.map((x) => <TaskLine key={x.id} x={x} t={t} />)
 				) : (
 					<Empty
 						icon={
