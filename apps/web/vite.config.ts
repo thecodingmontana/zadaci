@@ -1,3 +1,4 @@
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -42,6 +43,15 @@ const config = defineConfig({
 		tailwindcss(),
 		tanstackStart(),
 		viteReact(),
+		// on Vercel (which has the token), source maps go to Sentry and are deleted, never served:
+		// crashes in Sentry then show the real file and line
+		!!process.env.SENTRY_AUTH_TOKEN &&
+			sentryVitePlugin({
+				org: "the-goods-lab-bs",
+				project: "zadaci-web",
+				authToken: process.env.SENTRY_AUTH_TOKEN,
+				telemetry: false,
+			}),
 	],
 });
 
