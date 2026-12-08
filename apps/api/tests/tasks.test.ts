@@ -115,10 +115,19 @@ test("finishing a repeating task schedules the next one", async () => {
 		await create(owner, {
 			title: "Weekly sync",
 			recur: "Weekly",
-			dueDate: "2026-11-02",
+			dueDate: "2099-11-02",
 		})
 	).data?.createTask.id;
 	await gql(owner, UPDATE, { s: slug, id, p: { status: "completed" } });
+	// finished weeks late: the next one is due from today on, not already overdue
+	const late = (
+		await create(owner, {
+			title: "Late sync",
+			recur: "Daily",
+			dueDate: "2020-01-01",
+		})
+	).data?.createTask.id;
+	await gql(owner, UPDATE, { s: slug, id: late, p: { status: "completed" } });
 	const tasks = (await gql(owner, TASKS, { s: slug, p: project.id })).data
 		?.workspace.tasks;
 	const next = tasks.filter(
@@ -127,10 +136,15 @@ test("finishing a repeating task schedules the next one", async () => {
 	assert.deepEqual(
 		next.map((t: { status: string; dueDate: string }) => [t.status, t.dueDate]),
 		[
-			["completed", "2026-11-02"],
-			["todo", "2026-11-09"],
+			["completed", "2099-11-02"],
+			["todo", "2099-11-09"],
 		],
 	);
+	const lateNext = tasks.find(
+		(t: { title: string; status: string }) =>
+			t.title === "Late sync" && t.status === "todo",
+	);
+	assert.equal(lateNext.dueDate, new Date().toISOString().slice(0, 10));
 });
 
 test("simultaneous clicks don't double up: one repeat, one assignee, one star", async () => {

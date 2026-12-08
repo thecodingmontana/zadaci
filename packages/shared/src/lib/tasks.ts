@@ -51,6 +51,36 @@ export const RECUR_DAYS: Record<string, number> = {
 };
 export const RECURS = Object.keys(RECUR_DAYS);
 
+/**
+ * When a repeating task's next copy is due. Monthly keeps the day of the month (the 31st comes back
+ * on the last day of shorter months, and the 31st again after them); a copy is never due before
+ * `today`, so a repeat completed late catches up instead of coming back overdue. Dates are UTC
+ * midnights, as due dates are stored.
+ */
+export function nextDue(due: Date, recur: string, today = new Date()): Date {
+	const step = (k: number) => {
+		const d = new Date(due);
+		if (recur === "Monthly") {
+			const day = d.getUTCDate();
+			d.setUTCDate(1);
+			d.setUTCMonth(d.getUTCMonth() + k);
+			const last = new Date(
+				Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0),
+			).getUTCDate();
+			d.setUTCDate(Math.min(day, last));
+		} else d.setUTCDate(d.getUTCDate() + k * (RECUR_DAYS[recur] ?? 7));
+		return d;
+	};
+	const day = Date.UTC(
+		today.getUTCFullYear(),
+		today.getUTCMonth(),
+		today.getUTCDate(),
+	);
+	let k = 1;
+	while (step(k).getTime() < day) k++;
+	return step(k);
+}
+
 export const ESTIMATES = [
 	"30m",
 	"1h",

@@ -25,7 +25,7 @@ import {
 	LABEL_IDS,
 	PRIORITIES,
 	priority as priorityOf,
-	RECUR_DAYS,
+	nextDue,
 	RECURS,
 	TASK_STATUSES,
 	taskKey,
@@ -524,12 +524,6 @@ async function notifyAssignee(actor: Actor, task: TaskRow, memberId: string) {
 	]);
 }
 
-const addDays = (date: Date, days: number) => {
-	const d = new Date(date);
-	d.setUTCDate(d.getUTCDate() + days);
-	return d;
-};
-
 /**
  * Applies one edit to a task and records it, the way the reference applyPatch does:
  * completion dates, the "moved/completed/reopened" feed lines, and the next copy of a
@@ -720,7 +714,14 @@ async function repeatNext(actor: Actor, updated: TaskRow) {
 		.where(and(eq(tables.task.id, updated.id), isNotNull(tables.task.recur)))
 		.returning({ id: tables.task.id });
 	if (!handedOn.length) return false;
-	const due = addDays(updated.due_date, RECUR_DAYS[updated.recur] ?? 7);
+	const due = nextDue(updated.due_date, updated.recur);
+	// the next one keeps the same lead time between its start and due dates
+	const start = updated.start_date
+		? new Date(
+				due.getTime() -
+					(updated.due_date.getTime() - updated.start_date.getTime()),
+			)
+		: due;
 	const assignees = await db
 		.select({ memberId: tables.task_assignees.member_id })
 		.from(tables.task_assignees)
@@ -738,7 +739,7 @@ async function repeatNext(actor: Actor, updated: TaskRow) {
 		priority: updated.priority,
 		assigneeIds: assignees.map((a) => a.memberId),
 		dueDate: toDay(due),
-		startDate: toDay(due),
+		startDate: toDay(start),
 		labels: updated.labels,
 		estimate: updated.estimate,
 		recur: updated.recur,
