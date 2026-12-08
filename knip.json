@@ -19,7 +19,7 @@
 		},
 		"apps/mobile": {
 			"entry": ["src/app/**/*.tsx", "plugins/*.js", "scripts/*.mjs"],
-			"ignoreDependencies": ["@iconify-json/.*", "expo-updates"]
+			"ignoreDependencies": ["@iconify-json/.*"]
 		}
 	},
 	"ignoreExportsUsedInFile": true,
