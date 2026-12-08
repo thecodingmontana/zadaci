@@ -8,6 +8,7 @@ import {
 	myTaskGroups,
 	orderBetween,
 	planDrop,
+	sortTasks,
 	type ViewTask,
 } from "./view-engine";
 
@@ -178,6 +179,19 @@ assert.deepEqual(
 	planDrop(cols, "d", "todo", "todo", "b", { f: "manual", dir: -1 }),
 	{ sortOrder: 2, set: {} },
 	"to the top of a descending list: above b (1)",
+);
+// estimates sort by size: 30m, 2h, 1d, then none
+assert.deepEqual(
+	sortTasks(
+		[
+			t({ id: "day", estimate: "1d" }),
+			t({ id: "none" }),
+			t({ id: "half", estimate: "30m" }),
+			t({ id: "two", estimate: "2h" }),
+		],
+		{ f: "estimate", dir: 1 },
+	).map((x) => x.id),
+	["half", "two", "day", "none"],
 );
 console.log("view engine ok");
 

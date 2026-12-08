@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import {
+	ESTIMATES,
 	isClosed,
 	PRIORITIES,
 	priority,
@@ -158,7 +159,11 @@ export function sortTasks<T extends ViewTask>(
 			names.assignee?.(t.assigneeId) ?? (t.assigneeId ? "" : "zzz"),
 		created: (t) => -Date.parse(t.createdAt),
 		updated: (t) => -Date.parse(t.updatedAt),
-		estimate: (t) => t.estimate ?? "zzz",
+		// by size, not as text ("1d" before "2h"); none or unknown last
+		estimate: (t) => {
+			const i = ESTIMATES.indexOf(t.estimate ?? "");
+			return i < 0 ? ESTIMATES.length : i;
+		},
 		project: (t) => names.project?.(t.projectId) ?? t.projectId,
 	};
 	const by = key[sort.f] ?? key.manual;
