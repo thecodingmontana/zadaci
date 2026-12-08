@@ -8,17 +8,11 @@ import {
 	useWindowDimensions,
 	View,
 } from "react-native";
-import {
-	MARK_ALL_NOTIFICATIONS_READ,
-	NOTIFICATIONS,
-	type NotificationItem,
-	SET_NOTIFICATION_READ,
-} from "@zadaci/shared/graphql/operations";
+import { type NotificationItem } from "@zadaci/shared/graphql/operations";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
-import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
+import { useInboxData } from "@/workspace/data";
 import { openOnWebsite } from "@/lib/website";
 import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
@@ -54,7 +48,7 @@ export default function Inbox() {
 	const accent = useThemeColor("accent");
 	const [cat, setCat] = useState<Cat>("all");
 	const [unread, setUnread] = useState(false);
-	const n = useQuery(NOTIFICATIONS, slug ? { slug, unread: false } : null);
+	const n = useInboxData(slug);
 	const all = n.data?.workspace?.notifications ?? [];
 	const count = (k: Cat) =>
 		all.filter((x) => (k === "all" || x.type === k) && !x.read).length;
@@ -81,7 +75,10 @@ export default function Inbox() {
 		slug &&
 		toast
 			.promise(
-				graphql(MARK_ALL_NOTIFICATIONS_READ, { slug }).then(() => n.reload()),
+				n.setRead(
+					all.filter((x) => !x.read).map((x) => x.id),
+					true,
+				),
 				{
 					loading: "Marking all as read…",
 					success: "You're all caught up.",
@@ -92,25 +89,18 @@ export default function Inbox() {
 	const toggleRead = (x: NotificationItem) =>
 		slug &&
 		toast
-			.promise(
-				graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: !x.read }).then(
-					() => n.reload(),
-				),
-				{
-					loading: x.read ? "Marking as unread…" : "Marking as read…",
-					success: x.read ? "Marked as unread" : "Marked as read",
-					error: "Couldn't update the notification",
-				},
-			)
+			.promise(n.setRead([x.id], !x.read), {
+				loading: x.read ? "Marking as unread…" : "Marking as read…",
+				success: x.read ? "Marked as unread" : "Marked as read",
+				error: "Couldn't update the notification",
+			})
 			.catch(() => {});
 	// opening one marks it read quietly; only failures speak up
 	const select = (x: NotificationItem) => {
 		if (slug && !x.read)
-			graphql(SET_NOTIFICATION_READ, { slug, id: x.id, read: true })
-				.then(() => n.reload())
-				.catch((e: Error) =>
-					toast.error("Couldn't update the notification", { desc: e.message }),
-				);
+			n.setRead([x.id], true).catch((e: Error) =>
+				toast.error("Couldn't update the notification", { desc: e.message }),
+			);
 		// a task's conversation opens on its page; a chat message on the website for now
 		if (x.taskId) openTask(x.taskId);
 		// shortcut: chat messages open on the website until the app has Chat

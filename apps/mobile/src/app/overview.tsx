@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Button, Skeleton, useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { OVERVIEW, PROJECTS, TASKS } from "@zadaci/shared/graphql/operations";
+import { OVERVIEW } from "@zadaci/shared/graphql/operations";
 import { can } from "@zadaci/shared/lib/permissions";
 import { TASK_STATUSES } from "@zadaci/shared/lib/tasks";
 import { daysUntil, fmtDay, relDay } from "@zadaci/shared/lib/time";
@@ -17,6 +17,7 @@ import {
 } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
 import { Av, StatusIcon, useQ } from "@/workspace/task-bits";
+import { useProjectsData, useTasksData } from "@/workspace/data";
 
 // The workspace overview, as the website's (routes/_authed/w/$slug/overview.tsx): the four
 // numbers, the portfolio table (scrolled sideways, as on a phone there), tasks by status, workload
@@ -63,8 +64,8 @@ export default function Overview() {
 	const slug = useWorkspace();
 	const vars = slug ? { slug } : null;
 	const ov = useQuery(OVERVIEW, vars);
-	const pj = useQuery(PROJECTS, vars);
-	const tk = useQuery(TASKS, vars);
+	const pj = useProjectsData(slug);
+	const tk = useTasksData(slug);
 	const q = useQ();
 	const statusOf = useProjectStatus();
 	const onAccent = useThemeColor("accent-foreground");

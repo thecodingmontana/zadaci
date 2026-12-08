@@ -2,11 +2,7 @@ import { router } from "expo-router";
 import { Button, Skeleton, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import {
-	ACTIVITY,
-	PROJECTS,
-	type TaskItem,
-} from "@zadaci/shared/graphql/operations";
+import { ACTIVITY, type TaskItem } from "@zadaci/shared/graphql/operations";
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { isClosed } from "@zadaci/shared/lib/tasks";
 import { ago } from "@zadaci/shared/lib/time";
@@ -27,6 +23,7 @@ import {
 import { Page, PageHead } from "@/workspace/shell";
 import { Av, PrIcon, StatusIcon, useQ } from "@/workspace/task-bits";
 import { useTasks } from "@/workspace/tasks";
+import { useProjectsData } from "@/workspace/data";
 
 const WEEK_MS = 7 * 86_400_000;
 type Tab = "upcoming" | "overdue" | "completed";
@@ -84,7 +81,7 @@ export default function Home() {
 	const slug = useWorkspace();
 	const user = authClient.useSession().data?.user;
 	const t = useTasks(slug);
-	const pj = useQuery(PROJECTS, slug ? { slug } : null);
+	const pj = useProjectsData(slug);
 	const feed = useQuery(ACTIVITY, slug ? { slug, filter: "all" } : null);
 	const q = useQ();
 	const statusOf = useProjectStatus();

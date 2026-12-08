@@ -1,10 +1,19 @@
 import { QueryClient } from "@tanstack/query-core";
-import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import {
+	type QueryCollectionUtils,
+	queryCollectionOptions,
+} from "@tanstack/query-db-collection";
+import {
+	type Collection,
 	createCollection,
 	type UpdateMutationFnParams,
 } from "@tanstack/react-db";
 import {
+	MARK_ALL_NOTIFICATIONS_READ,
+	type NotificationItem,
+	NOTIFICATIONS,
+	PROJECTS,
+	SET_NOTIFICATION_READ,
 	TASKS,
 	type TaskItem,
 	UPDATE_TASK,
@@ -12,101 +21,224 @@ import {
 import { graphql } from "./api";
 import { persist } from "./persist";
 
+// The workspace's data as local collections (TanStack DB): screens read them live, edits show at
+// once and are put back by themselves if the server refuses, and on the phone they're kept so
+// the app opens with the last data, offline too.
+
 export const queryClient = new QueryClient();
 
+type Row = object;
+// what the sets need of any collection: refetching and letting go
+type Rows = {
+	utils: { refetch: () => Promise<unknown> };
+	cleanup: () => Promise<void>;
+};
+
 /**
- * A workspace's tasks, projects and people as local collections: screens read them live, edits
- * show at once and are put back by themselves if the server refuses. One request fills all three.
+ * Several collections filled from one request: whichever loads first fetches it, the others
+ * share the answer. `name` scopes the saved rows (one table per collection on the phone).
  */
-function build(owner: string, slug: string) {
-	// the three collections share one answer: whichever asks first fetches, the others wait on it
+function source<Data>(owner: string, name: string, fetch: () => Promise<Data>) {
+	const key = ["source", owner, name];
 	const answer = () =>
-		queryClient.fetchQuery({
-			queryKey: ["Tasks", owner, slug],
-			queryFn: () => graphql(TASKS, { slug }),
-			staleTime: 2000,
-		});
-	const ws = (d: Awaited<ReturnType<typeof answer>>) => d.workspace;
-	const of = <T extends { id: string }, R extends string>(
-		name: R,
-		select: (d: Awaited<ReturnType<typeof answer>>) => T[],
-		extra: object = {},
+		queryClient.fetchQuery({ queryKey: key, queryFn: fetch, staleTime: 2000 });
+	const table = <T extends Row>(
+		part: string,
+		select: (d: Data) => T[],
+		getKey: (row: T) => string,
+		onUpdate?: (params: UpdateMutationFnParams<T, string>) => Promise<void>,
 	) =>
 		createCollection(
 			persist(
 				owner,
-				`${slug}:${name}`,
+				`${name}:${part}`,
 				queryCollectionOptions({
-					queryKey: ["ws", owner, slug, name],
+					queryKey: [...key, part],
 					queryFn: answer,
 					select,
-					getKey: (row: T) => row.id,
+					getKey,
 					queryClient,
-					...extra,
-				}),
+					onUpdate,
+					// the overloads can't follow `select` through this generic; the result is typed below
+				} as unknown as Parameters<typeof queryCollectionOptions>[0]),
 			),
-		);
+		) as unknown as Collection<T, string, QueryCollectionUtils<T, string>>;
+	/** The source's answer is out of date: fetch it again and refill every collection. */
+	const stale = () =>
+		queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });
+	return { table, stale };
+}
 
-	const tasks = of("tasks", (d) => ws(d)?.tasks ?? [], {
-		onUpdate: async ({
-			transaction,
-		}: UpdateMutationFnParams<TaskItem, string>) => {
-			await Promise.all(
-				transaction.mutations.map((m) =>
-					graphql(UPDATE_TASK, { slug, id: String(m.key), patch: m.changes }),
-				),
-			);
-			// the server fills in what follows from the change (completedAt, a repeat's next task)
-			await queryClient.invalidateQueries({ queryKey: ["Tasks", owner, slug] });
-			await tasks.utils.refetch();
-		},
-	});
-	const projects = of("projects", (d) => ws(d)?.projects ?? []);
-	const members = of("members", (d) => ws(d)?.members ?? []);
-	// the workspace row itself (its id and my role), kept as a one-row collection
-	const info = of("info", (d) => {
-		const w = ws(d);
-		return w ? [{ id: w.id, role: w.role }] : [];
-	});
+const byId = (r: { id: string }) => r.id;
+
+function build<C extends Record<string, Rows>>(
+	c: C,
+	stale: () => Promise<void>,
+) {
+	const all = Object.values(c);
 	return {
-		tasks,
-		projects,
-		members,
-		info,
-		all: [tasks, projects, members, info],
+		...c,
+		all,
+		/** Pull to refresh, coming back to a screen, or a change made elsewhere. */
+		reload: async () => {
+			await stale();
+			await Promise.all(all.map((x) => x.utils.refetch()));
+		},
 	};
 }
 
-const built = new Map<string, ReturnType<typeof build>>();
+/** A workspace's tasks (or one project's, archived projects too) with their projects and people. */
+function tasksSet(owner: string, slug: string, projectId?: string) {
+	const { table, stale } = source(
+		owner,
+		`${slug}:tasks:${projectId ?? "all"}`,
+		() => graphql(TASKS, { slug, projectId }),
+	);
+	const tasks = table(
+		"tasks",
+		(d) => d.workspace?.tasks ?? [],
+		byId,
+		async ({ transaction }: UpdateMutationFnParams<TaskItem, string>) => {
+			await Promise.all(
+				transaction.mutations.map((m) => {
+					// the app's rows call it name; the API's patch calls it title
+					const { name, ...patch } = m.changes;
+					return graphql(UPDATE_TASK, {
+						slug,
+						id: String(m.key),
+						patch: name === undefined ? patch : { ...patch, title: name },
+					});
+				}),
+			);
+			// what the server works out from the change (completedAt, a repeat's next task) shows
+			// here, and every other list of these tasks catches up
+			await staleTasks(owner, slug);
+		},
+	);
+	return build(
+		{
+			tasks,
+			projects: table("projects", (d) => d.workspace?.projects ?? [], byId),
+			members: table("members", (d) => d.workspace?.members ?? [], byId),
+			info: table(
+				"info",
+				(d) =>
+					d.workspace ? [{ id: d.workspace.id, role: d.workspace.role }] : [],
+				byId,
+			),
+		},
+		stale,
+	);
+}
 
-export function workspaceData(owner: string, slug: string) {
-	const key = `${owner}:${slug}`;
-	let c = built.get(key);
-	if (!c) {
-		c = build(owner, slug);
-		built.set(key, c);
+/** The projects page's data: projects with their progress, people and teams. */
+function projectsSet(owner: string, slug: string) {
+	const { table, stale } = source(owner, `${slug}:projects`, () =>
+		graphql(PROJECTS, { slug }),
+	);
+	return build(
+		{
+			projects: table("projects", (d) => d.workspace?.projects ?? [], byId),
+			stats: table(
+				"stats",
+				(d) => d.workspace?.projectStats ?? [],
+				(s) => s.projectId,
+			),
+			members: table("members", (d) => d.workspace?.members ?? [], byId),
+			teams: table("teams", (d) => d.workspace?.teams ?? [], byId),
+			info: table(
+				"info",
+				(d) => {
+					const w = d.workspace;
+					return w ? [{ id: w.id, role: w.role, settings: w.settings }] : [];
+				},
+				byId,
+			),
+		},
+		stale,
+	);
+}
+
+/** The inbox: reading or unreading one shows at once. */
+function inboxSet(owner: string, slug: string) {
+	const { table, stale } = source(owner, `${slug}:inbox`, () =>
+		graphql(NOTIFICATIONS, { slug, unread: false }),
+	);
+	const set = build(
+		{
+			notifications: table(
+				"notifications",
+				(d) => d.workspace?.notifications ?? [],
+				byId,
+				async ({
+					transaction,
+				}: UpdateMutationFnParams<NotificationItem, string>) => {
+					const ms = transaction.mutations;
+					// many at once is "mark all as read"
+					if (ms.length > 1)
+						await graphql(MARK_ALL_NOTIFICATIONS_READ, { slug });
+					else
+						await graphql(SET_NOTIFICATION_READ, {
+							slug,
+							id: String(ms[0].key),
+							read: !!ms[0].modified.read,
+						});
+					await set.reload();
+				},
+			),
+		},
+		stale,
+	);
+	return set;
+}
+
+const sets = new Map<
+	string,
+	{ owner: string; all: Rows[]; reload: () => Promise<void> }
+>();
+function memo<S extends { all: Rows[]; reload: () => Promise<void> }>(
+	owner: string,
+	key: string,
+	make: () => S,
+): S {
+	const k = `${owner}:${key}`;
+	let s = sets.get(k) as (S & { owner: string }) | undefined;
+	if (!s) {
+		s = Object.assign(make(), { owner });
+		sets.set(k, s);
 	}
-	return c;
+	return s;
 }
 
-/** Fetches every workspace's data again (pull to refresh, or a change Zad made). */
-export async function reloadWorkspaceData(c?: ReturnType<typeof build>) {
-	const sets = c ? [c] : [...built.values()];
-	await queryClient.invalidateQueries({
-		queryKey: ["Tasks"],
-		refetchType: "none",
-	});
-	await Promise.all(sets.flatMap((s) => s.all.map((x) => x.utils.refetch())));
-}
+export const taskData = (owner: string, slug: string, projectId?: string) =>
+	memo(owner, `${slug}:tasks:${projectId ?? "all"}`, () =>
+		tasksSet(owner, slug, projectId),
+	);
+export const projectData = (owner: string, slug: string) =>
+	memo(owner, `${slug}:projects`, () => projectsSet(owner, slug));
+export const inboxData = (owner: string, slug: string) =>
+	memo(owner, `${slug}:inbox`, () => inboxSet(owner, slug));
+
+/** A task changed: every loaded list of this workspace's tasks fetches again. */
+export const staleTasks = (owner: string, slug: string) =>
+	Promise.all(
+		[...sets]
+			.filter(([k]) => k.startsWith(`${owner}:${slug}:tasks:`))
+			.map(([, s]) => s.reload()),
+	).then(() => {});
+
+/** Fetches everything loaded again (a change Zad made). */
+export const reloadWorkspaceData = () =>
+	Promise.all([...sets.values()].map((s) => s.reload().catch(() => {}))).then(
+		() => {},
+	);
 
 /** Signing out or in as someone else: drop what's loaded for anyone but this account. */
 export function keepDataOf(owner: string | null) {
-	for (const [key, c] of built) {
-		if (key.startsWith(`${owner}:`)) continue;
-		built.delete(key);
-		for (const x of c.all) void x.cleanup();
+	for (const [key, s] of sets) {
+		if (s.owner === owner) continue;
+		sets.delete(key);
+		for (const x of s.all) void x.cleanup();
 	}
-	queryClient.removeQueries({
-		predicate: (q) => q.queryKey[1] !== owner,
-	});
+	queryClient.removeQueries({ predicate: (q) => q.queryKey[1] !== owner });
 }

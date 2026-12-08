@@ -1,25 +1,18 @@
 import { router } from "expo-router";
-import {
-	createContext,
-	type ReactNode,
-	useContext,
-	useMemo,
-	useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { Alert } from "react-native";
 import {
 	CREATE_TASK,
 	type ProjectSummary,
 	type SettingsMember,
-	TASKS,
 	type TaskItem,
 	type TaskPatch,
-	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
+import { staleTasks, taskData } from "@/lib/db";
+import { useOwner, useReload, useRows } from "@/lib/use-data";
 
 // The website's task views share one context (components/tasks/context.tsx): the people and
 // projects tasks refer to, and changing, adding and opening a task. The app's version also holds
@@ -79,20 +72,20 @@ export function TaskViewProvider({
 	assigneeId?: string;
 	children: ReactNode;
 }) {
-	const q = useQuery(TASKS, { slug, projectId, assigneeId });
-	// edits shown at once, until the server's list comes back with them
-	const [pending, setPending] = useState<Record<string, Partial<TaskItem>>>({});
-	const ws = q.data?.workspace;
+	const owner = useOwner();
+	const c = owner ? taskData(owner, slug, projectId) : null;
+	const tasksR = useRows(c?.tasks);
+	const membersR = useRows(c?.members);
+	const projectsR = useRows(c?.projects);
+	const { refreshing, refresh, reload } = useReload(c);
 
 	const value = useMemo<Ctx>(() => {
-		const members = ws?.members ?? [];
-		const projects = ws?.projects ?? [];
+		const members = membersR.rows ?? [];
+		const projects = projectsR.rows ?? [];
 		const byProject = new Map(projects.map((p) => [p.id, p]));
 		const byMember = new Map(members.map((m) => [m.id, m]));
-		const reload = async () => {
-			await q.reload();
-		};
 		const apply = async (task: TaskItem, patch: TaskPatch) => {
+			if (!c) return;
 			const open = task.subtaskCount - task.subtaskDone;
 			// completing a task with open subtasks asks first, as on the website
 			if (
@@ -116,31 +109,28 @@ export function TaskViewProvider({
 			if (rest.assigneeIds) rest.assigneeId = rest.assigneeIds[0] ?? null;
 			else if (rest.assigneeId !== undefined)
 				rest.assigneeIds = rest.assigneeId ? [rest.assigneeId] : [];
-			setPending((p) => ({
-				...p,
-				[task.id]: {
-					...p[task.id],
-					...(rest as Partial<TaskItem>),
-					...(title !== undefined && { name: title }),
-				},
-			}));
-			try {
-				await graphql(UPDATE_TASK, { slug, id: task.id, patch });
-				await reload();
-			} catch (error) {
-				toast.error("Couldn't update the task", {
-					desc: (error as Error).message,
-				});
-			}
-			setPending(({ [task.id]: _, ...others }) => others);
+			// shown at once; put back by itself if the server refuses
+			const tx = c.tasks.update(task.id, (d) => {
+				Object.assign(d, rest, title !== undefined && { name: title });
+			});
+			await tx
+				.when("settled")
+				.catch((error?: Error) =>
+					toast.error("Couldn't update the task", { desc: error?.message }),
+				);
 		};
+		const tasks = tasksR.rows ?? [];
 		return {
 			slug,
-			tasks: (ws?.tasks ?? []).map((t) =>
-				pending[t.id] ? ({ ...t, ...pending[t.id] } as TaskItem) : t,
-			),
-			loaded: !!ws,
-			error: q.error,
+			// My Tasks: only yours
+			tasks: assigneeId
+				? tasks.filter((t) => t.assigneeIds.includes(assigneeId))
+				: tasks,
+			loaded: !!tasksR.rows && !!membersR.rows && !!projectsR.rows,
+			error:
+				tasksR.failed || membersR.failed || projectsR.failed
+					? "Couldn't load the tasks"
+					: null,
 			members,
 			projects,
 			meId: members.find((m) => m.isMe)?.id ?? "",
@@ -158,7 +148,7 @@ export function TaskViewProvider({
 						slug,
 						input: withMe,
 					});
-					await reload();
+					if (owner) await staleTasks(owner, slug);
 					return createTask;
 				} catch (error) {
 					toast.error("Couldn't add the task", {
@@ -168,11 +158,22 @@ export function TaskViewProvider({
 				}
 			},
 			openTask,
-			refreshing: q.refreshing,
-			refresh: q.refresh,
+			refreshing,
+			refresh,
 			reload,
 		};
-	}, [slug, ws, pending, q, assigneeId]);
+	}, [
+		slug,
+		c,
+		owner,
+		tasksR,
+		membersR,
+		projectsR,
+		assigneeId,
+		refreshing,
+		refresh,
+		reload,
+	]);
 
 	return <TaskContext.Provider value={value}>{children}</TaskContext.Provider>;
 }

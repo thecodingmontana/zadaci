@@ -2,17 +2,17 @@ import { router } from "expo-router";
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { CREATE_PROJECT, PROJECTS } from "@zadaci/shared/graphql/operations";
+import { CREATE_PROJECT } from "@zadaci/shared/graphql/operations";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { PROJECT_ICONS, PROJECT_TEMPLATES } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
 import { Swatches } from "@/settings/ui";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
+import { useProjectsData } from "@/workspace/data";
 import {
 	DateContent,
 	noOutline,
@@ -36,7 +36,7 @@ export default function NewProject() {
 	const accent = useThemeColor("accent");
 	const danger = useThemeColor("danger");
 	const onAccent = useThemeColor("accent-foreground");
-	const ws = useQuery(PROJECTS, slug ? { slug } : null).data?.workspace;
+	const ws = useProjectsData(slug).data?.workspace;
 	const members = ws?.members ?? [];
 	const teams = ws?.teams ?? [];
 	const me = members.find((m) => m.isMe)?.id ?? "";

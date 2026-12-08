@@ -2,15 +2,11 @@ import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import {
-	PROJECTS,
-	type ProjectSummary,
-} from "@zadaci/shared/graphql/operations";
+import { type ProjectSummary } from "@zadaci/shared/graphql/operations";
 import { can } from "@zadaci/shared/lib/permissions";
 import { PSTAT } from "@zadaci/shared/lib/projects";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { Icon, iconOf } from "@/icons";
-import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
 import {
 	SkeletonCards,
@@ -19,6 +15,7 @@ import {
 } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
 import { Av, oneLine, PickPill, useQ } from "@/workspace/task-bits";
+import { useProjectsData } from "@/workspace/data";
 
 // The website's Projects page (routes/_authed/w/$slug/projects.tsx), in its grid layout.
 
@@ -36,7 +33,7 @@ export default function Projects() {
 	const accent = useThemeColor("accent");
 	const onAccent = useThemeColor("accent-foreground");
 	const statusOf = useProjectStatus();
-	const pj = useQuery(PROJECTS, slug ? { slug } : null);
+	const pj = useProjectsData(slug);
 	const [query, setQuery] = useState("");
 	const [status, setStatus] = useState("all");
 	const [sort, setSort] = useState<Sort>("recent");

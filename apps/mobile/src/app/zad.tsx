@@ -17,7 +17,6 @@ import {
 	AI_STATUS,
 	DELETE_AI_CONVERSATION,
 	SHELL,
-	TASKS,
 } from "@zadaci/shared/graphql/operations";
 import { MAX_MESSAGE } from "@zadaci/shared/lib/ai/approval-tools";
 import { assistantThread } from "@zadaci/shared/lib/ai/prompt";
@@ -44,6 +43,7 @@ import {
 	ThinkingCard,
 } from "@/zad/parts";
 import { useZad } from "@/zad/use-zad";
+import { useTasksData } from "@/workspace/data";
 
 // Zad, as the website's side panel (components/ai/assistant-panel.tsx and assistant-chat.tsx),
 // full screen on a phone: one chat per person per workspace, kept until it's cleared.
@@ -530,8 +530,8 @@ function Approval({
 }) {
 	const q = useQ();
 	const amber = q.amber;
-	const tasks = useQuery(TASKS, tool === "archiveProject" ? null : { slug })
-		.data?.workspace?.tasks;
+	const tasks = useTasksData(tool === "archiveProject" ? null : slug).data
+		?.workspace?.tasks;
 	const project = useQuery(SHELL, { slug }).data?.workspace?.projects.find(
 		(p) => p.id === args.projectId,
 	);

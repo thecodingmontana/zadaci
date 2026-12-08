@@ -8,7 +8,6 @@ import {
 	type SettingsMember,
 	START_TIMER,
 	STOP_TIMER,
-	TASKS,
 	type TaskDetail,
 	type TaskPatch,
 } from "@zadaci/shared/graphql/operations";
@@ -27,7 +26,8 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
+import { taskData } from "@/lib/db";
+import { useOwner, useRows } from "@/lib/use-data";
 import { projectColor } from "@/workspace/parts";
 import {
 	Av,
@@ -452,9 +452,9 @@ function TimeCell({ slug, t, editable, reload }: TaskCtx) {
 
 /** "Blocked by": other tasks in the same project. */
 function DepsCell({ slug, t, editable, reload }: TaskCtx) {
+	const owner = useOwner();
 	const siblings = (
-		useQuery(TASKS, { slug, projectId: t.projectId }).data?.workspace?.tasks ??
-		[]
+		useRows(owner ? taskData(owner, slug, t.projectId).tasks : null).rows ?? []
 	).filter((x) => x.id !== t.id);
 	const deps = siblings.filter((x) => t.dependsOn.includes(x.id));
 	const pill = deps.length ? (
