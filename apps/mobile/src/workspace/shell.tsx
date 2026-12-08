@@ -12,8 +12,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
-import { openOnWebsite } from "@/lib/website";
-import { useWorkspace } from "@/lib/workspaces";
 import { UpdateButton } from "@/update-prompt";
 import { Me, ThemeToggle } from "./parts";
 import { useQ } from "./task-bits";
@@ -68,7 +66,6 @@ export function TopBar({
 } = {}) {
 	const insets = useSafeAreaInsets();
 	const q = useQ();
-	const slug = useWorkspace();
 	const icon = (
 		name: Parameters<typeof Icon>[0]["name"],
 		label: string,
@@ -91,9 +88,8 @@ export function TopBar({
 			style={{ paddingTop: insets.top + 6 }}
 		>
 			{back && icon("solar:arrow-left-linear", "Back", () => router.back())}
-			{/* shortcut: Zad opens on the website until the app has it */}
 			{icon("solar:magnifer-linear", "Search", () => router.push("/search"))}
-			{icon("hugeicons:ai-magic", "Zad", () => openOnWebsite(`/w/${slug}`))}
+			{icon("hugeicons:ai-magic", "Zad", () => router.push("/zad"))}
 			<View className="min-w-0 flex-1 px-2">
 				{title && (
 					<Animated.Text

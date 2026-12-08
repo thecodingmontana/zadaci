@@ -17,6 +17,7 @@
 		"@react-native-firebase/analytics": "27.1.1",
 		"@react-native-firebase/app": "27.1.1",
 		"@react-native-google-signin/google-signin": "17.0.0",
+		"@tanstack/ai-client": "^1.4.0",
 		"@zadaci/shared": "workspace:*",
 		"better-auth": "catalog:",
 		"date-fns": "catalog:",

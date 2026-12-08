@@ -438,6 +438,9 @@ importers:
       '@react-native-google-signin/google-signin':
         specifier: 17.0.0
         version: 17.0.0(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)
+      '@tanstack/ai-client':
+        specifier: ^1.4.0
+        version: 1.4.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@zadaci/shared':
         specifier: workspace:*
         version: link:../../packages/shared

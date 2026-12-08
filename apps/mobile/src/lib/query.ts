@@ -1,5 +1,5 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { graphql } from "./api";
 
 // The last answer to each query, so a screen opened again shows it at once while it reloads.
@@ -7,6 +7,13 @@ const cache = new Map<string, unknown>();
 
 // bumped on sign-out, so an answer still on its way for the last account is dropped
 let generation = 0;
+
+// every mounted query's loader, so a change made elsewhere (Zad) can refresh what's on screen
+const mounted = new Set<() => Promise<void>>();
+
+/** Reloads every query on screen, as Apollo's refetchQueries({ include: "active" }). */
+export const reloadActiveQueries = () =>
+	Promise.all([...mounted].map((load) => load())).then(() => {});
 
 /** Signing out: the next account must never see this one's data. */
 export const clearQueryCache = () => {
@@ -59,6 +66,12 @@ export function useQuery<Result, Variables>(
 			void load();
 		}, [load]),
 	);
+	useEffect(() => {
+		mounted.add(load);
+		return () => {
+			mounted.delete(load);
+		};
+	}, [load]);
 
 	/** Pull to refresh. */
 	const refresh = useCallback(async () => {
