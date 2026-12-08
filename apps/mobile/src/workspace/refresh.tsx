@@ -12,7 +12,6 @@ import Animated, {
 	FadeOut,
 	useAnimatedStyle,
 	useSharedValue,
-	withDelay,
 	withRepeat,
 	withSequence,
 	withTiming,
@@ -68,24 +67,24 @@ export function Refresh(props: RefreshControlProps) {
 }
 
 /** One loading dot, rising in turn with the others. */
+const STEP = 300; // each dot lights one step after the last
+const CYCLE = STEP * 5; // a blank step, three dots, a beat with all three, then again
+
 function Dot({ i, color }: { i: number; color: string }) {
-	const y = useSharedValue(0);
+	const o = useSharedValue(0.25);
 	useEffect(() => {
-		y.value = withDelay(
-			i * 140,
-			withRepeat(
-				withSequence(
-					withTiming(-4, { duration: 260 }),
-					withTiming(0, { duration: 260 }),
-				),
-				-1,
+		const on = (i + 1) * STEP;
+		o.value = withRepeat(
+			withSequence(
+				withTiming(0.25, { duration: on }),
+				withTiming(1, { duration: 120 }),
+				withTiming(1, { duration: CYCLE - on - 240 }),
+				withTiming(0.25, { duration: 120 }),
 			),
+			-1,
 		);
-	}, [i, y]);
-	const style = useAnimatedStyle(() => ({
-		transform: [{ translateY: y.value }],
-		opacity: 0.55 + (-y.value / 4) * 0.45,
-	}));
+	}, [i, o]);
+	const style = useAnimatedStyle(() => ({ opacity: o.value }));
 	return (
 		<Animated.View
 			style={[
