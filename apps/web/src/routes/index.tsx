@@ -9,6 +9,7 @@ import {
 } from "#/components/home/closing";
 import { Hero } from "#/components/home/hero";
 import { LandingNav } from "#/components/home/landing-nav";
+import { MobileApp } from "#/components/home/mobile-app";
 import { Principles } from "#/components/home/principles";
 import { REVEAL_SCRIPT, startReveal } from "#/components/home/reveal-script";
 import { pageHead, SITE_DESCRIPTION, SITE_URL } from "@zadaci/shared/lib/seo";
@@ -40,7 +41,7 @@ export const Route = createFileRoute("/")({
 							url: `${SITE_URL}/`,
 							description: SITE_DESCRIPTION,
 							applicationCategory: "BusinessApplication",
-							operatingSystem: "Web",
+							operatingSystem: "Web, Android",
 							image: `${SITE_URL}/og.png`,
 							offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 							publisher: { "@type": "Organization", name: "Crow Studio" },
@@ -65,6 +66,7 @@ function Home() {
 				<Principles />
 				<Chapters />
 				<Bento />
+				<MobileApp />
 				<Changelog />
 				<ClosingCta />
 			</main>

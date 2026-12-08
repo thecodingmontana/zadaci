@@ -1,33 +1,17 @@
 import { Link } from "@tanstack/react-router";
+import {
+	AREA_LABEL,
+	CHANGES,
+	fmtChangeDay,
+} from "@zadaci/shared/lib/changelog";
 import { REPO_URL } from "#/components/shell/credits";
 import { ZadaciLogo } from "#/components/zadaci-logo";
 import { BTN_LG } from "./hero";
 import { Reveal, RiseLines } from "./reveal";
 import { StarButton } from "./star-button";
 
-// Recent releases, written from the commit log (keep 4, newest first).
-const CHANGES = [
-	{
-		date: "Nov 10, 2026",
-		title: "GitHub comments, both ways",
-		body: "Comments on a task appear on its issue, and replies on GitHub come back.",
-	},
-	{
-		date: "Nov 10, 2026",
-		title: "Project overview on phones",
-		body: "The overview and its loading state now fill the whole phone screen.",
-	},
-	{
-		date: "Nov 6, 2026",
-		title: "Offline and update notices",
-		body: "A bar says when you're offline, and offers a reload when a new version is out.",
-	},
-	{
-		date: "Nov 6, 2026",
-		title: "Quieter background tabs",
-		body: "Tabs you aren't looking at stop reloading on every change.",
-	},
-];
+// the four newest features from the changelog (pnpm changelog writes it from the commit log)
+const LATEST = CHANGES.filter((c) => c.kind === "new").slice(0, 4);
 
 const X_URL = "https://x.com/codewithmontana";
 
@@ -39,14 +23,22 @@ export function Changelog() {
 			className="scroll-mt-14 border-t border-(color:--q-border)"
 		>
 			<div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
-				<h2
-					id="changelog-title"
-					className="text-[15px] font-medium text-(color:--q-text-3)"
-				>
-					What's new
-				</h2>
+				<div className="flex items-baseline justify-between gap-4">
+					<h2
+						id="changelog-title"
+						className="text-[15px] font-medium text-(color:--q-text-3)"
+					>
+						What's new
+					</h2>
+					<Link
+						to="/changelog"
+						className="text-[14px] text-(color:--q-text-3) transition-colors hover:text-(color:--q-text)"
+					>
+						Everything we've shipped →
+					</Link>
+				</div>
 				<ol className="mt-8 grid gap-px overflow-hidden rounded-xl border border-(color:--q-border) bg-(--q-border) sm:grid-cols-2 lg:grid-cols-4">
-					{CHANGES.map((c, i) => (
+					{LATEST.map((c, i) => (
 						<Reveal
 							as="li"
 							key={c.title}
@@ -55,14 +47,11 @@ export function Changelog() {
 						>
 							<span className="flex items-center gap-2 font-ibm-plex-mono text-[11px] text-(color:--q-text-4)">
 								<span className="size-1.5 rounded-full bg-(--q-accent)" />
-								{c.date}
+								{fmtChangeDay(c.date)} · {AREA_LABEL[c.area]}
 							</span>
 							<h3 className="mt-4 text-[15px] font-semibold tracking-tight">
 								{c.title}
 							</h3>
-							<p className="mt-1.5 text-[13.5px] leading-relaxed text-(color:--q-text-3)">
-								{c.body}
-							</p>
 						</Reveal>
 					))}
 				</ol>
@@ -99,10 +88,12 @@ const FOOTER = [
 	{
 		title: "Product",
 		links: [
-			{ label: "Plan", href: "#plan" },
-			{ label: "Together", href: "#together" },
-			{ label: "AI", href: "#ai" },
-			{ label: "GitHub sync", href: "#github" },
+			{ label: "Plan", href: "/#plan" },
+			{ label: "Together", href: "/#together" },
+			{ label: "AI", href: "/#ai" },
+			{ label: "GitHub sync", href: "/#github" },
+			{ label: "Android app", href: "/#mobile" },
+			{ label: "Changelog", href: "/changelog" },
 		],
 	},
 	{

@@ -2,7 +2,7 @@ import { Modal } from "#/components/q/modal";
 
 // Help & resources: who to contact, where the code lives, and who made it.
 
-import { BUILT_WITH, MAKER } from "@zadaci/shared/lib/credits";
+import { MAKER, WEB_BUILT_WITH } from "@zadaci/shared/lib/credits";
 import { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
 
 export { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL };
@@ -38,30 +38,32 @@ export function CreditsModal({
 						aria-hidden="true"
 					/>
 				</a>
-				<div>
-					<div className="mh" style={{ padding: "0 0 8px" }}>
-						Built with open source
+				{WEB_BUILT_WITH.map((group) => (
+					<div key={group.title}>
+						<div className="mh" style={{ padding: "0 0 8px" }}>
+							{group.title}
+						</div>
+						<ul className="credits-list">
+							{group.items.map(([name, href, logo]) => (
+								<li key={name}>
+									<a href={href} target="_blank" rel="noreferrer">
+										{logo ? (
+											<span
+												className={`${logo} size-4 shrink-0`}
+												aria-hidden="true"
+											/>
+										) : (
+											<span className="credits-mono" aria-hidden="true">
+												{name[0]}
+											</span>
+										)}
+										<span className="trunc">{name}</span>
+									</a>
+								</li>
+							))}
+						</ul>
 					</div>
-					<ul className="credits-list">
-						{BUILT_WITH.map(([name, href, logo]) => (
-							<li key={name}>
-								<a href={href} target="_blank" rel="noreferrer">
-									{logo ? (
-										<span
-											className={`${logo} size-4 shrink-0`}
-											aria-hidden="true"
-										/>
-									) : (
-										<span className="credits-mono" aria-hidden="true">
-											{name[0]}
-										</span>
-									)}
-									<span className="trunc">{name}</span>
-								</a>
-							</li>
-						))}
-					</ul>
-				</div>
+				))}
 				{/* the heart in GitHub Sponsors' pink, clear in both themes */}
 				<a
 					className="btn btn-secondary btn-sm justify-center"
