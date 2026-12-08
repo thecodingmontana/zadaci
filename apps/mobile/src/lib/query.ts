@@ -5,8 +5,14 @@ import { graphql } from "./api";
 // The last answer to each query, so a screen opened again shows it at once while it reloads.
 const cache = new Map<string, unknown>();
 
+// bumped on sign-out, so an answer still on its way for the last account is dropped
+let generation = 0;
+
 /** Signing out: the next account must never see this one's data. */
-export const clearQueryCache = () => cache.clear();
+export const clearQueryCache = () => {
+	generation++;
+	cache.clear();
+};
 
 /**
  * One of the website's queries for a screen: loads when the screen comes into view (and again each
@@ -35,13 +41,14 @@ export function useQuery<Result, Variables>(
 	const load = useCallback(async () => {
 		if (variables === null) return;
 		const run = ++latest.current;
+		const gen = generation;
 		try {
 			const result = await graphql(operation, variables);
-			if (run !== latest.current) return;
+			if (run !== latest.current || gen !== generation) return;
 			cache.set(id, result);
 			setShown({ id, data: result, error: null });
 		} catch (e) {
-			if (run === latest.current)
+			if (run === latest.current && gen === generation)
 				setShown((s) => ({ ...s, id, error: (e as Error).message }));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `variables`

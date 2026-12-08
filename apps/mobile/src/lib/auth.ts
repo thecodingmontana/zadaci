@@ -10,6 +10,7 @@ import { createAuthClient } from "better-auth/react";
 import { Platform } from "react-native";
 import { GOOGLE_WEB_CLIENT_ID, SITE_URL } from "./config";
 import * as SecureStore from "./storage";
+import { forgetWorkspace } from "./workspaces";
 
 /**
  * Zadaci accounts, signed in from the app: Google, or a 6-digit code by email, then the second
@@ -44,6 +45,7 @@ export async function signOut(): Promise<string | null> {
 	} catch {
 		return "Couldn't reach Zadaci. Check your connection and try again.";
 	}
+	forgetWorkspace();
 	// the next "Continue with Google" asks which account again
 	if (Platform.OS === "android") void GoogleSignin.signOut().catch(() => {});
 	return null;

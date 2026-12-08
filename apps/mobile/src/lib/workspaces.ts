@@ -24,6 +24,14 @@ export function setWorkspace(next: string) {
 	notify();
 }
 
+/** Signed out: the next account on this phone doesn't open this one's workspace. */
+export function forgetWorkspace() {
+	slug = null;
+	has = undefined;
+	SecureStore.deleteItemAsync(KEY).catch(() => {});
+	notify();
+}
+
 /**
  * At start: the workspace opened last time shows at once, before the server answers (which then
  * confirms it, or picks another).
