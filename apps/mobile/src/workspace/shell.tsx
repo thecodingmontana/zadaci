@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, Text, View } from "react-native";
@@ -58,9 +59,12 @@ export function useCollapsingTitle(scrollY?: SharedValue<number>) {
 export function TopBar({
 	title,
 	scrollY,
+	back,
 }: {
 	title?: string;
 	scrollY?: SharedValue<number>;
+	/** a page opened over the tabs: a back arrow first */
+	back?: boolean;
 } = {}) {
 	const insets = useSafeAreaInsets();
 	const q = useQ();
@@ -86,6 +90,7 @@ export function TopBar({
 			className="flex-row items-center gap-1 px-3 pb-1.5"
 			style={{ paddingTop: insets.top + 6 }}
 		>
+			{back && icon("solar:arrow-left-linear", "Back", () => router.back())}
 			{/* shortcut: search and Zad open on the website until the app has them */}
 			{icon("solar:magnifer-linear", "Search", () =>
 				openOnWebsite(`/w/${slug}`),
@@ -125,6 +130,7 @@ export function Page({
 	refreshing = false,
 	onRefresh,
 	flush,
+	back,
 }: {
 	/** the page's heading, shown in the top bar once it has scrolled away */
 	title?: string;
@@ -133,12 +139,14 @@ export function Page({
 	onRefresh?: () => void;
 	/** no side gutter (the website's .page.flush) */
 	flush?: boolean;
+	/** opened over the tabs: the top bar starts with a back arrow */
+	back?: boolean;
 }) {
 	const accent = useThemeColor("accent");
 	const { scrollY, onScroll } = useCollapsingTitle();
 	return (
 		<View className="flex-1 bg-background">
-			<TopBar title={title} scrollY={scrollY} />
+			<TopBar title={title} scrollY={scrollY} back={back} />
 			<Animated.ScrollView
 				onScroll={onScroll}
 				scrollEventThrottle={16}

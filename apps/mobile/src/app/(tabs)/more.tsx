@@ -20,7 +20,11 @@ import { Avatar, TabScreen } from "@/workspace/parts";
 // The website's sidebar (components/shell/nav.ts), as a page. shortcut: the sections the app
 // doesn't have yet open on the website, marked with an arrow; they move in as they're built.
 /** The sections the app has its own pages for; the rest open on the website for now. */
-const IN_APP: Record<string, "/inbox" | "/projects" | "/settings"> = {
+const IN_APP: Record<
+	string,
+	"/inbox" | "/projects" | "/settings" | "/overview"
+> = {
+	overview: "/overview",
 	settings: "/settings",
 	inbox: "/inbox",
 	projects: "/projects",
