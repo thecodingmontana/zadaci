@@ -46,7 +46,7 @@ export function Changelog() {
 							className="bg-(--q-bg) p-5"
 						>
 							<span className="flex items-center gap-2 font-ibm-plex-mono text-[11px] text-(color:--q-text-4)">
-								<span className="size-1.5 rounded-full bg-(--q-accent)" />
+								<span className="size-1.5 rounded-full bg-(--q-green)" />
 								{fmtChangeDay(c.date)} · {AREA_LABEL[c.area]}
 							</span>
 							<h3 className="mt-4 text-[15px] font-semibold tracking-tight">
