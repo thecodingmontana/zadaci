@@ -46,6 +46,26 @@ async function save(owner: string, id: string, data: unknown) {
 	}
 }
 
+/** Changes a saved answer at once while `send` runs; puts it back (and rejects) if that fails. */
+async function editAnswer(
+	owner: string | null,
+	id: string,
+	send: () => Promise<unknown>,
+	edit?: (draft: unknown) => void,
+) {
+	const c = owner ? answersOf(owner) : null;
+	if (!c || !c.has(id) || !edit) {
+		await send();
+		return;
+	}
+	const meta: AnswerEdit = { run: send };
+	await c
+		.update(id, { metadata: meta }, (d) => {
+			edit(d.data);
+		})
+		.when("settled");
+}
+
 const keyOf = (operation: Operation<unknown, unknown>, variables: unknown) =>
 	`${operation.loc?.source.body ?? ""}\n${JSON.stringify(variables)}`;
 
@@ -114,20 +134,33 @@ export function useQuery<Result, Variables>(
 	 */
 	const change = useCallback(
 		async (send: () => Promise<unknown>, edit?: (draft: Result) => void) => {
-			if (!c || !c.has(id) || !edit) {
-				await send();
-				await load();
-				return;
-			}
-			const meta: AnswerEdit = { run: send };
-			const tx = c.update(id, { metadata: meta }, (d) => {
-				edit(d.data as Result);
-			});
-			await tx.when("settled");
+			await editAnswer(owner, id, send, edit as (d: unknown) => void);
 			await load();
 		},
-		[c, id, load],
+		[owner, id, load],
 	);
 
 	return { data, error, refreshing, refresh, reload: load, change };
+}
+
+/**
+ * Edits for a query another component shows (the same operation and variables): for parts of a
+ * screen that only get its data. Each settles once the server has it and the answer is fetched
+ * again; it rejects, with the edit put back, if the server refuses.
+ */
+export function useEdit<Result, Variables>(
+	operation: Operation<Result, Variables>,
+	variables: Variables,
+) {
+	const owner = useOwner();
+	const id = keyOf(operation as Operation<unknown, unknown>, variables);
+	return useCallback(
+		async (send: () => Promise<unknown>, edit?: (draft: Result) => void) => {
+			await editAnswer(owner, id, send, edit as (d: unknown) => void);
+			const fresh = await graphql(operation, variables).catch(() => null);
+			if (owner && fresh) await save(owner, id, fresh);
+		},
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the operation and variables
+		[owner, id],
+	);
 }

@@ -33,7 +33,7 @@ import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
+import { useEdit, useQuery } from "@/lib/query";
 import { ConfirmModal } from "@/settings/confirm";
 import { openTask } from "@/tasks/context";
 import { Empty, SkeletonCards } from "@/workspace/parts";
@@ -333,12 +333,7 @@ export function FilesView({
 											{ago(f.createdAt)}
 										</Text>
 									</View>
-									<FileMenu
-										slug={slug}
-										f={f}
-										editable={editable}
-										onDone={data.reload}
-									/>
+									<FileMenu slug={slug} f={f} editable={editable} />
 								</View>
 							</View>
 						))}
@@ -394,12 +389,7 @@ export function FilesView({
 											{ago(f.createdAt)}
 										</Text>
 									</View>
-									<FileMenu
-										slug={slug}
-										f={f}
-										editable={editable}
-										onDone={data.reload}
-									/>
+									<FileMenu slug={slug} f={f} editable={editable} />
 								</Pressable>
 							);
 						})}
@@ -560,39 +550,32 @@ function FileMenu({
 	slug,
 	f,
 	editable,
-	onDone,
 }: {
 	slug: string;
 	f: TaskAttachment;
 	editable: boolean;
-	onDone: () => Promise<void>;
 }) {
 	const q = useQ();
 	const accent = useThemeColor("accent");
-	const onAccent = useThemeColor("accent-foreground");
+	const edit = useEdit(PROJECT_FILES, { slug, projectId: f.projectId });
 	const [renaming, setRenaming] = useState(false);
 	const [name, setName] = useState(f.name);
-	const [saving, setSaving] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 
-	async function rename() {
-		if (!name.trim()) return;
-		setSaving(true);
-		try {
-			await toast.promise(
-				graphql(RENAME_ATTACHMENT, { slug, id: f.id, name: name.trim() }),
-				{
-					loading: "Renaming file…",
-					success: `Renamed to ${name.trim()}`,
-					error: "Couldn't rename the file",
-				},
-			);
-			setRenaming(false);
-			await onDone();
-		} catch {
-			// the toast already shows why
-		}
-		setSaving(false);
+	// shown at once; put back with a note if the server refuses
+	function rename() {
+		const to = name.trim();
+		if (!to) return;
+		setRenaming(false);
+		void edit(
+			() => graphql(RENAME_ATTACHMENT, { slug, id: f.id, name: to }),
+			(d) => {
+				const x = d.workspace?.project?.attachments.find((a) => a.id === f.id);
+				if (x) x.name = to;
+			},
+		).catch((error: Error) =>
+			toast.error("Couldn't rename the file", { desc: error.message }),
+		);
 	}
 
 	return (
@@ -667,14 +650,14 @@ function FileMenu({
 				visible={renaming}
 				animationType="fade"
 				onRequestClose={() => {
-					if (!saving) setRenaming(false);
+					setRenaming(false);
 				}}
 			>
 				<View className="flex-1 justify-center bg-black/40 px-5">
 					<Pressable
 						className="absolute inset-0"
 						accessibilityLabel="Close"
-						onPress={() => !saving && setRenaming(false)}
+						onPress={() => setRenaming(false)}
 					/>
 					<View className="gap-3 rounded-2xl bg-surface p-5">
 						<Text className="font-semibold text-base text-foreground">
@@ -696,19 +679,11 @@ function FileMenu({
 							/>
 						</View>
 						<View className="flex-row justify-end gap-2">
-							<Button
-								variant="outline"
-								onPress={() => setRenaming(false)}
-								isDisabled={saving}
-							>
+							<Button variant="outline" onPress={() => setRenaming(false)}>
 								<Button.Label>Cancel</Button.Label>
 							</Button>
-							<Button onPress={rename} isDisabled={!name.trim() || saving}>
-								{saving ? (
-									<Spinner size="sm" color={onAccent} />
-								) : (
-									<Button.Label>Save</Button.Label>
-								)}
+							<Button onPress={rename} isDisabled={!name.trim()}>
+								<Button.Label>Save</Button.Label>
 							</Button>
 						</View>
 					</View>
@@ -721,14 +696,17 @@ function FileMenu({
 				body="The file is removed from the project and its task."
 				ok="Delete file"
 				danger
-				onConfirm={async () => {
-					await toast.promise(graphql(REMOVE_ATTACHMENT, { slug, id: f.id }), {
-						loading: `Deleting ${f.name}…`,
-						success: `Deleted ${f.name}`,
-						error: "Couldn't delete the file",
-					});
-					await onDone();
-				}}
+				onConfirm={() =>
+					void edit(
+						() => graphql(REMOVE_ATTACHMENT, { slug, id: f.id }),
+						(d) => {
+							const p = d.workspace?.project;
+							if (p) p.attachments = p.attachments.filter((a) => a.id !== f.id);
+						},
+					).catch((error: Error) =>
+						toast.error("Couldn't delete the file", { desc: error.message }),
+					)
+				}
 			/>
 		</>
 	);

@@ -286,8 +286,21 @@ export function NotesSection({ slug, workspace, title }: SectionProps) {
 				onConfirm={() =>
 					deleting &&
 					toast.promise(
-						graphql(DELETE_NOTE, { slug, id: deleting.id }).then(() =>
-							notesQ.reload(),
+						notesQ.change(
+							() => graphql(DELETE_NOTE, { slug, id: deleting.id }),
+							(d) => {
+								// the page and every page under it
+								const gone = new Set([deleting.id]);
+								for (let more = true; more;) {
+									more = false;
+									for (const n of d.notes)
+										if (n.parentId && gone.has(n.parentId) && !gone.has(n.id)) {
+											gone.add(n.id);
+											more = true;
+										}
+								}
+								d.notes = d.notes.filter((n) => !gone.has(n.id));
+							},
 						),
 						{
 							loading: "Deleting…",
@@ -376,11 +389,18 @@ export function BookmarksSection({ slug, workspace, title }: SectionProps) {
 										onPress={() =>
 											void toast
 												.promise(
-													graphql(ARCHIVE_BOOKMARK, {
-														slug,
-														id: b.id,
-														archived: false,
-													}).then(() => marks.reload()),
+													marks.change(
+														() =>
+															graphql(ARCHIVE_BOOKMARK, {
+																slug,
+																id: b.id,
+																archived: false,
+															}),
+														(d) => {
+															const x = d.bookmarks.find((y) => y.id === b.id);
+															if (x) x.archivedAt = null;
+														},
+													),
 													{
 														loading: "Restoring…",
 														success: "Restored",
@@ -417,8 +437,11 @@ export function BookmarksSection({ slug, workspace, title }: SectionProps) {
 				onConfirm={() =>
 					deleting &&
 					toast.promise(
-						graphql(DELETE_BOOKMARK, { slug, id: deleting.id }).then(() =>
-							marks.reload(),
+						marks.change(
+							() => graphql(DELETE_BOOKMARK, { slug, id: deleting.id }),
+							(d) => {
+								d.bookmarks = d.bookmarks.filter((y) => y.id !== deleting.id);
+							},
 						),
 						{
 							loading: "Deleting…",
@@ -599,8 +622,14 @@ export function CollectionsSection({ slug, workspace, title }: SectionProps) {
 				onConfirm={() =>
 					deleting &&
 					toast.promise(
-						graphql(DELETE_BOOKMARK_COLLECTION, { slug, id: deleting.id }).then(
-							() => cols.reload(),
+						cols.change(
+							() =>
+								graphql(DELETE_BOOKMARK_COLLECTION, { slug, id: deleting.id }),
+							(d) => {
+								d.bookmarkCollections = d.bookmarkCollections.filter(
+									(y) => y.id !== deleting.id,
+								);
+							},
 						),
 						{
 							loading: "Deleting…",

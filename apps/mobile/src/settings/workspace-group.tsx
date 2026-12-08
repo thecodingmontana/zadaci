@@ -9,6 +9,8 @@ import {
 	REMOVE_MEMBER,
 	RESEND_INVITE,
 	REVOKE_INVITE,
+	SETTINGS,
+	type SettingsData,
 	type SettingsMember,
 	UPDATE_MEMBER_ROLE,
 	UPDATE_WORKSPACE,
@@ -33,6 +35,7 @@ import { count } from "@zadaci/shared/lib/utils";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
+import { useEdit } from "@/lib/query";
 import { openOnWebsite } from "@/lib/website";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
@@ -95,25 +98,26 @@ function SmallButton({
 }
 
 /** Changes a member's role with the website's toast. */
-function changeRole(
-	slug: string,
-	m: SettingsMember,
-	role: string,
-	reload: () => Promise<unknown>,
-) {
+type Edit = ReturnType<typeof useEdit<SettingsData, { slug: string }>>;
+
+/** A member's new role shows at once; put back if the server refuses. */
+function changeRole(slug: string, m: SettingsMember, role: string, edit: Edit) {
 	if (m.role === role) return;
-	void toast
-		.promise(
-			graphql(UPDATE_MEMBER_ROLE, { slug, memberId: m.id, role }).then(() =>
-				reload(),
+	void edit(
+		() => graphql(UPDATE_MEMBER_ROLE, { slug, memberId: m.id, role }),
+		(d) => {
+			const x = d.workspace?.members.find((y) => y.id === m.id);
+			if (x) x.role = role;
+		},
+	)
+		.then(() =>
+			toast.success(
+				`${m.name} is now ${role === "moderator" ? "an admin" : `a ${ROLE_LABEL[role]?.toLowerCase()}`}`,
 			),
-			{
-				loading: `Changing ${m.name}'s role…`,
-				success: `${m.name} is now ${role === "moderator" ? "an admin" : `a ${ROLE_LABEL[role]?.toLowerCase()}`}`,
-				error: "Couldn't change the role",
-			},
 		)
-		.catch(() => {});
+		.catch((error: Error) =>
+			toast.error("Couldn't change the role", { desc: error.message }),
+		);
 }
 
 /** Role pill: fixed for the owner and non-admins, a role picker for admins. */
@@ -121,13 +125,12 @@ function MemberRole({
 	slug,
 	m,
 	canAdmin,
-	reload,
 }: {
 	slug: string;
 	m: SettingsMember;
 	canAdmin: boolean;
-	reload: () => Promise<unknown>;
 }) {
+	const edit = useEdit(SETTINGS, { slug });
 	const q = useQ();
 	if (m.role === "owner" || !canManage(m, canAdmin))
 		return (
@@ -156,7 +159,7 @@ function MemberRole({
 				name: ROLE_LABEL[r] ?? r,
 				on: m.role === r,
 			}))}
-			onPick={(r) => changeRole(slug, m, r, reload)}
+			onPick={(r) => changeRole(slug, m, r, edit)}
 		/>
 	);
 }
@@ -166,13 +169,12 @@ function MemberActions({
 	slug,
 	m,
 	canAdmin,
-	reload,
 }: {
 	slug: string;
 	m: SettingsMember;
 	canAdmin: boolean;
-	reload: () => Promise<unknown>;
 }) {
+	const edit = useEdit(SETTINGS, { slug });
 	const q = useQ();
 	const [removing, setRemoving] = useState(false);
 	const manage = canManage(m, canAdmin);
@@ -232,8 +234,14 @@ function MemberActions({
 				danger
 				onConfirm={() =>
 					toast.promise(
-						graphql(REMOVE_MEMBER, { slug, memberId: m.id }).then(() =>
-							reload(),
+						edit(
+							() => graphql(REMOVE_MEMBER, { slug, memberId: m.id }),
+							(d) => {
+								if (d.workspace)
+									d.workspace.members = d.workspace.members.filter(
+										(y) => y.id !== m.id,
+									);
+							},
 						),
 						{
 							loading: `Removing ${m.name}…`,
@@ -248,15 +256,8 @@ function MemberActions({
 }
 
 /** Resend and Revoke for a pending invite. */
-function InviteActions({
-	slug,
-	id,
-	reload,
-}: {
-	slug: string;
-	id: string;
-	reload: () => Promise<unknown>;
-}) {
+function InviteActions({ slug, id }: { slug: string; id: string }) {
+	const edit = useEdit(SETTINGS, { slug });
 	const [resending, setResending] = useState(false);
 	return (
 		<View className="flex-row gap-1.5">
@@ -280,7 +281,15 @@ function InviteActions({
 				onPress={() =>
 					toast
 						.promise(
-							graphql(REVOKE_INVITE, { slug, id }).then(() => reload()),
+							edit(
+								() => graphql(REVOKE_INVITE, { slug, id }),
+								(d) => {
+									if (d.workspace)
+										d.workspace.invites = d.workspace.invites.filter(
+											(y) => y.id !== id,
+										);
+								},
+							),
 							{
 								loading: "Revoking invite…",
 								success: "Invite revoked",
@@ -351,13 +360,8 @@ export function MembersSection({
 								{m.email}
 							</Text>
 						</View>
-						<MemberRole slug={slug} m={m} canAdmin={canAdmin} reload={reload} />
-						<MemberActions
-							slug={slug}
-							m={m}
-							canAdmin={canAdmin}
-							reload={reload}
-						/>
+						<MemberRole slug={slug} m={m} canAdmin={canAdmin} />
+						<MemberActions slug={slug} m={m} canAdmin={canAdmin} />
 					</View>
 				))}
 				{workspace.invites.map((inv) => (
@@ -402,7 +406,7 @@ export function MembersSection({
 						</View>
 						{can(workspace.role, "inviteMembers", workspace.settings) && (
 							<View className="pl-[42px]">
-								<InviteActions slug={slug} id={inv.id} reload={reload} />
+								<InviteActions slug={slug} id={inv.id} />
 							</View>
 						)}
 					</View>
@@ -748,6 +752,7 @@ export function ProjectsSection({
 	title,
 	reload,
 }: SectionProps) {
+	const edit = useEdit(SETTINGS, { slug });
 	const q = useQ();
 	const canAdmin = can(workspace.role, "workspaceSettings", workspace.settings);
 	const canEdit = can(workspace.role, "editProjects", workspace.settings);
@@ -836,11 +841,22 @@ export function ProjectsSection({
 											onPress={() =>
 												toast
 													.promise(
-														graphql(ARCHIVE_PROJECT, {
-															slug,
-															projectId: p.id,
-															archived: false,
-														}).then(() => reload()),
+														edit(
+															() =>
+																graphql(ARCHIVE_PROJECT, {
+																	slug,
+																	projectId: p.id,
+																	archived: false,
+																}),
+															(d) => {
+																const w = d.workspace;
+																if (!w) return;
+																w.archivedProjects = w.archivedProjects.filter(
+																	(y) => y.id !== p.id,
+																);
+																w.projectCount += 1;
+															},
+														),
 														{
 															loading: `Restoring ${p.title}…`,
 															success: `${p.title} restored`,
@@ -889,8 +905,15 @@ export function ProjectsSection({
 				onConfirm={() => {
 					if (!deleting) return;
 					return toast.promise(
-						graphql(DELETE_PROJECT, { slug, projectId: deleting.id }).then(() =>
-							reload(),
+						edit(
+							() => graphql(DELETE_PROJECT, { slug, projectId: deleting.id }),
+							(d) => {
+								if (d.workspace)
+									d.workspace.archivedProjects =
+										d.workspace.archivedProjects.filter(
+											(y) => y.id !== deleting.id,
+										);
+							},
 						),
 						{
 							loading: `Deleting ${deleting.title}…`,
