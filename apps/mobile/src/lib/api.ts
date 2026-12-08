@@ -32,9 +32,13 @@ export async function graphql<Result, Variables>(
 	});
 	const json = (await res.json().catch(() => ({}))) as {
 		data?: Result;
-		errors?: { message: string }[];
+		errors?: { message: string; extensions?: { code?: string } }[];
 	};
-	if (json.errors?.length) throw new Error(json.errors[0].message);
+	// the code rides along for callers that tell refusals apart (CONFLICT, FORBIDDEN…)
+	if (json.errors?.length)
+		throw Object.assign(new Error(json.errors[0].message), {
+			code: json.errors[0].extensions?.code,
+		});
 	if (!json.data) throw new Error("Couldn't reach Zadaci. Try again.");
 	return json.data;
 }

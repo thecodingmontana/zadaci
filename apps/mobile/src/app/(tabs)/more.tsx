@@ -33,6 +33,7 @@ const IN_APP: Record<
 	| "/activity"
 	| "/archive"
 	| "/bookmarks"
+	| "/notes"
 	| "/favorites"
 	| "/members"
 	| "/teams"
@@ -48,6 +49,7 @@ const IN_APP: Record<
 	activity: "/activity",
 	archive: "/archive",
 	bookmarks: "/bookmarks",
+	notes: "/notes",
 	favorites: "/favorites",
 	members: "/members",
 	teams: "/teams",
@@ -73,6 +75,7 @@ const SECTIONS: {
 		label: "Tasks",
 		icon: "solar:checklist-minimalistic-linear",
 	},
+	{ path: "notes", label: "Notes", icon: "solar:document-text-linear" },
 	{ path: "bookmarks", label: "Bookmarks", icon: "solar:bookmark-linear" },
 	{ path: "calendar", label: "Calendar", icon: "solar:calendar-linear" },
 	{ path: "timeline", label: "Timeline", icon: "hugeicons:chart-gantt" },

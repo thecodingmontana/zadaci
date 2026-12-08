@@ -1,0 +1,50 @@
+/* The page in the app's webview: the website's note styles come from @zadaci/shared; this
+   adds what the website's own stylesheet (Tailwind and the page shell) would give it. */
+html,
+body {
+	margin: 0;
+	background: var(--q-bg);
+	color: var(--q-text);
+	font-family: var(--q-font);
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+}
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+/* :where keeps it as weak as a bare `button`, so the website's own button styles win */
+:where(.app-note, .slash-menu, .pop) button {
+	font: inherit;
+	color: inherit;
+	background: none;
+	border: 0;
+	padding: 0;
+}
+.app-note.note-page {
+	padding: 16px 16px 160px;
+}
+.app-note .note-title {
+	font-size: 28px;
+	font-family: inherit;
+}
+.size-3 {
+	width: 12px;
+	height: 12px;
+}
+.size-3\.5 {
+	width: 14px;
+	height: 14px;
+}
+.size-4 {
+	width: 16px;
+	height: 16px;
+}
+.size-5 {
+	width: 20px;
+	height: 20px;
+}
+.shrink-0 {
+	flex-shrink: 0;
+}
