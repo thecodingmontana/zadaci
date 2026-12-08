@@ -5,16 +5,16 @@ packages:
   - packages/*
 # one version of each dependency more than one package uses: packages refer to it as `catalog:`
 catalog:
-  "@apollo/client": "^4.3.7"
+  "@apollo/client": "^4.3.9"
   "@better-auth/passkey": "1.7.18"
   "@t3-oss/env-core": "^0.13.11"
-  "@tanstack/ai": "^1.10.1"
+  "@tanstack/ai": "^1.11.0"
   "@types/node": "^24.19.2"
   "@types/react": "^19.2.0"
   "better-auth": "1.7.18"
   "date-fns": "^4.4.0"
   "drizzle-orm": "1.0.0-rc.6"
-  "evlog": "^2.38.0"
+  "evlog": "^2.39.0"
   "nanoid": "^6.0.2"
   "postgres": "^3.4.9"
   "react": "^19.3.1"
@@ -93,6 +93,10 @@ overrides:
   "@grpc/grpc-js": ">=1.13.6"
   # ... → @firebase/database → faye-websocket pins one with two high advisories (GHSA-mxfr-rg9v-vp3c)
   websocket-driver: ">=0.8.3"
+  # one copy, so the chat client and our tool definitions share the same types
+  "@tanstack/ai": "^1.11.0"
+  # Firebase pins 1.9.1, which splits @tanstack/ai into two copies; the 1.x API is backward compatible
+  "@opentelemetry/api": "1.10.0"
 peerDependencyRules:
   allowedVersions:
     # production already runs KaTeX 0.19 with the math extension (it lists up to 0.18)
