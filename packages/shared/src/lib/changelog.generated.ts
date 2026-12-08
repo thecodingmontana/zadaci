@@ -5,6 +5,13 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-08",
 		kind: "new",
+		area: "everywhere",
+		title:
+			"Changelog pages, Android download on the landing page, grouped credits",
+	},
+	{
+		date: "2026-12-08",
+		kind: "new",
 		area: "app",
 		title: "Credits list the app's own stack, by category",
 	},
