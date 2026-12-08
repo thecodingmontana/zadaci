@@ -99,6 +99,7 @@ export const Route =
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	useEffect(startPwa, []);
+	useEffect(() => void import("#/lib/sentry"), []);
 	return (
 		<html lang="en" suppressHydrationWarning>
 			<head>

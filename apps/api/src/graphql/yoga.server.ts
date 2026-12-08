@@ -34,6 +34,7 @@ import { tasksResolvers, tasksTypeDefs } from "./tasks.server";
 import { teamsResolvers, teamsTypeDefs } from "./teams.server";
 import { unsplashResolvers, unsplashTypeDefs } from "./unsplash.server";
 import { env } from "../env";
+import { reportCrash } from "../lib/sentry.server";
 
 /**
  * How much one request may ask for, so a single query can't flood the database (e.g. the
@@ -155,6 +156,7 @@ export const yoga = createYoga<object, GraphQLContext>({
 				if (error instanceof GraphQLError && isUnexpected(error)) {
 					const path = error.path?.join(".") ?? "request";
 					const crash = error.originalError ?? error;
+					reportCrash(crash, { graphql: path });
 					// on the request's own event when there is one, so it carries the user and query
 					const event = requestLog();
 					if (event) event.error(crash, { graphql: { path } });

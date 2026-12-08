@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "tsx watch --env-file-if-exists=../../.env.local src/dev.ts",
-		"build": "tsx src/predeploy.ts && esbuild src/api.ts --bundle --platform=node --target=node22 --format=esm --external:sharp --outfile=index.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\"",
+		"build": "tsx src/predeploy.ts && esbuild src/api.ts --bundle --platform=node --target=node22 --format=esm --external:sharp --outfile=index.js --banner:js=\"import{createRequire as __createRequire}from'node:module';const require=__createRequire(import.meta.url);\"",
 		"typecheck": "tsc --noEmit",
 		"test": "RESEND_API_KEY= node --env-file-if-exists=../../.env.local --import tsx --test --test-concurrency=1 'tests/**/*.test.ts' 'src/**/*.test.ts'",
 		"email": "email dev --dir src/emails --port 3002"
@@ -19,6 +19,7 @@
 		"@better-auth/passkey": "catalog:",
 		"@modelcontextprotocol/sdk": "~1.32.2",
 		"@react-email/components": "^1.0.12",
+		"@sentry/node": "^11.23.0",
 		"@t3-oss/env-core": "catalog:",
 		"@tanstack/ai": "catalog:",
 		"@tanstack/ai-anthropic": "^1.2.4",

@@ -2,8 +2,10 @@
 import "reflect-metadata";
 import type { EvlogVariables } from "evlog/hono";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import { evlogMiddleware } from "./evlog";
 import { auth } from "./lib/auth";
+import { reportCrash } from "./lib/sentry.server";
 import type { Handlers } from "./routes/handler";
 import { handlers as accountExport } from "./routes/api/account/export";
 import { handlers as aiModels } from "./routes/api/ai/models";
@@ -65,6 +67,11 @@ const ROUTES: [string, Handlers][] = [
  */
 export const app = new Hono<EvlogVariables>()
 	.use(evlogMiddleware)
+	.onError((error, c) => {
+		if (error instanceof HTTPException) return error.getResponse();
+		reportCrash(error, { path: c.req.path });
+		return c.text("Internal Server Error", 500);
+	})
 	.on(["GET", "POST"], "/api/auth/*", async (c) => {
 		const log = c.get("log");
 		// which Better Auth endpoint this was (sign-in, passkey, two-factor, OAuth for agents…)
