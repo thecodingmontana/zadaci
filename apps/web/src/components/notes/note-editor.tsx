@@ -375,111 +375,116 @@ export function NoteEditor({
 
 	return (
 		<>
-			{cover.value && (
-				<NoteCover
-					slug={slug}
-					noteId={note.id}
-					cover={cover.value}
-					coverY={cover.y}
-					editable={editable}
-					onChange={changeCover}
-				/>
-			)}
-			<div className={cn("note-page", cover.value && "has-cover")}>
-				{status === "conflict" && (
-					<div className="note-banner" role="alert">
-						<span
-							className="icon-[solar--danger-triangle-linear] size-4"
-							aria-hidden="true"
-						/>
-						Someone else changed this page. Reload to see their version; your
-						last changes weren't saved.
-						<button
-							type="button"
-							className="btn btn-secondary btn-sm"
-							onClick={() => window.location.reload()}
-						>
-							Reload
-						</button>
-					</div>
+			{/* the cover, icon and title stay put while the page scrolls under them */}
+			<div className={cn("note-head", cover.value && "has-cover")}>
+				{cover.value && (
+					<NoteCover
+						slug={slug}
+						noteId={note.id}
+						cover={cover.value}
+						coverY={cover.y}
+						editable={editable}
+						onChange={changeCover}
+					/>
 				)}
-				{icon && (
-					<IconMenu icon={icon} onPick={setIconTo} disabled={!editable}>
-						<button
-							type="button"
-							className="note-icon"
-							aria-label="Change icon"
-						>
-							{icon}
-						</button>
-					</IconMenu>
-				)}
-				{editable && (!icon || !cover.value) && (
-					<div className="note-adds">
-						{!icon && (
-							<IconMenu icon={icon} onPick={setIconTo}>
-								<button type="button">
-									<span
-										className="icon-[solar--emoji-funny-circle-linear] size-4"
-										aria-hidden="true"
-									/>
-									Add icon
-								</button>
-							</IconMenu>
-						)}
-						{!cover.value && (
+				<div className={cn("note-page", cover.value && "has-cover")}>
+					{status === "conflict" && (
+						<div className="note-banner" role="alert">
+							<span
+								className="icon-[solar--danger-triangle-linear] size-4"
+								aria-hidden="true"
+							/>
+							Someone else changed this page. Reload to see their version; your
+							last changes weren't saved.
 							<button
 								type="button"
-								onClick={() =>
-									changeCover({ cover: randomGalleryCover(), coverY: 50 })
-								}
+								className="btn btn-secondary btn-sm"
+								onClick={() => window.location.reload()}
 							>
-								<span
-									className="icon-[solar--gallery-wide-linear] size-4"
-									aria-hidden="true"
-								/>
-								Add cover
+								Reload
 							</button>
-						)}
-					</div>
-				)}
-				<TopbarSlot>
-					<NoteActions
-						slug={slug}
-						note={live}
-						saving={status === "saving"}
-						failed={status === "error"}
-						isAuthor={note.isAuthor}
-						onAdd={onAdd}
+						</div>
+					)}
+					{icon && (
+						<IconMenu icon={icon} onPick={setIconTo} disabled={!editable}>
+							<button
+								type="button"
+								className="note-icon"
+								aria-label="Change icon"
+							>
+								{icon}
+							</button>
+						</IconMenu>
+					)}
+					{editable && (!icon || !cover.value) && (
+						<div className="note-adds">
+							{!icon && (
+								<IconMenu icon={icon} onPick={setIconTo}>
+									<button type="button">
+										<span
+											className="icon-[solar--emoji-funny-circle-linear] size-4"
+											aria-hidden="true"
+										/>
+										Add icon
+									</button>
+								</IconMenu>
+							)}
+							{!cover.value && (
+								<button
+									type="button"
+									onClick={() =>
+										changeCover({ cover: randomGalleryCover(), coverY: 50 })
+									}
+								>
+									<span
+										className="icon-[solar--gallery-wide-linear] size-4"
+										aria-hidden="true"
+									/>
+									Add cover
+								</button>
+							)}
+						</div>
+					)}
+					<TopbarSlot>
+						<NoteActions
+							slug={slug}
+							note={live}
+							saving={status === "saving"}
+							failed={status === "error"}
+							isAuthor={note.isAuthor}
+							onAdd={onAdd}
+						/>
+					</TopbarSlot>
+					<textarea
+						className="note-title"
+						value={title}
+						placeholder="Untitled"
+						maxLength={200}
+						readOnly={!editable}
+						rows={1}
+						aria-label="Page title"
+						onChange={(e) => {
+							const value = e.target.value.replace(/\n/g, "");
+							setTitle(value);
+							showInSidebar({ title: value });
+							queue({ title: value });
+						}}
+						onKeyDown={(e) => {
+							// Enter moves into the body, like Notion
+							if (e.key === "Enter") {
+								e.preventDefault();
+								editor?.commands.focus("start");
+							}
+						}}
+						ref={(el) => {
+							if (!el) return;
+							el.style.height = "auto";
+							el.style.height = `${el.scrollHeight}px`;
+						}}
 					/>
-				</TopbarSlot>
-				<textarea
-					className="note-title"
-					value={title}
-					placeholder="Untitled"
-					maxLength={200}
-					readOnly={!editable}
-					rows={1}
-					aria-label="Page title"
-					onChange={(e) => {
-						const value = e.target.value.replace(/\n/g, "");
-						setTitle(value);
-						showInSidebar({ title: value });
-						queue({ title: value });
-					}}
-					onKeyDown={(e) => {
-						// Enter moves into the body, like Notion
-						if (e.key === "Enter") {
-							e.preventDefault();
-							editor?.commands.focus("start");
-						}
-					}}
-					ref={(el) => {
-						if (!el) return;
-						el.style.height = "auto";
-						el.style.height = `${el.scrollHeight}px`;
-					}}
-				/>
+				</div>
+			</div>
+			<div className="note-page note-page-body">
 				{editor && editable && <SelectionMenu editor={editor} />}
 				{editor && editable && <BlockToolbar editor={editor} />}
 				{/* rendered before the editor starts: the drag-handle extension looks it up by id */}

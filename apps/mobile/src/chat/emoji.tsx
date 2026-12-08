@@ -92,9 +92,12 @@ function lines(gs: Group[]) {
 export function EmojiPicker({
 	onPick,
 	onClose,
+	onRemove,
 }: {
 	onPick: (emoji: string) => void;
 	onClose: () => void;
+	/** a page's icon: also offers Remove icon */
+	onRemove?: () => void;
 }) {
 	const q = useQ();
 	const pressedBg = useThemeColor("surface-secondary");
@@ -135,20 +138,33 @@ export function EmojiPicker({
 			title="Emoji"
 			onClose={onClose}
 			footer={
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Change skin tone"
-					onPress={() => {
-						savedTone = (tone + 1) % TONES.length;
-						setTone(savedTone);
-					}}
-					className="h-9 flex-row items-center gap-2 self-start"
-				>
-					<Text className="text-xl text-foreground">{TONES[tone]}</Text>
-					<Text className="font-normal text-sm" style={{ color: q.text2 }}>
-						Skin tone
-					</Text>
-				</Pressable>
+				<View className="flex-row items-center justify-between">
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Change skin tone"
+						onPress={() => {
+							savedTone = (tone + 1) % TONES.length;
+							setTone(savedTone);
+						}}
+						className="h-9 flex-row items-center gap-2 self-start"
+					>
+						<Text className="text-xl text-foreground">{TONES[tone]}</Text>
+						<Text className="font-normal text-sm" style={{ color: q.text2 }}>
+							Skin tone
+						</Text>
+					</Pressable>
+					{onRemove && (
+						<Pressable
+							accessibilityRole="button"
+							onPress={onRemove}
+							className="h-9 justify-center"
+						>
+							<Text className="font-medium text-sm" style={{ color: q.text2 }}>
+								Remove icon
+							</Text>
+						</Pressable>
+					)}
+				</View>
 			}
 		>
 			<View className="px-4 pb-2">

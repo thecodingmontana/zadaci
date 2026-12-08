@@ -22,12 +22,36 @@ body {
 	border: 0;
 	padding: 0;
 }
-.app-note.note-page {
-	padding: 16px 16px 160px;
+.app-note {
+	--q-gutter: 16px;
+	--note-head-bg: var(--q-bg);
+	padding: 0 var(--q-gutter);
+}
+.app-note .note-page {
+	padding: 16px 0 160px;
+}
+.app-note .note-head > .note-page {
+	padding-bottom: 0;
+}
+.app-note .note-page.note-page-body {
+	padding-top: 6px;
+}
+.app-note .note-page.has-cover {
+	padding-top: 0;
+}
+.app-note .note-cover {
+	display: block;
+	width: calc(100% + 2 * var(--q-gutter));
+	height: 130px;
+	min-height: 0;
 }
 .app-note .note-title {
 	font-size: 28px;
 	font-family: inherit;
+}
+/* no hover on a phone: the Add icon / Add cover buttons always show */
+.app-note .note-adds {
+	opacity: 1;
 }
 .size-3 {
 	width: 12px;

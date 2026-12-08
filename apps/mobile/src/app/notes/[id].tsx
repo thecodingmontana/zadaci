@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button, Skeleton } from "heroui-native";
 import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
 import {
 	DELETE_NOTE,
@@ -17,7 +17,9 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
+import { EmojiPicker } from "@/chat/emoji";
 import { useWorkspace } from "@/lib/workspaces";
+import { CoverSheet } from "@/notes/cover-sheet";
 import { noteTitle } from "@/notes/create";
 import NoteEditor, { type NotePatch } from "@/notes/editor";
 import { ConfirmModal } from "@/settings/confirm";
@@ -42,6 +44,20 @@ export default function NotePage() {
 	// the editor opens on the page as it was then; it owns it after that (the website does too)
 	const [opened, setOpened] = useState<NoteDetail>();
 	const [round, setRound] = useState(0);
+	// the page asks for an icon or a cover; the sheet answers it (undefined: closed)
+	const [asking, setAsking] = useState<{
+		kind: "icon" | "cover";
+		has: boolean;
+		answer: (value: string | null | undefined) => void;
+	}>();
+	const ask = (kind: "icon" | "cover", has: boolean) =>
+		new Promise<string | null | undefined>((answer) =>
+			setAsking({ kind, has, answer }),
+		);
+	const reply = (value: string | null | undefined) => {
+		asking?.answer(value);
+		setAsking(undefined);
+	};
 	const data = note.data?.note;
 	if (data && opened?.id !== data.id) setOpened(data);
 	const live = notes.data?.notes.find((n) => n.id === id);
@@ -127,6 +143,10 @@ export default function NotePage() {
 					doc={opened.doc}
 					title={opened.title}
 					icon={opened.icon}
+					cover={opened.cover}
+					coverY={opened.coverY}
+					pickIcon={(has) => ask("icon", has)}
+					pickCover={(has) => ask("cover", has)}
 					editable={opened.canEdit && save.status !== "conflict"}
 					dark={theme === "dark"}
 					people={people.data?.workspace?.members ?? []}
@@ -154,6 +174,24 @@ export default function NotePage() {
 					<Skeleton className="h-4 w-full rounded-md" />
 					<Skeleton className="h-4 w-4/5 rounded-md" />
 					<Skeleton className="h-4 w-2/3 rounded-md" />
+				</View>
+			)}
+			{asking?.kind === "icon" && (
+				<View style={StyleSheet.absoluteFill}>
+					<EmojiPicker
+						onClose={() => reply(undefined)}
+						onPick={reply}
+						onRemove={asking.has ? () => reply(null) : undefined}
+					/>
+				</View>
+			)}
+			{asking?.kind === "cover" && (
+				<View style={StyleSheet.absoluteFill}>
+					<CoverSheet
+						hasCover={asking.has}
+						onPick={reply}
+						onClose={() => reply(undefined)}
+					/>
 				</View>
 			)}
 			{slug && (
