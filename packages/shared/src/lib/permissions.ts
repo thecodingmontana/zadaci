@@ -150,3 +150,9 @@ export const PROJECT_ABILITIES: { label: string; needs: ProjectRight }[] = [
 		needs: "full",
 	},
 ];
+
+/** Whether an admin may change or remove this member: never themselves, never the owner. */
+export const canManage = (
+	m: { isMe: boolean; role: string },
+	canAdmin: boolean,
+) => canAdmin && !m.isMe && m.role !== "owner";

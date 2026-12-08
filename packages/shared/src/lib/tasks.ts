@@ -127,3 +127,21 @@ export function descriptionHtml(text: string) {
 		)
 		.join("");
 }
+
+/** How far along a task is: done, its subtasks, else its status (reference taskProg). */
+export const taskProgress = (t: {
+	status: string;
+	subtaskCount: number;
+	subtaskDone: number;
+}) => {
+	if (t.status === "completed") return 100;
+	if (t.subtaskCount) return Math.round((t.subtaskDone / t.subtaskCount) * 100);
+	return (
+		(
+			{ idea: 0, todo: 5, in_progress: 45, in_review: 80 } as Record<
+				string,
+				number
+			>
+		)[t.status] ?? 0
+	);
+};

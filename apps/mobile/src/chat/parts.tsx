@@ -10,6 +10,7 @@ import type {
 } from "@zadaci/shared/graphql/chat-operations";
 import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
+import { escapeRe } from "@zadaci/shared/lib/files";
 import { EmojiPicker } from "@/chat/emoji";
 import { ShareCard } from "@/chat/share-card";
 import { Icon, type IconName } from "@/icons";
@@ -21,21 +22,6 @@ import { Av, noOutline, useQ } from "@/workspace/task-bits";
 // The website's chat pieces (components/chat/chat-nav.tsx, chat-message.tsx), for a phone.
 
 export const EMOJI = ["👍", "❤️", "🎉", "👀", "🚀", "😄", "🙏", "✅"];
-
-/** A DM is named after the others in it (just you: "Your Name (You)"); a channel after itself. */
-export const titleOf = (c: ChatChannel, meId: string | undefined) =>
-	c.kind === "dm"
-		? c.people
-				.filter((p) => p.id !== meId)
-				.map((p) => p.name)
-				.join(", ") || `${c.people[0]?.name ?? "You"} (You)`
-		: (c.name ?? "");
-
-/** Same author within five minutes: shown as one block, without the name again. */
-export const groupedWith = (m: ChatMessage, prev: ChatMessage | undefined) =>
-	!!prev &&
-	prev.author?.id === m.author?.id &&
-	Date.parse(m.createdAt) - Date.parse(prev.createdAt) < 5 * 60_000;
 
 const dayOf = (iso: string) => new Date(iso).toDateString();
 /** "Today", "Yesterday", or the date. */
@@ -155,9 +141,7 @@ function Body({ m, names }: { m: ChatMessage; names: Map<string, string> }) {
 	const picked = [...byName.keys()];
 	if (!picked.length) return <>{m.body}</>;
 	// longest first, so "Sam Lee" wins over "Sam"
-	const escaped = picked
-		.sort((a, b) => b.length - a.length)
-		.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	const escaped = picked.sort((a, b) => b.length - a.length).map(escapeRe);
 	const parts = m.body.split(new RegExp(`(@(?:${escaped.join("|")}))`));
 	let at = 0;
 	return (

@@ -177,3 +177,20 @@ export const ROLE_LABEL: Record<string, string> = {
 	member: "Member",
 	guest: "Guest",
 };
+
+/** Formats a date with one of the DATE_FMTS patterns. */
+export function formatDate(date: Date, fmt: string) {
+	const d = date.getDate();
+	const m = date.getMonth() + 1;
+	if (fmt === "d/M") return `${d}/${m}`;
+	if (fmt === "M/d") return `${m}/${d}`;
+	if (fmt === "yyyy-MM-dd")
+		return `${date.getFullYear()}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+	return `${date.toLocaleString("en-US", { month: "short" })} ${d}`;
+}
+
+/** An hour of the day in one of the TIME_FMTS: "09:00" or "9:00 AM". */
+export const hourLabel = (h: number, fmt: string) =>
+	fmt === "24"
+		? `${String(h).padStart(2, "0")}:00`
+		: `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;

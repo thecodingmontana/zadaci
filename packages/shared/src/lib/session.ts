@@ -16,3 +16,12 @@ export type ViewerUser = {
 };
 
 export type Session = { user: ViewerUser } | null;
+
+/** better-auth resolves with `{ error }` instead of rejecting; this rejects so toast.promise sees it. */
+export async function unwrap<T>(
+	call: Promise<{ data: T; error: { message?: string } | null }>,
+): Promise<T> {
+	const { data, error } = await call;
+	if (error) throw new Error(error.message ?? "Something went wrong");
+	return data;
+}

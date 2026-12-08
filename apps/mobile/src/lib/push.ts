@@ -82,8 +82,8 @@ export async function pushStatus(): Promise<"on" | "off" | "blocked"> {
 }
 
 /**
- * Where a notification's website link goes in the app: Notifications and Chat have pages here;
- * anything else (a task) opens on the website until the app has it.
+ * Where a notification's website link goes in the app: Notifications, Chat, a task and a project
+ * open here; any other link opens on the website.
  */
 export function openLink(url: string) {
 	const path = url.replace(/^https?:\/\/[^/]+/, "");
@@ -103,7 +103,6 @@ export function openLink(url: string) {
 		return router.push({ pathname: "/task/[id]", params: { id: taskId } });
 	if (projectId)
 		return router.push({ pathname: "/p/[id]", params: { id: projectId } });
-	// shortcut: tasks and projects open on the website until the app has their pages
 	openOnWebsite(path);
 }
 

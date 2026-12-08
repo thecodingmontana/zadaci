@@ -14,6 +14,7 @@ import {
 	AVATAR_COLORS,
 	DIGEST_HOURS,
 	HOME_OPTS,
+	hourLabel,
 	OPEN_TASKS,
 	type Preferences,
 } from "@zadaci/shared/lib/preferences";
@@ -129,11 +130,6 @@ export function NotificationsSection({
 		</>
 	);
 }
-
-const hourLabel = (h: number, fmt: string) =>
-	fmt === "24"
-		? `${String(h).padStart(2, "0")}:00`
-		: `${h % 12 || 12}:00 ${h < 12 ? "AM" : "PM"}`;
 
 export function ProfileSection({ me, title }: SectionProps) {
 	const router = useRouter();

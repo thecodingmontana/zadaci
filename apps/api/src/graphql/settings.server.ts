@@ -198,6 +198,11 @@ export async function checkInviteBudget(userId: string, adding: number) {
 		refuse();
 }
 
+/** A "YYYY-MM-DD" day from the client. */
+export const DAY = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-10-31");
+
 export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 	const result = schema.safeParse(value);
 	if (!result.success)

@@ -21,9 +21,10 @@ import {
 	TASK_STATUSES,
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
-import { relDay } from "@zadaci/shared/lib/time";
+import { fmtDuration, relDay } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
+import { assigneeLabel } from "./cells";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { taskData } from "@/lib/db";
@@ -59,19 +60,6 @@ export type TaskCtx = {
 		edit?: (t: TaskDetail) => void,
 	) => Promise<void>;
 	reload: () => Promise<unknown>;
-};
-
-const assigneeLabel = (people: { name: string }[]) =>
-	people.length === 1
-		? (people[0]?.name ?? "")
-		: people.length === 2
-			? `${people[0]?.name}, ${people[1]?.name}`
-			: `${people[0]?.name} +${people.length - 1}`;
-
-const duration = (s: number) => {
-	const h = Math.floor(s / 3600);
-	const m = Math.floor((s % 3600) / 60);
-	return h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`;
 };
 
 /** A pill that only shows its value when the task can't be changed. */
@@ -217,9 +205,7 @@ export function TaskFields(ctx: TaskCtx) {
 						) : (
 							<Av name="" empty />
 						)}
-						<PillText empty={!people.length}>
-							{people.length ? assigneeLabel(people) : "Unassigned"}
-						</PillText>
+						<PillText empty={!people.length}>{assigneeLabel(people)}</PillText>
 					</>,
 					{
 						search: "Assign to…",
@@ -441,7 +427,7 @@ function TimeCell({ slug, t, editable, change }: TaskCtx) {
 					...(!total && { color: q.text3 }),
 				}}
 			>
-				{total ? duration(total) : "Nothing logged"}
+				{total ? fmtDuration(total) : "Nothing logged"}
 			</Text>
 			{editable && (
 				<Button

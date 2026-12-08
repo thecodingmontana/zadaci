@@ -22,7 +22,7 @@ import {
 import { openChatDock } from "#/lib/chat-dock";
 import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { ESTIMATES, inlineMarks, RECURS } from "@zadaci/shared/lib/tasks";
-import { ago, daysUntil, relDay } from "@zadaci/shared/lib/time";
+import { ago, daysUntil, fmtDuration, relDay } from "@zadaci/shared/lib/time";
 import { copy, toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
@@ -582,12 +582,6 @@ function EstimateCell({ t, editable }: { t: TaskDetail; editable: boolean }) {
 	);
 }
 
-const duration = (s: number) => {
-	const h = Math.floor(s / 3600);
-	const m = Math.floor((s % 3600) / 60);
-	return h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`;
-};
-
 /** Time logged on the task, with the viewer's own timer (one runs at a time per person). */
 function TimeCell({ t, editable }: { t: TaskDetail; editable: boolean }) {
 	const { slug } = useTaskView();
@@ -619,7 +613,7 @@ function TimeCell({ t, editable }: { t: TaskDetail; editable: boolean }) {
 				className={cn(!total && "faint")}
 				style={{ fontVariantNumeric: "tabular-nums" }}
 			>
-				{total ? duration(total) : "Nothing logged"}
+				{total ? fmtDuration(total) : "Nothing logged"}
 			</span>
 			{editable && (
 				<button

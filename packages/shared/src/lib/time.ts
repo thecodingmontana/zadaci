@@ -60,3 +60,10 @@ export function relDay(day: string | null | undefined) {
 	if (n > 1 && n < 7) return format(parseISO(day), "EEE");
 	return fmtDay(day);
 }
+
+/** Time logged: "2h 5m", "12m" or "40s". */
+export const fmtDuration = (s: number) => {
+	const h = Math.floor(s / 3600);
+	const m = Math.floor((s % 3600) / 60);
+	return h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`;
+};

@@ -49,7 +49,8 @@ export function fmtSize(bytes: number) {
 	return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Text made safe to match literally inside a RegExp. */
+export const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A file we signed an upload slot for: our Cloudinary account, that folder, nothing appended. */
 export function isUploadUrl(url: string, cloud: string, folder: string) {

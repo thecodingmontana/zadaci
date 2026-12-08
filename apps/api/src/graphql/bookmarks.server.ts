@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
-import { cleanUrl, fetchPreview } from "../lib/link-preview.server";
+import { cleanUrl, fetchPreview, siteOf } from "../lib/link-preview.server";
 import {
 	can,
 	hasRight,
@@ -653,7 +653,7 @@ export const bookmarksResolvers = {
 				const url = cleanUrl(item.url);
 				if (!url || saved.has(url)) continue;
 				saved.add(url);
-				const host = new URL(url).hostname.replace(/^www\./, "");
+				const host = siteOf(url);
 				const title = TITLE.safeParse(item.title ?? "");
 				const tag = item.tag ? TAGS.safeParse([item.tag]) : null;
 				rows.push({
@@ -728,7 +728,7 @@ export const bookmarksResolvers = {
 							input.description ?? page?.description ?? null,
 						),
 						image: image(input.image ?? page?.image ?? null),
-						site: page?.site ?? new URL(url).hostname.replace(/^www\./, ""),
+						site: page?.site ?? siteOf(url),
 						kind: parse(KIND, input.kind ?? page?.kind ?? "article"),
 						tags,
 						private: !!input.isPrivate,
@@ -774,7 +774,7 @@ export const bookmarksResolvers = {
 			const set: Partial<typeof tables.bookmark.$inferInsert> = {};
 			if (patch.url != null) {
 				set.url = link(patch.url);
-				set.site = new URL(set.url).hostname.replace(/^www\./, "");
+				set.site = siteOf(set.url);
 			}
 			if (patch.title != null) set.title = parse(TITLE, patch.title);
 			if (patch.description !== undefined)

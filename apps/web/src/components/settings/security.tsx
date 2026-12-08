@@ -1,6 +1,7 @@
 import { useRouteContext, useRouter } from "@tanstack/react-router";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { unwrap } from "@zadaci/shared/lib/session";
 import { AddPasskeyButton } from "#/components/auth/passkey-buttons";
 import { ConfirmModal } from "#/components/q/confirm";
 import { Modal } from "#/components/q/modal";
@@ -11,15 +12,6 @@ import { copy, toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { GitHubAccountRow } from "./github-account";
 import { SBlock, SettingsHeader, SRow } from "./ui";
-
-/** better-auth resolves with `{ error }` instead of rejecting; this rejects so toast.promise sees the failure. */
-async function unwrap<T>(
-	call: Promise<{ data: T; error: { message?: string } | null }>,
-): Promise<T> {
-	const { data, error } = await call;
-	if (error) throw new Error(error.message ?? "Something went wrong");
-	return data;
-}
 
 type Passkey = {
 	id: string;

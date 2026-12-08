@@ -18,6 +18,7 @@ import {
 import { describeDevice } from "@zadaci/shared/lib/devices";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
+import { unwrap } from "@zadaci/shared/lib/session";
 import { Icon, type IconName, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
@@ -31,15 +32,6 @@ import { SBlock, SettingsHeader } from "./ui";
 
 // The website's Security sections (components/settings/security.tsx): passkeys, sessions with the
 // connected apps under them, and two-factor authentication.
-
-/** better-auth resolves with `{ error }` instead of rejecting; this rejects so toast.promise sees it. */
-async function unwrap<T>(
-	call: Promise<{ data: T; error: { message?: string } | null }>,
-): Promise<T> {
-	const { data, error } = await call;
-	if (error) throw new Error(error.message ?? "Something went wrong");
-	return data;
-}
 
 const copy = (text: string, what: string) =>
 	void Clipboard.setStringAsync(text).then(

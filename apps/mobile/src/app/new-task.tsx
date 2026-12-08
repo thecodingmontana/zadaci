@@ -26,6 +26,7 @@ import {
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
 import { toast } from "@zadaci/shared/lib/toast";
+import { assigneeLabel } from "@/tasks/cells";
 import { Icon, iconOf } from "@/icons";
 import { noOutline } from "@/workspace/task-bits";
 import { graphql } from "@/lib/api";
@@ -57,13 +58,6 @@ const fmtDay = (day: string) => {
 		...(d.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
 	});
 };
-
-const assigneeLabel = (people: { name: string }[]) =>
-	people.length === 1
-		? (people[0]?.name ?? "")
-		: people.length === 2
-			? `${people[0]?.name}, ${people[1]?.name}`
-			: `${people[0]?.name} +${people.length - 1}`;
 
 /**
  * "New task", as the website's modal (components/tasks/new-task.tsx): the name, a description,

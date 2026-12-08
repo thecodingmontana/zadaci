@@ -32,6 +32,7 @@ import {
 } from "@zadaci/shared/lib/permissions";
 import { PROJECT_ICONS } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
+import { fmtDay } from "@zadaci/shared/lib/time";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
@@ -51,13 +52,6 @@ import {
 
 // "Project settings" and "Share" (components/projects/project-modal.tsx in edit mode, and
 // share-modal.tsx with public-link.tsx), as bottom sheets over the project page.
-
-const fmtDay = (day: string) =>
-	new Date(`${day}T00:00:00`).toLocaleDateString("en-US", {
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-	});
 
 /** Android's back closes the sheet (it isn't a screen of its own), unless it's saving. */
 function useBackCloses(onClose: () => void, busy: boolean) {
@@ -364,7 +358,7 @@ export function ProjectEditSheet({
 								<>
 									<PillIcon name="solar:calendar-linear" />
 									<PillText empty={!form.dueDate}>
-										{form.dueDate ? fmtDay(form.dueDate) : "No date"}
+										{form.dueDate ? fmtDay(form.dueDate, true) : "No date"}
 									</PillText>
 								</>
 							}

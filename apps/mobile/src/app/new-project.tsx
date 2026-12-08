@@ -6,6 +6,7 @@ import { CREATE_PROJECT } from "@zadaci/shared/graphql/operations";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { PROJECT_ICONS, PROJECT_TEMPLATES } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
+import { fmtDay } from "@zadaci/shared/lib/time";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useWorkspace } from "@/lib/workspaces";
@@ -21,13 +22,6 @@ import {
 	PillText,
 	useQ,
 } from "@/workspace/task-bits";
-
-const fmtDay = (day: string) =>
-	new Date(`${day}T00:00:00`).toLocaleDateString("en-US", {
-		month: "short",
-		day: "numeric",
-		year: "numeric",
-	});
 
 /** "New project", as the website's project modal (components/projects/project-modal.tsx). */
 export default function NewProject() {
@@ -292,7 +286,7 @@ export default function NewProject() {
 							<>
 								<PillIcon name="solar:calendar-linear" />
 								<PillText empty={!form.dueDate}>
-									{form.dueDate ? fmtDay(form.dueDate) : "No date"}
+									{form.dueDate ? fmtDay(form.dueDate, true) : "No date"}
 								</PillText>
 							</>
 						}

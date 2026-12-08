@@ -18,6 +18,7 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { type GroupBy, groupTasks } from "@zadaci/shared/lib/view-engine";
+import { taskProgress } from "@zadaci/shared/lib/tasks";
 import { Icon } from "@/icons";
 import * as SecureStore from "@/lib/storage";
 import { Empty, projectColor } from "@/workspace/parts";
@@ -56,13 +57,6 @@ const STATUS_TONE = {
 	in_review: "review",
 	completed: "done",
 } as const;
-
-/** How far along a task is: done, its subtasks, else its status (as the website). */
-const progress = (t: TaskItem) => {
-	if (t.status === "completed") return 100;
-	if (t.subtaskCount) return Math.round((t.subtaskDone / t.subtaskCount) * 100);
-	return { idea: 0, todo: 5, in_progress: 45, in_review: 80 }[t.status] ?? 0;
-};
 
 /** The timeline's zoom and grouping, remembered per project on this phone. */
 export function useTimelineState(key: string, defaultGroup: GroupBy) {
@@ -594,7 +588,7 @@ export function TimelineView({
 												? `${t.name}, ${format(parseISO(t.startDate), "MMM d")} to ${format(parseISO(t.dueDate as string), "MMM d")}`
 												: `${t.name}, due ${format(parseISO(t.dueDate as string), "MMM d")}`
 										}
-										pct={progress(t)}
+										pct={taskProgress(t)}
 										onOpen={() => openTask(t.id)}
 										onMove={
 											canEdit(t.projectId) ? () => setMoving(t) : undefined

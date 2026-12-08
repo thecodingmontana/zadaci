@@ -28,15 +28,16 @@ import { EMAIL_RE } from "@zadaci/shared/lib/onboarding";
 import {
 	can,
 	canInvite,
+	canManage,
 	hasRight,
 	LOCKED,
-	PERMISSIONS,
 	type Permission,
+	PERMISSIONS,
 	PROJECT_ABILITIES,
 	PROJECT_RIGHT_LABEL,
 	PROJECT_RIGHTS,
-	ROLES,
 	type Role,
+	ROLES,
 } from "@zadaci/shared/lib/permissions";
 import { ROLE_LABEL } from "@zadaci/shared/lib/preferences";
 import { toast } from "@zadaci/shared/lib/toast";
@@ -58,9 +59,6 @@ import { SBlock, Select, SettingsHeader, SRow, SToggle } from "./ui";
 type Workspace = SectionProps["workspace"];
 
 const ROLE_CHOICES = ["moderator", "member", "guest"] as const;
-
-const canManage = (m: SettingsMember, canAdmin: boolean) =>
-	canAdmin && !m.isMe && m.role !== "owner";
 
 /** A small bordered button, the website's .btn-sm. */
 function SmallButton({

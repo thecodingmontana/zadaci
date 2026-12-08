@@ -20,6 +20,7 @@ import {
 import { NOTE_EMBED } from "@zadaci/shared/graphql/note-operations";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "#/lib/toast";
+import { escapeRe } from "@zadaci/shared/lib/files";
 import { cn } from "@zadaci/shared/lib/utils";
 import {
 	Attachments,
@@ -38,8 +39,6 @@ export const ChatNamesContext = createContext({
 	slug: "",
 	names: new Map<string, string>(),
 });
-
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A message's text with its @mentions marked (only the people who were picked). */
 function WithMentions({ text, ids }: { text: string; ids: string[] }) {
@@ -89,12 +88,6 @@ const SHARE_ICON: Record<ChatShare["kind"], string> = {
 
 /** Someone who can be @mentioned. */
 export type Mentionable = { id: string; name: string; image: string | null };
-
-/** Same author within five minutes: shown as one block, without the name again. */
-export const groupedWith = (m: ChatMessage, prev: ChatMessage | undefined) =>
-	!!prev &&
-	prev.author?.id === m.author?.id &&
-	Date.parse(m.createdAt) - Date.parse(prev.createdAt) < 5 * 60_000;
 
 export function MessageRow({
 	slug,

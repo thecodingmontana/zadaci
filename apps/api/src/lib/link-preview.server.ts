@@ -142,7 +142,9 @@ function imageUrl(src: string | undefined, base: string) {
 	}
 }
 
-const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+/** "example.com" from a link (no "www."). */
+export const siteOf = (url: string) =>
+	new URL(url).hostname.replace(/^www\./, "");
 
 /** The preview details in a page's HTML (Open Graph, Twitter cards, then plain tags). */
 export function parsePreview(

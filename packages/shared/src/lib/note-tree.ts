@@ -56,3 +56,6 @@ export function dropTarget<T extends Node>(
 		: target.sortOrder + (spot === "before" ? -1 : 1);
 	return { parentId: key, sortOrder };
 }
+
+/** A page's title, or "Untitled". */
+export const noteTitle = (n: { title: string }) => n.title || "Untitled";

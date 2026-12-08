@@ -15,6 +15,7 @@ import {
 	UPDATE_NOTE,
 } from "@zadaci/shared/graphql/note-operations";
 import { toast } from "@zadaci/shared/lib/toast";
+import { noteTitle } from "@zadaci/shared/lib/note-tree";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { loadQuery, useQuery } from "@/lib/query";
@@ -24,7 +25,6 @@ import { useWorkspace } from "@/lib/workspaces";
 import { BlockSheet } from "@/notes/block-sheet";
 import { CommentsSheet } from "@/notes/comments-sheet";
 import { CoverSheet } from "@/notes/cover-sheet";
-import { noteTitle } from "@/notes/create";
 import NoteEditor, {
 	type BlockAnswer,
 	type BlockAsk,

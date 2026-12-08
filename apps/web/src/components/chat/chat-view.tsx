@@ -1,6 +1,7 @@
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { groupedWith, titleOf } from "@zadaci/shared/lib/chat";
 import { Av } from "#/components/q/av";
 import { Modal } from "#/components/q/modal";
 import { Select } from "#/components/settings/ui";
@@ -28,12 +29,11 @@ import { ChannelDetails } from "./chat-details";
 import {
 	ChatNamesContext,
 	Composer,
-	groupedWith,
 	type Mentionable,
 	MessageRow,
 	MessagesSkeleton,
 } from "./chat-message";
-import { ChatNav, Face, titleOf, type Via } from "./chat-nav";
+import { ChatNav, Face, type Via } from "./chat-nav";
 import { OutboxRow, useOutbox } from "./chat-outbox";
 import { ThreadPanel } from "./chat-thread";
 

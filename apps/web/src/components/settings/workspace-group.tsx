@@ -32,15 +32,16 @@ import { EMAIL_RE } from "@zadaci/shared/lib/onboarding";
 import {
 	can,
 	canInvite,
+	canManage,
 	hasRight,
 	LOCKED,
-	PERMISSIONS,
 	type Permission,
+	PERMISSIONS,
 	PROJECT_ABILITIES,
 	PROJECT_RIGHT_LABEL,
 	PROJECT_RIGHTS,
-	ROLES,
 	type Role,
+	ROLES,
 } from "@zadaci/shared/lib/permissions";
 import { ROLE_LABEL } from "@zadaci/shared/lib/preferences";
 import { copy, toast } from "#/lib/toast";
@@ -96,9 +97,6 @@ function RoleChoices({ slug, m }: { slug: string; m: SettingsMember }) {
 		</>
 	);
 }
-
-const canManage = (m: SettingsMember, canAdmin: boolean) =>
-	canAdmin && !m.isMe && m.role !== "owner";
 
 /** Role pill: fixed for the owner and non-admins, a role picker for admins. */
 export function MemberRole({

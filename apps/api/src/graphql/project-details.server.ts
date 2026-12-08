@@ -19,7 +19,7 @@ import {
 	type GraphQLContext,
 	projectScope,
 } from "./schema.server";
-import { parse, requireWorkspace } from "./settings.server";
+import { DAY, parse, requireWorkspace } from "./settings.server";
 
 // Projects page and project page: create and edit projects, milestones, and the numbers
 // shown on project cards and the overview (reference projects.js / project-overview.js).
@@ -102,9 +102,6 @@ export const projectDetailsTypeDefs = /* GraphQL */ `
 	}
 `;
 
-const DAY = z
-	.string()
-	.regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-10-31");
 const fields = {
 	title: z.string().trim().min(1, "Give the project a name").max(255),
 	description: z.string().trim().max(5000).nullish(),

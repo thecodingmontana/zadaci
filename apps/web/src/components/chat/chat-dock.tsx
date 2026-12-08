@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { titleOf } from "@zadaci/shared/lib/chat";
 import { useCloseOnOutsideClick } from "#/components/tasks/drawer";
 import {
 	CHAT_CHANNELS,
@@ -10,7 +11,6 @@ import { NOTE_PEOPLE } from "@zadaci/shared/graphql/note-operations";
 import { type ChatDockTarget, closeChatDock } from "#/lib/chat-dock";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
-import { titleOf } from "./chat-nav";
 import { Conversation, ConversationSkeleton } from "./chat-view";
 
 // A project's or task's own chat in a side panel over the page, like Zad's: the same conversation

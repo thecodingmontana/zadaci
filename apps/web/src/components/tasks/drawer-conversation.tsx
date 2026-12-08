@@ -15,6 +15,7 @@ import {
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "#/lib/toast";
+import { escapeRe } from "@zadaci/shared/lib/files";
 import { cn } from "@zadaci/shared/lib/utils";
 import { TASK_REFETCH, useTaskView } from "./context";
 import { PickPopover } from "./pick";
@@ -67,7 +68,7 @@ function CommentText({ text }: { text: string }) {
 	const { members } = useTaskView();
 	const names = members.map((m) => m.name).sort((a, b) => b.length - a.length);
 	if (!names.length) return <>{text}</>;
-	const escaped = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+	const escaped = names.map(escapeRe);
 	// splitting on a captured group alternates plain text and mentions
 	const parts = text.split(new RegExp(`(@(?:${escaped.join("|")}))`));
 	let offset = 0;

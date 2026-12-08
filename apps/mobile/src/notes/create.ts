@@ -4,8 +4,6 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
 
-export const noteTitle = (n: { title: string }) => n.title || "Untitled";
-
 /** Add a page (inside another, or at the top) and open it. */
 export function useCreateNote(slug: string | null | undefined) {
 	const notes = useQuery(NOTES, slug ? { slug } : null);
