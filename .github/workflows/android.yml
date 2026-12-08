@@ -41,7 +41,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
@@ -98,7 +98,7 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - run: cp apps/mobile/android/app/build/outputs/apk/release/app-release.apk zadaci.apk
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: zadaci-apk
           path: zadaci.apk
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the history since the last app release, for its notes
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: zadaci-apk
 
@@ -124,7 +124,7 @@ jobs:
           python3 .github/scripts/release-notes.py "$previous" > notes.md
           echo "<!-- build: ${{ github.run_number }} -->" >> notes.md
           cat notes.md
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: zadaci.apk
           # main: a new tag per build; a pushed tag: that tag
