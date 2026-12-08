@@ -55,9 +55,13 @@ import {
 	FILE_EVENT,
 	MediaLayout,
 	NoteFile,
-} from "./blocks";
+} from "@zadaci/shared/notes/blocks";
 import { CodeBlock } from "./code-block";
-import { ColorHighlight, NOTE_COLORS, TextColor } from "./colors";
+import {
+	ColorHighlight,
+	NOTE_COLORS,
+	TextColor,
+} from "@zadaci/shared/notes/colors";
 import {
 	CalloutMenu,
 	EmojiSuggest,
@@ -66,8 +70,8 @@ import {
 } from "./extras";
 import { InsertDialog } from "./insert-dialog";
 import { ItemEmbed, LinkCard } from "./item-embed";
-import { watchMediaLoading } from "./media-loading";
-import { peopleMention } from "./mention";
+import { watchMediaLoading } from "@zadaci/shared/notes/media-loading";
+import { peopleMention } from "@zadaci/shared/notes/mention";
 import { NoteActions } from "./note-actions";
 import { NoteCover } from "./note-cover";
 import {
@@ -76,7 +80,7 @@ import {
 	UploadPlaceholders,
 	uploadToNote,
 } from "./note-upload";
-import { SLASH_COMMANDS, SlashCommands } from "./slash-menu";
+import { SLASH_COMMANDS, SlashCommands } from "@zadaci/shared/notes/slash-menu";
 
 // A note's page: emoji, title and a Tiptap body. Changes save on their own a moment after
 // you stop typing; a newer save by someone else is never overwritten.

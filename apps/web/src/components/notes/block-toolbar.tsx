@@ -8,7 +8,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@zadaci/shared/lib/utils";
-import { CAPTION_TYPES, MAX_CAPTION, MEDIA_TYPES, MIN_SIZE } from "./blocks";
+import {
+	CAPTION_TYPES,
+	MAX_CAPTION,
+	MEDIA_TYPES,
+	MIN_SIZE,
+} from "@zadaci/shared/notes/blocks";
 
 // A small toolbar over the block you're on: images, videos and embeds get align, a caption,
 // resize handles and delete; every block can move up or down. Touch screens have no hover handle to

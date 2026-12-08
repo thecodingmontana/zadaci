@@ -14,13 +14,18 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect } from "react";
 import "katex/dist/katex.min.css";
-import { Callout, Embed, MediaLayout, NoteFile } from "./blocks";
+import {
+	Callout,
+	Embed,
+	MediaLayout,
+	NoteFile,
+} from "@zadaci/shared/notes/blocks";
 import { CodeBlock } from "./code-block";
-import { ColorHighlight, TextColor } from "./colors";
+import { ColorHighlight, TextColor } from "@zadaci/shared/notes/colors";
 import { TableOfContents } from "./extras";
 import { ItemEmbed, LinkCard } from "./item-embed";
-import { watchMediaLoading } from "./media-loading";
-import { ReadOnlyMention } from "./mention";
+import { watchMediaLoading } from "@zadaci/shared/notes/media-loading";
+import { ReadOnlyMention } from "@zadaci/shared/notes/mention";
 
 // A page shown read-only (public links): the editor's blocks without editing, the "/" menu
 // or drag handles. Task, bookmark and project cards show "No access" to people outside.

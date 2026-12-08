@@ -14,7 +14,7 @@ import {
 	PlayerCursor,
 } from "./multiplayer-text";
 
-// The project board, drawn with the app's own board classes (src/ui.css .board/.bcol/.kcard)
+// The project board, drawn with the app's own board classes (@zadaci/shared/ui.css .board/.bcol/.kcard)
 // and task bits, playing what a teammate does in it: drag a card to Done, then add a task.
 
 const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const; // the live cursors' travel curve
