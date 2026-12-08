@@ -9,9 +9,10 @@ import {
 	DAY_PREVIEW,
 	DAYS_PAGE,
 	fmtChangeDay,
+	KIND_ICON,
 	KIND_LABEL,
 } from "@zadaci/shared/lib/changelog";
-import { Icon } from "@/icons";
+import { Icon, iconOf } from "@/icons";
 import { SettingsPage } from "@/settings/ui";
 
 const FILTERS = [
@@ -76,9 +77,14 @@ export default function Changelog() {
 						(c) => (
 							<View key={c.title} className="flex-row items-start gap-3">
 								<View
-									className="h-5 w-14 items-center justify-center rounded-md"
+									className="h-5 w-[72px] flex-row items-center justify-center gap-1 rounded-md"
 									style={{ backgroundColor: `${tint[c.kind]}1f` }}
 								>
+									<Icon
+										name={iconOf(KIND_ICON[c.kind])}
+										size={11}
+										color={tint[c.kind]}
+									/>
 									<Text
 										className="font-semibold text-[11px] leading-[14px]"
 										style={{ color: tint[c.kind] }}
