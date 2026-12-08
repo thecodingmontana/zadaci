@@ -95,6 +95,7 @@ The Android workflow uses the repository secrets `GOOGLE_SERVICES_JSON`, `ANDROI
 | `pnpm knip` / `pnpm boundaries` / `pnpm audit` | Unused code, import boundaries, vulnerable dependencies |
 | `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` | Migrations and Drizzle Studio |
 | `pnpm changelog` | Rebuild the changelog from `feat`, `fix` and `perf` commits |
+| `pnpm images` | Make the AVIF and half-width copies of the landing screenshots |
 | `pnpm email` | Preview email templates on :3002 |
 
 ## Project structure
@@ -116,7 +117,21 @@ packages/
 - **Android:** GitHub Actions builds and releases the APK.
 - **Hourly job:** GitHub Actions calls `/api/cron/daily` for reminders, digests and GitHub repair.
 
-## Changelog
+## Performance
+
+The landing page is measured cold on a throttled phone (1.6 Mbps, 150 ms, 4× CPU) and on desktop (10 Mbps):
+
+| | Phone | Desktop |
+|---|---|---|
+| Largest Contentful Paint | 2.2 s | 0.45 s |
+| Images on first load | 14 KB | 35 KB |
+| Images after scrolling the page | 110 KB | 112 KB |
+| Fonts | 86 KB | 86 KB |
+
+- Screenshots are AVIF with a WebP fallback, in full and half width (`srcset`), and lazy-loaded, so a visitor fetches only their theme's copy in their size.
+- The hero screenshot is preloaded for the theme being shown.
+- Fonts are self-hosted, Latin-only subsets; the main font is preloaded.
+
 
 What shipped and when lives at [/changelog](https://zadaci.vercel.app/changelog) and on the app's **What's new** page. Both read `packages/shared/src/lib/changelog.generated.ts`; run `pnpm changelog` after shipping to update it.
 
@@ -128,6 +143,7 @@ What shipped and when lives at [/changelog](https://zadaci.vercel.app/changelog)
 - **GitHub boards:** GitHub only lets apps create Projects boards for organizations; moving a card on the board doesn't change the task.
 - **Hourly job:** reminders and digests loop per user, and old rows (rate limits, notifications) have no retention policy yet.
 - **Free assistant:** limited to 2 messages a day per person unless they add their own key.
+- **Icon CSS:** Iconify icons are inlined into the stylesheet (about 90 KB of its 123 KB, compressed), which every page waits on.
 - **UI tests:** the API has integration tests; the website and app have no end-to-end tests yet.
 
 ## Contributing

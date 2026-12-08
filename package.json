@@ -50,6 +50,7 @@
 		"db:clear": "pnpm --filter @zadaci/db db:clear",
 		"db:reset": "pnpm run db:clear && pnpm run db:generate && pnpm run db:migrate",
 		"changelog": "node scripts/changelog.mjs && oxfmt packages/shared/src/lib/changelog.generated.ts",
+		"images": "node scripts/images.mjs",
 		"email": "pnpm --filter @zadaci/api email",
 		"prepare": "[ -n \"$CI\" ] || lefthook install",
 		"commitlint": "commitlint",

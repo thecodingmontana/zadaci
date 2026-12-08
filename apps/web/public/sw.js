@@ -2,7 +2,7 @@
 // their link when tapped (see src/lib/push.server.ts). Nothing else is cached.
 const OFFLINE = "/offline.html";
 // bump when offline.html changes, so browsers fetch the new page
-const CACHE = "zadaci-offline-v3";
+const CACHE = "zadaci-offline-v4";
 // the offline page and the fonts it uses
 const OFFLINE_FILES = [
 	OFFLINE,

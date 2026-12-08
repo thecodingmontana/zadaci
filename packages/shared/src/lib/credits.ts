@@ -10,7 +10,8 @@ export const APK_URL = `${REPO_URL}/releases/latest/download/zadaci.apk`;
 export const MAKER = {
 	handle: "@codewithmontana",
 	url: "https://x.com/codewithmontana",
-	avatar: "https://avatars.githubusercontent.com/u/63234437?v=4",
+	// 44pt on screen: 3x for the sharpest phones, not the 460px original
+	avatar: "https://avatars.githubusercontent.com/u/63234437?v=4&s=132",
 };
 
 type Credit = [name: string, link: string, logo?: string];
