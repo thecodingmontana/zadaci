@@ -11,7 +11,6 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { Icon, iconOf } from "@/icons";
 import { authClient } from "@/lib/auth";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { useWorkspace } from "@/lib/workspaces";
 import {
 	Empty,
@@ -588,7 +587,7 @@ export default function Home() {
 				action={
 					<GhostLink
 						label="View all"
-						onPress={() => openOnWebsite(`/w/${slug}/activity`)}
+						onPress={() => router.push("/activity")}
 					/>
 				}
 			>

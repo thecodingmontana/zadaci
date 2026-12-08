@@ -58,7 +58,6 @@ export function ProjectActivity({
 	refreshing: boolean;
 	onRefresh: () => void;
 }) {
-	const q = useQ();
 	const accent = useThemeColor("accent");
 	return (
 		<ScrollView
@@ -72,6 +71,25 @@ export function ProjectActivity({
 				/>
 			}
 		>
+			<ActivityFeed
+				activity={activity}
+				hint="Changes to this project will appear here."
+			/>
+		</ScrollView>
+	);
+}
+
+/** Changes by day, newest first; skeleton rows while they load. */
+export function ActivityFeed({
+	activity,
+	hint,
+}: {
+	activity?: ActivityItem[];
+	hint: string;
+}) {
+	const q = useQ();
+	return (
+		<>
 			{!activity ? (
 				<View className="-mx-4">
 					<SkeletonRows rows={6} avatar />
@@ -94,9 +112,9 @@ export function ProjectActivity({
 				<Empty
 					icon="hugeicons:activity-01"
 					title="No activity yet"
-					hint="Changes to this project will appear here."
+					hint={hint}
 				/>
 			)}
-		</ScrollView>
+		</>
 	);
 }

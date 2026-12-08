@@ -54,7 +54,7 @@ export function Seg<T extends string>({
 	value: T;
 	/** icons only (the website hides the names on a phone) */
 	compact?: boolean;
-	options: readonly (readonly [T, string, IconName])[];
+	options: readonly (readonly [T, string, IconName?])[];
 	onPick: (v: T) => void;
 }) {
 	const q = useQ();
@@ -76,7 +76,7 @@ export function Seg<T extends string>({
 						onPress={() => onPick(k)}
 						className={`h-8 flex-row items-center gap-1.5 rounded-md px-2.5 ${on ? "bg-surface" : ""}`}
 					>
-						<Icon name={icon} size={13} color={on ? fg : q.text2} />
+						{icon && <Icon name={icon} size={13} color={on ? fg : q.text2} />}
 						{!compact && (
 							<Text
 								className="font-medium text-sm"

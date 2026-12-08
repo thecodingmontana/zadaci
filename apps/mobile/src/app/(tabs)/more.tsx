@@ -30,6 +30,7 @@ const IN_APP: Record<
 	| "/tasks"
 	| "/calendar"
 	| "/timeline"
+	| "/activity"
 > = {
 	overview: "/overview",
 	settings: "/settings",
@@ -39,6 +40,7 @@ const IN_APP: Record<
 	tasks: "/tasks",
 	calendar: "/calendar",
 	timeline: "/timeline",
+	activity: "/activity",
 };
 
 const SECTIONS: {
