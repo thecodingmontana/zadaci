@@ -346,8 +346,7 @@ export function BookmarksSection({ slug, workspace, title }: SectionProps) {
 					<Button
 						size="sm"
 						variant="secondary"
-						// shortcut: bookmarks open on the website until the app has them
-						onPress={() => openOnWebsite(`/w/${slug}/bookmarks`)}
+						onPress={() => router.push("/bookmarks")}
 					>
 						<Button.Label>Open bookmarks</Button.Label>
 					</Button>

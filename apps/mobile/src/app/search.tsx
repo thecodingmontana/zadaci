@@ -140,7 +140,7 @@ export default function Search() {
 		void pushRecent(query);
 		fn();
 	};
-	// shortcut: notes, bookmarks and people open on the website until the app has their pages
+	// shortcut: notes open on the website until the app has their pages
 	const site = (path: string) => () => openOnWebsite(`/w/${slug}/${path}`);
 
 	const groups: { name: string; items: Item[] }[] = [];
@@ -220,7 +220,7 @@ export default function Search() {
 					lead: icon("icon-[solar--bookmark-linear]"),
 					name: b.title,
 					sub: b.site ?? b.url,
-					run: go(site("bookmarks")),
+					run: go(() => router.push("/bookmarks")),
 				})),
 			});
 		if (has("projects"))
@@ -248,7 +248,9 @@ export default function Search() {
 					lead: <Av name={m.name} image={m.image} size={18} />,
 					name: m.name,
 					sub: m.email,
-					run: go(site("members")),
+					run: go(() =>
+						router.push({ pathname: "/members/[id]", params: { id: m.id } }),
+					),
 				})),
 			});
 	}

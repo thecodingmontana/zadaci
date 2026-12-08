@@ -97,9 +97,8 @@ export function CreateSheet({ onClose }: { onClose: () => void }) {
 			desc: "Save a link to a collection",
 			go: () => {
 				onClose();
-				openOnWebsite(`/w/${slug}/bookmarks`);
+				router.push({ pathname: "/bookmarks", params: { add: "1" } });
 			},
-			external: true,
 		},
 	];
 	return (

@@ -428,13 +428,15 @@ export function BookmarkSheet({
 							<ControlField.Indicator>
 								<Checkbox />
 							</ControlField.Indicator>
-							<Label className="flex-1 text-[14px]">
-								Private
-								<Text style={{ color: q.text3 }}>
-									{" "}
-									· only you can see it, even in shared collections
+							<View className="flex-1">
+								<Label className="text-[14px]">Private</Label>
+								<Text
+									className="font-normal text-[13px]"
+									style={{ color: q.text3 }}
+								>
+									Only you can see it, even in shared collections
 								</Text>
-							</Label>
+							</View>
 						</ControlField>
 					)}
 

@@ -32,6 +32,9 @@ const IN_APP: Record<
 	| "/timeline"
 	| "/activity"
 	| "/archive"
+	| "/bookmarks"
+	| "/members"
+	| "/teams"
 > = {
 	overview: "/overview",
 	settings: "/settings",
@@ -43,6 +46,9 @@ const IN_APP: Record<
 	timeline: "/timeline",
 	activity: "/activity",
 	archive: "/archive",
+	bookmarks: "/bookmarks",
+	members: "/members",
+	teams: "/teams",
 };
 
 const SECTIONS: {

@@ -52,7 +52,7 @@ export default function Bookmarks() {
 	const q = useQ();
 	const accent = useThemeColor("accent");
 	const onAccent = useThemeColor("accent-foreground");
-	const params = useLocalSearchParams<{ c?: string }>();
+	const params = useLocalSearchParams<{ c?: string; add?: string }>();
 	const vars = slug ? { slug } : null;
 	const marks = useQuery(BOOKMARKS, vars);
 	const cols = useQuery(BOOKMARK_COLLECTIONS, vars);
@@ -69,7 +69,10 @@ export default function Bookmarks() {
 		"grid",
 		"list",
 	]);
-	const [form, setForm] = useState<{ bookmark?: BookmarkItem }>();
+	// `?add=1` (the Create sheet) opens on the Add bookmark form
+	const [form, setForm] = useState<{ bookmark?: BookmarkItem } | undefined>(
+		params.add ? {} : undefined,
+	);
 	const [creatingCollection, setCreatingCollection] = useState(false);
 
 	const all = marks.data?.bookmarks;
@@ -230,9 +233,17 @@ export default function Bookmarks() {
 		);
 	else
 		body = (
+			// two cards a row, as on the website at phone width
 			<View className="gap-3">
-				{shown.map((b) => (
-					<BookmarkCard key={b.id} b={b} {...cardProps} />
+				{Array.from({ length: Math.ceil(shown.length / 2) }, (_, r) => (
+					<View key={shown[r * 2].id} className="flex-row gap-3">
+						{shown.slice(r * 2, r * 2 + 2).map((b) => (
+							<View key={b.id} className="flex-1">
+								<BookmarkCard b={b} {...cardProps} />
+							</View>
+						))}
+						{r * 2 + 1 === shown.length && <View className="flex-1" />}
+					</View>
 				))}
 			</View>
 		);
