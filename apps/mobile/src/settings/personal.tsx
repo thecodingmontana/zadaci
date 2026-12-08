@@ -1,6 +1,7 @@
+import { Directory } from "expo-file-system";
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import {
 	ACCOUNT_DELETION,
 	DELETE_MY_ACCOUNT,
@@ -17,6 +18,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
+import { SITE_URL } from "@/lib/config";
 import { pickAndUploadPicture } from "@/lib/picture";
 import { pushStatus, registerForPush, unregisterPush } from "@/lib/push";
 import { useQuery } from "@/lib/query";
@@ -462,6 +464,34 @@ export function ProfileSection({ me, title, reload }: SectionProps) {
 }
 
 /** Download everything that's yours, or delete your account (it explains what happens first). */
+/** The website's /api/account/export, fetched as you and saved in a folder you pick. */
+async function downloadData() {
+	if (Platform.OS === "web") return void openOnWebsite("/api/account/export");
+	let dir: Directory;
+	try {
+		dir = await Directory.pickDirectoryAsync();
+	} catch {
+		return; // closed the folder picker
+	}
+	const name = `zadaci-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+	await toast
+		.promise(
+			(async () => {
+				const res = await fetch(`${SITE_URL}/api/account/export`, {
+					headers: { cookie: await authClient.getCookie() },
+				});
+				if (!res.ok) throw new Error(await res.text());
+				await dir.createFile(name, "application/json").write(await res.text());
+			})(),
+			{
+				loading: "Getting your data…",
+				success: `Saved ${name}`,
+				error: "Couldn't download your data",
+			},
+		)
+		.catch(() => {});
+}
+
 function YourData({ email }: { email: string }) {
 	const q = useQ();
 	const deletion = useQuery(ACCOUNT_DELETION, {});
@@ -475,12 +505,7 @@ function YourData({ email }: { email: string }) {
 				d="Your profile, workspaces, assigned tasks, comments, notes, bookmarks and assistant chats, as one JSON file."
 			>
 				<View className="flex-row">
-					{/* the file is made for the signed-in browser: it downloads there */}
-					<Button
-						variant="outline"
-						size="sm"
-						onPress={() => openOnWebsite("/api/account/export")}
-					>
+					<Button variant="outline" size="sm" onPress={downloadData}>
 						<Icon name="solar:download-minimalistic-linear" size={14} />
 						<Button.Label>Download</Button.Label>
 					</Button>
