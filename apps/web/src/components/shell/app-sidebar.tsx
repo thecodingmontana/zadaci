@@ -31,6 +31,7 @@ import { useCommandMenu, useModKey } from "./command-menu";
 import {
 	CreditsModal,
 	REPO_URL,
+	SPONSOR_URL,
 	SUPPORT_EMAIL,
 	supportMailto,
 } from "./credits";
@@ -616,6 +617,20 @@ export function AppSidebar({
 							}
 						>
 							Source code on GitHub
+						</MenuItem>
+						<MenuItem
+							icon="icon-[solar--heart-linear]"
+							onSelect={() =>
+								window.open(SPONSOR_URL, "_blank", "noopener,noreferrer")
+							}
+							r={
+								<span
+									className="icon-[solar--arrow-right-up-linear] size-3 faint"
+									aria-hidden="true"
+								/>
+							}
+						>
+							Sponsor Zadaci
 						</MenuItem>
 						<MenuItem
 							icon="icon-[hugeicons--favourite]"
