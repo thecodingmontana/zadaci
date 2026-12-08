@@ -1,7 +1,16 @@
 import * as Clipboard from "expo-clipboard";
+import { router } from "expo-router";
 import { Button, Spinner, useThemeColor } from "heroui-native";
-import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { type ReactNode, useState } from "react";
+import {
+	Modal,
+	Pressable,
+	ScrollView,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
 	ARCHIVE_PROJECT,
 	DELETE_PROJECT,
@@ -121,7 +130,7 @@ function changeRole(slug: string, m: SettingsMember, role: string, edit: Edit) {
 }
 
 /** Role pill: fixed for the owner and non-admins, a role picker for admins. */
-function MemberRole({
+export function MemberRole({
 	slug,
 	m,
 	canAdmin,
@@ -165,14 +174,17 @@ function MemberRole({
 }
 
 /** The member "…" menu. */
-function MemberActions({
+export function MemberActions({
 	slug,
 	m,
 	canAdmin,
+	openTasks = 0,
 }: {
 	slug: string;
 	m: SettingsMember;
 	canAdmin: boolean;
+	/** said in the remove confirmation: they become unassigned */
+	openTasks?: number;
 }) {
 	const edit = useEdit(SETTINGS, { slug });
 	const q = useQ();
@@ -196,6 +208,22 @@ function MemberActions({
 						name: "Copy email",
 						icon: <Icon name="solar:letter-linear" size={14} color={q.text2} />,
 					},
+					// the website's "Change role…" submenu, as choices in the same menu
+					...(manage
+						? ROLE_CHOICES.map((r, i) => ({
+								id: `role:${r}`,
+								name: `Role: ${ROLE_LABEL[r]}`,
+								on: m.role === r,
+								separator: i === 0,
+								icon: (
+									<Icon
+										name="solar:shield-user-linear"
+										size={14}
+										color={q.text2}
+									/>
+								),
+							}))
+						: []),
 					...(manage
 						? [
 								{
@@ -214,8 +242,10 @@ function MemberActions({
 						: []),
 				]}
 				onPick={(id) => {
-					// shortcut: the profile opens on the website until the app has member pages
-					if (id === "profile") openOnWebsite(`/w/${slug}/members/${m.id}`);
+					if (id === "profile")
+						router.push({ pathname: "/members/[id]", params: { id: m.id } });
+					if (id.startsWith("role:"))
+						changeRole(slug, m, id.slice("role:".length), edit);
 					if (id === "email")
 						void toast.promise(Clipboard.setStringAsync(m.email), {
 							loading: "Copying email…",
@@ -229,7 +259,7 @@ function MemberActions({
 				open={removing}
 				onOpenChange={setRemoving}
 				title={`Remove ${m.name}?`}
-				body={`${m.name} will lose access to this workspace immediately.`}
+				body={`${m.name} will lose access to this workspace immediately.${openTasks ? ` Their ${openTasks} open task${openTasks > 1 ? "s" : ""} will become unassigned.` : ""}`}
 				ok="Remove member"
 				danger
 				onConfirm={() =>
@@ -256,7 +286,7 @@ function MemberActions({
 }
 
 /** Resend and Revoke for a pending invite. */
-function InviteActions({ slug, id }: { slug: string; id: string }) {
+export function InviteActions({ slug, id }: { slug: string; id: string }) {
 	const edit = useEdit(SETTINGS, { slug });
 	const [resending, setResending] = useState(false);
 	return (
@@ -332,7 +362,7 @@ export function MembersSection({
 				<Button
 					size="sm"
 					variant="outline"
-					onPress={() => openOnWebsite(`/w/${slug}/members`)}
+					onPress={() => router.push("/members")}
 				>
 					<Button.Label>Open member directory</Button.Label>
 				</Button>
@@ -425,7 +455,7 @@ export function MembersSection({
 }
 
 /** "Invite to …": emails, a role and a team, as the website's invite modal. */
-function InviteSheet({
+export function InviteSheet({
 	slug,
 	workspace,
 	reload,
@@ -496,253 +526,282 @@ function InviteSheet({
 		: " and can't create projects.";
 
 	return (
-		<Sheet
-			title={`Invite to ${workspace.name}`}
-			busy={busy}
-			onClose={onClose}
-			footer={
-				<>
-					<Button size="lg" onPress={submit} isDisabled={busy}>
-						{busy ? (
-							<Spinner color={onAccent} />
-						) : (
-							<Button.Label>Send invites</Button.Label>
-						)}
-					</Button>
-					{/* the server only sends the link to people who may invite members */}
-					{!!workspace.inviteCode && (
-						<Button
-							size="lg"
-							variant="ghost"
-							onPress={() =>
-								void toast.promise(
-									Clipboard.setStringAsync(
-										`${SITE_URL}/join/${workspace.inviteCode}`,
-									),
-									{
-										loading: "Copying invite link…",
-										success: "Invite link copied",
-										error: "Couldn't copy the invite link",
-									},
-								)
-							}
-						>
-							<Icon name="solar:link-linear" size={15} color={accent} />
-							<Button.Label>Copy invite link</Button.Label>
-						</Button>
-					)}
-					<Button
-						size="lg"
-						variant="outline"
-						onPress={onClose}
-						isDisabled={busy}
+		<Modal transparent visible animationType="none" onRequestClose={onClose}>
+			<GestureHandlerRootView style={{ flex: 1 }}>
+				<Sheet
+					title={`Invite to ${workspace.name}`}
+					busy={busy}
+					onClose={onClose}
+					footer={
+						<>
+							<Button size="lg" onPress={submit} isDisabled={busy}>
+								{busy ? (
+									<Spinner color={onAccent} />
+								) : (
+									<Button.Label>Send invites</Button.Label>
+								)}
+							</Button>
+							{/* the server only sends the link to people who may invite members */}
+							{!!workspace.inviteCode && (
+								<Button
+									size="lg"
+									variant="ghost"
+									onPress={() =>
+										void toast.promise(
+											Clipboard.setStringAsync(
+												`${SITE_URL}/join/${workspace.inviteCode}`,
+											),
+											{
+												loading: "Copying invite link…",
+												success: "Invite link copied",
+												error: "Couldn't copy the invite link",
+											},
+										)
+									}
+								>
+									<Icon name="solar:link-linear" size={15} color={accent} />
+									<Button.Label>Copy invite link</Button.Label>
+								</Button>
+							)}
+							<Button
+								size="lg"
+								variant="outline"
+								onPress={onClose}
+								isDisabled={busy}
+							>
+								<Button.Label>Cancel</Button.Label>
+							</Button>
+						</>
+					}
+				>
+					<ScrollView
+						contentContainerClassName="gap-4 px-4 pb-4"
+						keyboardShouldPersistTaps="handled"
 					>
-						<Button.Label>Cancel</Button.Label>
-					</Button>
-				</>
-			}
-		>
-			<ScrollView
-				contentContainerClassName="gap-4 px-4 pb-4"
-				keyboardShouldPersistTaps="handled"
-			>
-				<Text className="-mt-1 font-normal text-sm" style={{ color: q.text2 }}>
-					We'll email each person a link to join.
-				</Text>
-				<View className="gap-1.5">
-					<Text className="font-medium text-sm text-foreground">
-						Email addresses
-					</Text>
-					<TextInput
-						accessibilityLabel="Email addresses"
-						placeholder="name@company.com, another@company.com"
-						placeholderTextColor={q.text3}
-						value={raw}
-						onChangeText={(v) => {
-							setRaw(v);
-							if (err) setErr("");
-						}}
-						multiline
-						autoFocus
-						autoCapitalize="none"
-						autoCorrect={false}
-						keyboardType="email-address"
-						textAlignVertical="top"
-						className="min-h-[76px] rounded-lg border border-border bg-field px-3 py-2.5 font-normal text-sm text-foreground"
-						style={{ ...noOutline, ...(err && { borderColor: danger }) }}
-					/>
-					{err ? (
-						<View
-							className="flex-row items-center gap-1"
-							accessibilityLiveRegion="polite"
+						<Text
+							className="-mt-1 font-normal text-sm"
+							style={{ color: q.text2 }}
 						>
-							<Icon
-								name="solar:danger-circle-linear"
-								size={12}
-								color={danger}
+							We'll email each person a link to join.
+						</Text>
+						<View className="gap-1.5">
+							<Text className="font-medium text-sm text-foreground">
+								Email addresses
+							</Text>
+							<TextInput
+								accessibilityLabel="Email addresses"
+								placeholder="name@company.com, another@company.com"
+								placeholderTextColor={q.text3}
+								value={raw}
+								onChangeText={(v) => {
+									setRaw(v);
+									if (err) setErr("");
+								}}
+								multiline
+								autoFocus
+								autoCapitalize="none"
+								autoCorrect={false}
+								keyboardType="email-address"
+								textAlignVertical="top"
+								className="min-h-[76px] rounded-lg border border-border bg-field px-3 py-2.5 font-normal text-sm text-foreground"
+								style={{ ...noOutline, ...(err && { borderColor: danger }) }}
 							/>
-							<Text className="flex-1 font-normal text-xs text-danger">
-								{err}
+							{err ? (
+								<View
+									className="flex-row items-center gap-1"
+									accessibilityLiveRegion="polite"
+								>
+									<Icon
+										name="solar:danger-circle-linear"
+										size={12}
+										color={danger}
+									/>
+									<Text className="flex-1 font-normal text-xs text-danger">
+										{err}
+									</Text>
+								</View>
+							) : (
+								<Text
+									className="font-normal text-xs"
+									style={{ color: q.text3 }}
+								>
+									Separate multiple addresses with commas.
+								</Text>
+							)}
+						</View>
+						<View className="gap-1.5">
+							<Text className="font-medium text-sm text-foreground">Role</Text>
+							<Select
+								value={role}
+								options={roles}
+								onChange={setRole}
+								label="Role"
+							/>
+						</View>
+						<View className="gap-1.5">
+							<Text className="font-medium text-sm text-foreground">Team</Text>
+							<Select
+								value={teamId}
+								options={[
+									["", "No team"],
+									...workspace.teams.map((t) => [t.id, t.name] as const),
+								]}
+								onChange={setTeamId}
+								label="Team"
+							/>
+						</View>
+						<View
+							className="flex-row gap-2 rounded-xl p-3"
+							style={{ backgroundColor: `${accent}14` }}
+						>
+							<Icon name="solar:info-circle-linear" size={14} color={accent} />
+							<Text
+								className="flex-1 font-normal text-[12.5px] leading-5"
+								style={{ color: q.text2 }}
+							>
+								<Text className="font-semibold text-foreground">Guests</Text>{" "}
+								{guestsSee}
+								{guestsCreate} See Settings → Permissions.
 							</Text>
 						</View>
-					) : (
-						<Text className="font-normal text-xs" style={{ color: q.text3 }}>
-							Separate multiple addresses with commas.
-						</Text>
-					)}
-				</View>
-				<View className="gap-1.5">
-					<Text className="font-medium text-sm text-foreground">Role</Text>
-					<Select
-						value={role}
-						options={roles}
-						onChange={setRole}
-						label="Role"
-					/>
-				</View>
-				<View className="gap-1.5">
-					<Text className="font-medium text-sm text-foreground">Team</Text>
-					<Select
-						value={teamId}
-						options={[
-							["", "No team"],
-							...workspace.teams.map((t) => [t.id, t.name] as const),
-						]}
-						onChange={setTeamId}
-						label="Team"
-					/>
-				</View>
-				<View
-					className="flex-row gap-2 rounded-xl p-3"
-					style={{ backgroundColor: `${accent}14` }}
-				>
-					<Icon name="solar:info-circle-linear" size={14} color={accent} />
-					<Text
-						className="flex-1 font-normal text-[12.5px] leading-5"
-						style={{ color: q.text2 }}
-					>
-						<Text className="font-semibold text-foreground">Guests</Text>{" "}
-						{guestsSee}
-						{guestsCreate} See Settings → Permissions.
-					</Text>
-				</View>
-			</ScrollView>
-		</Sheet>
+					</ScrollView>
+				</Sheet>
+			</GestureHandlerRootView>
+		</Modal>
 	);
 }
 
-export function TeamsSection({ slug, workspace, title }: SectionProps) {
-	const q = useQ();
-	const onAccent = useThemeColor("accent-foreground");
+export function TeamsSection({ workspace, title }: SectionProps) {
 	const canCreate = can(workspace.role, "manageTeams", workspace.settings);
 	return (
 		<>
 			<SettingsHeader title={title} lead="Teams group people and projects." />
-			{workspace.teams.length ? (
-				<View className="gap-3">
-					{workspace.teams.map((t) => {
-						const c = projectColor(t.color ?? "teal");
-						return (
-							<Pressable
-								key={t.id}
-								accessibilityRole="link"
-								// shortcut: a team's page opens on the website until the app has it
-								onPress={() => openOnWebsite(`/w/${slug}/teams/${t.id}`)}
-								className="gap-2.5 rounded-2xl border border-border bg-surface p-4"
-							>
-								<View className="flex-row items-center gap-2.5">
-									<View
-										className="size-7 items-center justify-center rounded-lg"
-										style={{ backgroundColor: `${c}22` }}
-									>
-										<Icon
-											name={iconOf(
-												t.icon ?? "icon-[solar--users-group-rounded-linear]",
-											)}
-											size={15}
-											color={c}
-										/>
-									</View>
-									<Text className="flex-1 font-semibold text-sm text-foreground">
-										{t.name}
-									</Text>
-								</View>
-								{!!t.description && (
-									<Text
-										className="font-normal text-[12.5px] leading-5"
-										style={{ color: q.text2 }}
-									>
-										{t.description}
-									</Text>
-								)}
-								<View className="flex-row gap-4">
-									<View className="flex-row items-center gap-1">
-										<Icon
-											name="solar:users-group-rounded-linear"
-											size={12}
-											color={q.text3}
-										/>
-										<Text
-											className="font-normal text-xs"
-											style={{ color: q.text3 }}
-										>
-											{count(t.memberCount, "member")}
-										</Text>
-									</View>
-									<View className="flex-row items-center gap-1">
-										<Icon
-											name="solar:folder-linear"
-											size={12}
-											color={q.text3}
-										/>
-										<Text
-											className="font-normal text-xs"
-											style={{ color: q.text3 }}
-										>
-											{count(t.projectCount, "project")}
-										</Text>
-									</View>
-								</View>
-							</Pressable>
-						);
-					})}
-				</View>
-			) : (
-				<View className="items-center gap-2 rounded-2xl border border-border bg-surface px-6 py-8">
-					<View
-						className="size-11 items-center justify-center rounded-xl"
-						style={{ backgroundColor: q.surface2 }}
-					>
-						<Icon
-							name="solar:users-group-rounded-linear"
-							size={22}
-							color={q.text2}
-						/>
-					</View>
-					<Text className="font-semibold text-[14px] text-foreground">
-						No teams yet
-					</Text>
-					<Text
-						className="text-center font-normal text-sm"
-						style={{ color: q.text2 }}
-					>
-						{canCreate
-							? "Create a team to group people and give projects an owner."
-							: "An admin can create teams to group people and projects."}
-					</Text>
-					{canCreate && (
-						<Button
-							size="sm"
-							onPress={() => openOnWebsite(`/w/${slug}/teams`)}
-							className="mt-1"
-						>
-							<Icon name="hugeicons:plus-sign" size={13} color={onAccent} />
-							<Button.Label>New team</Button.Label>
-						</Button>
-					)}
-				</View>
-			)}
+			<TeamCards
+				teams={workspace.teams}
+				canCreate={canCreate}
+				onCreate={() => router.push("/teams")}
+			/>
 		</>
+	);
+}
+
+/** The teams as cards (the website's TeamsGrid), each opening its page; an empty state if none. */
+export function TeamCards({
+	teams,
+	canCreate,
+	onCreate,
+	avatars,
+}: {
+	teams: Workspace["teams"];
+	/** may this person make teams (the empty state offers it) */
+	canCreate: boolean;
+	onCreate: () => void;
+	avatars?: (teamId: string) => ReactNode;
+}) {
+	const q = useQ();
+	const onAccent = useThemeColor("accent-foreground");
+	return teams.length ? (
+		<View className="gap-3">
+			{teams.map((t) => {
+				const c = projectColor(t.color ?? "teal");
+				return (
+					<Pressable
+						key={t.id}
+						accessibilityRole="link"
+						onPress={() =>
+							router.push({ pathname: "/teams/[id]", params: { id: t.id } })
+						}
+						className="gap-2.5 rounded-2xl border border-border bg-surface p-4"
+					>
+						<View className="flex-row items-center gap-2.5">
+							<View
+								className="size-7 items-center justify-center rounded-lg"
+								style={{ backgroundColor: `${c}22` }}
+							>
+								<Icon
+									name={iconOf(
+										t.icon ?? "icon-[solar--users-group-rounded-linear]",
+									)}
+									size={15}
+									color={c}
+								/>
+							</View>
+							<Text className="flex-1 font-semibold text-sm text-foreground">
+								{t.name}
+							</Text>
+						</View>
+						{!!t.description && (
+							<Text
+								className="font-normal text-[12.5px] leading-5"
+								style={{ color: q.text2 }}
+							>
+								{t.description}
+							</Text>
+						)}
+						<View className="flex-row items-center gap-4">
+							<View className="flex-row items-center gap-1">
+								<Icon
+									name="solar:users-group-rounded-linear"
+									size={12}
+									color={q.text3}
+								/>
+								<Text
+									className="font-normal text-xs"
+									style={{ color: q.text3 }}
+								>
+									{count(t.memberCount, "member")}
+								</Text>
+							</View>
+							<View className="flex-row items-center gap-1">
+								<Icon name="solar:folder-linear" size={12} color={q.text3} />
+								<Text
+									className="font-normal text-xs"
+									style={{ color: q.text3 }}
+								>
+									{count(t.projectCount, "project")}
+								</Text>
+							</View>
+							{avatars && (
+								<>
+									<View className="flex-1" />
+									{avatars(t.id)}
+								</>
+							)}
+						</View>
+					</Pressable>
+				);
+			})}
+		</View>
+	) : (
+		<View className="items-center gap-2 rounded-2xl border border-border bg-surface px-6 py-8">
+			<View
+				className="size-11 items-center justify-center rounded-xl"
+				style={{ backgroundColor: q.surface2 }}
+			>
+				<Icon
+					name="solar:users-group-rounded-linear"
+					size={22}
+					color={q.text2}
+				/>
+			</View>
+			<Text className="font-semibold text-[14px] text-foreground">
+				No teams yet
+			</Text>
+			<Text
+				className="text-center font-normal text-sm"
+				style={{ color: q.text2 }}
+			>
+				{canCreate
+					? "Create a team to group people and give projects an owner."
+					: "An admin can create teams to group people and projects."}
+			</Text>
+			{canCreate && (
+				<Button size="sm" onPress={onCreate} className="mt-1">
+					<Icon name="hugeicons:plus-sign" size={13} color={onAccent} />
+					<Button.Label>New team</Button.Label>
+				</Button>
+			)}
+		</View>
 	);
 }
 
@@ -1141,7 +1200,7 @@ function Check({
  * What each role can do, from the rules the server enforces. With `onChange`, an admin can tick or
  * untick a role (except the owner's column and locked rows).
  */
-function PermissionsTable({
+export function PermissionsTable({
 	settings,
 	onChange,
 }: {
