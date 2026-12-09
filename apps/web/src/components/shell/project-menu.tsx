@@ -17,7 +17,9 @@ import {
 	ARCHIVE_PROJECT,
 	DELETE_PROJECT,
 	DUPLICATE_PROJECT,
+	INTAKE_FORM,
 	MOVE_PROJECT,
+	SET_INTAKE_FORM,
 	SET_PROJECT_TEMPLATE,
 	type ShellProject,
 	TASK_EMAIL,
@@ -242,6 +244,34 @@ export function ProjectMenu({
 							}}
 						>
 							Copy address for emailing tasks
+						</MenuItem>
+					)}
+					{canEdit && (
+						<MenuItem
+							icon="icon-[solar--clipboard-list-linear]"
+							onSelect={async () => {
+								// the link if it's on; otherwise turn it on (answers become tasks made as you)
+								const { data } = await client
+									.query({
+										query: INTAKE_FORM,
+										variables: vars,
+										fetchPolicy: "network-only",
+									})
+									.catch(() => ({ data: undefined }));
+								const url =
+									data?.workspace?.project?.intakeForm ??
+									(await client
+										.mutate({
+											mutation: SET_INTAKE_FORM,
+											variables: { ...vars, on: true },
+										})
+										.then((r) => r.data?.setIntakeForm)
+										.catch(() => null));
+								if (url) copy(url, "form link");
+								else toast.error("Couldn't turn the form on");
+							}}
+						>
+							Copy intake form link
 						</MenuItem>
 					)}
 					<MenuItem

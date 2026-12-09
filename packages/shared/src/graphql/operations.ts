@@ -619,6 +619,36 @@ export const DUPLICATE_PROJECT: TypedDocumentNode<
 	}
 `;
 
+/** the project's public intake form link, or null while it's off */
+export const INTAKE_FORM: TypedDocumentNode<
+	{
+		workspace: {
+			id: string;
+			project: { id: string; intakeForm: string | null } | null;
+		} | null;
+	},
+	ProjectVars
+> = gql`
+	query IntakeForm($slug: String!, $projectId: ID!) {
+		workspace(slug: $slug) {
+			id
+			project(id: $projectId) {
+				id
+				intakeForm
+			}
+		}
+	}
+`;
+
+export const SET_INTAKE_FORM: TypedDocumentNode<
+	{ setIntakeForm: string | null },
+	ProjectVars & { on: boolean }
+> = gql`
+	mutation SetIntakeForm($slug: String!, $projectId: ID!, $on: Boolean!) {
+		setIntakeForm(slug: $slug, projectId: $projectId, on: $on)
+	}
+`;
+
 export const SET_PROJECT_TEMPLATE: TypedDocumentNode<
 	{ setProjectTemplate: { id: string; isTemplate: boolean } },
 	ProjectVars & { template: boolean }
