@@ -24,6 +24,14 @@ Thanks for wanting to help. Bug reports, ideas, docs fixes and code are all welc
 6. **New GraphQL fields:** check the user's workspace and permissions in the resolver (see `packages/shared/src/lib/permissions.ts`), and validate input with Zod.
 7. Add or update a test in `tests/` when you change behaviour, especially permissions, data writes or anything security-related.
 
+## Working with an AI agent
+
+AI coding agents (Claude Code, Cursor, Codex and others) are welcome. A few things help:
+
+- **Track the work in Zadaci.** Connect the agent to Zadaci's MCP server at `https://zadaci.vercel.app/api/mcp` and have it plan in your own workspace: a task when the work starts, done when it ships, and open tasks for anything left over. It acts with your permissions, nothing more.
+- **Let it read the repo's rules.** [CLAUDE.md](CLAUDE.md) has the conventions agents follow here (commits, changelog, the mobile app's data and loading rules, theme colours), and [AGENTS.md](AGENTS.md) points them to the TanStack guidance for each library.
+- **You own the pull request.** Read the diff, run the checks below, and test anything visible yourself before opening it.
+
 ## Checks to run
 
 ```bash

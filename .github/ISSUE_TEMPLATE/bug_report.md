@@ -19,7 +19,8 @@ What should have happened instead.
 If it helps, add some.
 
 **Where**
-- Browser and version:
+- Website: browser and version
+- Android app: version (on the More tab, beside Check for updates)
 - Device / OS:
 - Page or URL (without private data):
 
