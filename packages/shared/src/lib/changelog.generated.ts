@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title: "Your own messages to Zad show their text again",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "website",
 		title:
