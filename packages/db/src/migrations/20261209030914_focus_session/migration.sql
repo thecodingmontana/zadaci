@@ -1,0 +1,1 @@
+ALTER TABLE "app_time_entry" ADD COLUMN "focus_until" timestamp with time zone;

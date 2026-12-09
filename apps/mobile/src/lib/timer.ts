@@ -3,7 +3,7 @@ import { Platform } from "react-native";
 import type { RunningTimer } from "@zadaci/shared/graphql/operations";
 
 // Your running timer in the phone's notification bar: the task, a clock Android counts by itself
-// (patches/expo-notifications: `timerFrom`), and Stop; once stopped, Start again. The server sends
+// (patches/expo-notifications: `timerFrom`, or down to `timerTo` for a focus session), and Stop; once stopped, Start again. The server sends
 // the same notification (apps/api pushTimer, same id) after every start and stop from any
 // device; the app also posts it itself, so it shows at once and without Firebase.
 
@@ -27,7 +27,12 @@ const taskUrl = (slug: string, t: { projectId: string; taskId: string }) =>
 	`/w/${slug}/p/${t.projectId}?task=${t.taskId}`;
 
 /** Shows the running timer, or takes a running one down (a "stopped" notice from the server stays). */
-export async function showTimer(slug: string, timer: RunningTimer | null) {
+export async function showTimer(
+	slug: string,
+	timer:
+		| (Omit<RunningTimer, "focusUntil"> & { focusUntil?: string | null })
+		| null,
+) {
 	if (Platform.OS !== "android") return;
 	if (!timer) {
 		const shown = await Notifications.getPresentedNotificationsAsync().catch(
@@ -41,12 +46,15 @@ export async function showTimer(slug: string, timer: RunningTimer | null) {
 		if (running) await Notifications.dismissNotificationAsync(TIMER_ID);
 		return;
 	}
+	const until = timer.focusUntil ? Date.parse(timer.focusUntil) : 0;
+	// a focus session that's already over isn't running
+	if (timer.focusUntil && until <= Date.now()) return showTimer(slug, null);
 	await timerChannel();
 	await Notifications.scheduleNotificationAsync({
 		identifier: TIMER_ID,
 		content: {
 			title: timer.taskName,
-			body: "Timer running",
+			body: until ? "Focusing" : "Timer running",
 			sticky: true,
 			autoDismiss: false,
 			categoryIdentifier: "timer",
@@ -55,7 +63,10 @@ export async function showTimer(slug: string, timer: RunningTimer | null) {
 				taskId: timer.taskId,
 				projectId: timer.projectId,
 				url: taskUrl(slug, timer),
-				timerFrom: Date.parse(timer.startedAt),
+				// a focus session counts down to its end and goes away then
+				...(until
+					? { timerTo: until }
+					: { timerFrom: Date.parse(timer.startedAt) }),
 			},
 		},
 		trigger: { channelId: CHANNEL },

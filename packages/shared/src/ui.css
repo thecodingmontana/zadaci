@@ -1535,59 +1535,219 @@ kbd,
 	min-width: 0;
 }
 
-/* the running timer in the top bar (apps/web components/shell/running-timer.tsx) */
-.timer-pill {
-	display: flex;
-	align-items: center;
-	gap: 2px;
-	height: var(--q-h-sm);
-	padding-left: 9px;
-	border-radius: var(--q-r-sm);
-	border: 1px solid color-mix(in srgb, var(--q-green) 35%, var(--q-border));
-	background: color-mix(in srgb, var(--q-green) 8%, var(--q-surface));
-	font-size: var(--q-fs-sm);
-	min-width: 0;
+/* focus (Pomodoro) and the stopwatch, floating bottom right (apps/web components/shell/focus-widget.tsx) */
+.focus-fab,
+.focus-card {
+	position: fixed;
+	right: 20px;
+	bottom: 20px;
+	/* under the task drawer and dialogs, over the page */
+	z-index: 40;
+	background: var(--q-surface);
+	box-shadow: var(--q-shadow-pop);
 }
-.timer-pill .ibtn {
-	height: calc(var(--q-h-sm) - 2px);
-	width: calc(var(--q-h-sm) - 2px);
-}
-.timer-pill-task {
-	display: flex;
+.focus-fab {
+	height: 44px;
+	min-width: 44px;
+	padding: 0 14px;
+	border-radius: 999px;
+	display: inline-flex;
 	align-items: center;
-	gap: 7px;
-	min-width: 0;
-	max-width: 240px;
+	justify-content: center;
+	gap: 8px;
+	color: var(--q-text-2);
+	transition:
+		color var(--q-dur),
+		transform var(--q-dur);
+}
+.focus-fab:not(.live) {
+	padding: 0;
+}
+.focus-fab:hover {
 	color: var(--q-text);
+	transform: translateY(-1px);
 }
-.timer-pill-dot {
+.focus-fab.live {
+	border: 1px solid color-mix(in srgb, var(--focus-tint) 35%, var(--q-border));
+}
+.focus-fab,
+.focus-card,
+.focus-phase {
+	--focus-tint: var(--q-green);
+}
+.focus-fab.rest,
+.focus-phase.rest {
+	--focus-tint: var(--q-blue);
+}
+.focus-fab-clock {
+	color: var(--focus-tint);
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	font-size: var(--q-fs);
+}
+.focus-dot {
 	width: 7px;
 	height: 7px;
 	flex-shrink: 0;
 	border-radius: 50%;
-	background: var(--q-green);
-	animation: timer-beat 1.6s ease-in-out infinite;
+	background: var(--focus-tint);
+	animation: focus-beat 1.6s ease-in-out infinite;
 }
-.timer-pill-clock {
-	flex-shrink: 0;
-	color: var(--q-green);
-	font-variant-numeric: tabular-nums;
-	font-weight: 500;
-}
-@keyframes timer-beat {
+@keyframes focus-beat {
 	50% {
 		opacity: 0.35;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.timer-pill-dot {
+	.focus-dot {
 		animation: none;
 	}
 }
-/* phones: the clock and Stop are enough */
-@media (max-width: 900px) {
-	.timer-pill-task .trunc {
-		display: none;
+.focus-card {
+	width: min(320px, calc(100vw - 32px));
+	border-radius: var(--q-r-lg);
+	display: flex;
+	flex-direction: column;
+	font-size: var(--q-fs);
+	animation: popIn var(--q-dur) ease-out;
+	transform-origin: bottom right;
+}
+.focus-head {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 8px 8px 0 12px;
+}
+.focus-head .ibtn {
+	width: var(--q-h-sm);
+	height: var(--q-h-sm);
+}
+.focus-phase {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: var(--q-fs-sm);
+	font-weight: 500;
+	color: var(--focus-tint);
+}
+.focus-body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 12px;
+}
+.focus-task {
+	color: var(--q-text-2);
+	font-size: var(--q-fs-sm);
+	text-align: center;
+}
+.focus-task:hover {
+	color: var(--q-text);
+	text-decoration: underline;
+}
+.focus-clock {
+	text-align: center;
+	font-size: 44px;
+	line-height: 1.1;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	color: var(--q-text);
+}
+.focus-round {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+}
+.focus-round span {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--q-surface-3);
+}
+.focus-round span.done {
+	background: var(--q-green);
+}
+.focus-acts {
+	display: flex;
+	justify-content: center;
+}
+.focus-tasks {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	max-height: 196px;
+	overflow-y: auto;
+	margin: 0 -4px;
+}
+.focus-tasks li {
+	display: flex;
+	min-height: 30px;
+	align-items: center;
+	padding: 0 4px;
+}
+.focus-tasks button {
+	width: 100%;
+	min-width: 0;
+	display: flex;
+	height: 30px;
+	align-items: center;
+	padding: 0 8px;
+	border-radius: var(--q-r-sm);
+	color: var(--q-text-2);
+	text-align: left;
+}
+.focus-tasks button:hover {
+	background: var(--q-surface-2);
+	color: var(--q-text);
+}
+.focus-tasks button.on {
+	background: var(--q-green-soft);
+	color: var(--q-text);
+}
+.focus-empty {
+	color: var(--q-text-3);
+	font-size: var(--q-fs-sm);
+	padding: 6px 8px !important;
+}
+.focus-lengths {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px;
+}
+.focus-length {
+	display: grid;
+	grid-template-columns: 1fr 72px 56px;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--q-fs-sm);
+	color: var(--q-text);
+}
+.focus-length .input {
+	height: var(--q-h-sm);
+	text-align: right;
+}
+.focus-foot {
+	border-top: 1px solid var(--q-border);
+	padding: 8px 12px;
+	font-size: var(--q-fs-xs);
+	color: var(--q-text-3);
+	text-align: center;
+}
+/* the chat's message box is at the bottom edge: stay above its Send button */
+body:has(.page.flush.chat) :is(.focus-fab, .focus-card) {
+	bottom: 92px;
+}
+/* phones: above the bottom tab bar and the home bar */
+@media (max-width: 640px) {
+	.focus-fab,
+	.focus-card {
+		right: 12px;
+		bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+	}
+	body:has(.page.flush.chat) :is(.focus-fab, .focus-card) {
+		bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 	}
 }
 

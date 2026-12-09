@@ -2019,10 +2019,10 @@ export const PROJECT_EXISTS: TypedDocumentNode<
 
 export const START_TIMER: TypedDocumentNode<
 	{ startTimer: boolean },
-	{ slug: string; taskId: string }
+	{ slug: string; taskId: string; focusMinutes?: number | null }
 > = gql`
-	mutation StartTimer($slug: String!, $taskId: ID!) {
-		startTimer(slug: $slug, taskId: $taskId)
+	mutation StartTimer($slug: String!, $taskId: ID!, $focusMinutes: Int) {
+		startTimer(slug: $slug, taskId: $taskId, focusMinutes: $focusMinutes)
 	}
 `;
 
@@ -2040,9 +2040,11 @@ export type RunningTimer = {
 	taskName: string;
 	projectId: string;
 	startedAt: string;
+	/** when a focus session ends on its own; null for a stopwatch */
+	focusUntil: string | null;
 };
 
-/** The viewer's running timer (the top bar, the tab title, the phone's notification). */
+/** The viewer's running timer (the focus widget, the tab title, the phone's notification). */
 export const MY_TIMER: TypedDocumentNode<
 	{ workspace: { id: string; myTimer: RunningTimer | null } | null },
 	{ slug: string }
@@ -2055,6 +2057,28 @@ export const MY_TIMER: TypedDocumentNode<
 				taskName
 				projectId
 				startedAt
+				focusUntil
+			}
+		}
+	}
+`;
+
+/** The viewer's focus sessions since `since` (their local midnight: today's focus). */
+export const MY_FOCUS: TypedDocumentNode<
+	{
+		workspace: {
+			id: string;
+			myFocus: { seconds: number; sessions: number };
+		} | null;
+	},
+	{ slug: string; since: string }
+> = gql`
+	query MyFocus($slug: String!, $since: String!) {
+		workspace(slug: $slug) {
+			id
+			myFocus(since: $since) {
+				seconds
+				sessions
 			}
 		}
 	}

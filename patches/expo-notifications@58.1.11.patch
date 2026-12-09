@@ -2,7 +2,7 @@ diff --git a/android/src/main/java/expo/modules/notifications/notifications/pres
 index 769b5522b9e20caba4b4bebd50a7817759be1eff..27c3697b1bb24cb329480d033b97cba7be14cc26 100644
 --- a/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
 +++ b/android/src/main/java/expo/modules/notifications/notifications/presentation/builders/ExpoNotificationBuilder.kt
-@@ -119,6 +119,13 @@ open class ExpoNotificationBuilder(
+@@ -119,6 +119,21 @@ open class ExpoNotificationBuilder(
        builder.setDeleteIntent(NotificationsService.createGroupedNotificationDeletedIntent(context, notification))
      }
  
@@ -11,6 +11,14 @@ index 769b5522b9e20caba4b4bebd50a7817759be1eff..27c3697b1bb24cb329480d033b97cba7
 +      builder.setWhen(it)
 +      builder.setShowWhen(true)
 +      builder.setUsesChronometer(true)
++    }
++    // Zadaci: a focus session counts down to `timerTo` (ms) and goes away when it's over
++    content.body?.optLong("timerTo", 0L)?.takeIf { it > System.currentTimeMillis() }?.let {
++      builder.setWhen(it)
++      builder.setShowWhen(true)
++      builder.setUsesChronometer(true)
++      builder.setChronometerCountDown(true)
++      builder.setTimeoutAfter(it - System.currentTimeMillis())
 +    }
 +
      if (content.body != null) {

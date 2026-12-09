@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "820517c4-7d66-4298-83bb-f7b718e6154e",
+  "prevIds": [
+    "a1960b42-4e54-4e4f-80e7-c32f4606311e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "app_time_entry",
+        "focus_until"
+      ],
+      "writes": [
+        "s|col|public.app_time_entry.focus_until",
+        "n|col|public.app_time_entry.focus_until",
+        "e|col|public.app_time_entry.focus_until"
+      ],
+      "reads": [
+        "n|tbl|public.app_time_entry",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_time_entry",
+        "name": "focus_until",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
