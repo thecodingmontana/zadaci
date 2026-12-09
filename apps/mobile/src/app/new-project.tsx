@@ -2,13 +2,19 @@ import { router } from "expo-router";
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { CREATE_PROJECT } from "@zadaci/shared/graphql/operations";
+import {
+	CREATE_PROJECT,
+	DUPLICATE_PROJECT,
+	SHELL,
+	UPDATE_PROJECT,
+} from "@zadaci/shared/graphql/operations";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { PROJECT_ICONS, PROJECT_TEMPLATES } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
+import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
 import { Swatches } from "@/settings/ui";
 import { projectColor } from "@/workspace/parts";
@@ -34,6 +40,10 @@ export default function NewProject() {
 	const members = ws?.members ?? [];
 	const teams = ws?.teams ?? [];
 	const me = members.find((m) => m.isMe)?.id ?? "";
+	// the workspace's own templates: projects marked "Use as template"
+	const mine = (
+		useQuery(SHELL, slug ? { slug } : null).data?.workspace?.projects ?? []
+	).filter((p) => p.isTemplate);
 	const [form, setForm] = useState({
 		title: "",
 		description: "",
@@ -64,20 +74,45 @@ export default function NewProject() {
 		setBusy(true);
 		const n =
 			PROJECT_TEMPLATES.find((t) => t.id === form.template)?.tasks.length ?? 0;
+		const input = {
+			title,
+			description: form.description.trim() || null,
+			icon: form.icon,
+			color: form.color,
+			teamId: teamId || null,
+			leadId: leadId || null,
+			dueDate: form.dueDate || null,
+		};
+		const own = mine.find((p) => p.id === form.template);
 		try {
+			if (own) {
+				// a copy of the template under the new name, then this form's choices on top
+				await toast.promise(
+					(async () => {
+						const { duplicateProject } = await graphql(DUPLICATE_PROJECT, {
+							slug,
+							projectId: own.id,
+							title,
+						});
+						await graphql(UPDATE_PROJECT, {
+							slug,
+							projectId: duplicateProject.id,
+							input,
+						});
+					})(),
+					{
+						loading: `Creating ${title}…`,
+						success: `Created ${title} from ${own.title}`,
+						error: "Couldn't create the project",
+					},
+				);
+				router.back();
+				return;
+			}
 			await toast.promise(
 				graphql(CREATE_PROJECT, {
 					slug,
-					input: {
-						title,
-						description: form.description.trim() || null,
-						icon: form.icon,
-						color: form.color,
-						teamId: teamId || null,
-						leadId: leadId || null,
-						dueDate: form.dueDate || null,
-						template: form.template,
-					},
+					input: { ...input, template: form.template },
 				}),
 				{
 					loading: `Creating ${title}…`,
@@ -334,6 +369,41 @@ export default function NewProject() {
 										{t.tasks.length
 											? `${t.tasks.length} starter tasks`
 											: t.desc}
+									</Text>
+								</Pressable>
+							);
+						})}
+						{mine.map((p) => {
+							const on = form.template === p.id;
+							return (
+								<Pressable
+									key={p.id}
+									accessibilityRole="radio"
+									accessibilityState={{ selected: on }}
+									onPress={() => set("template", p.id)}
+									className="gap-1 rounded-xl border p-2.5"
+									style={{
+										width: "48.5%",
+										borderColor: on ? accent : q.borderStrong,
+										backgroundColor: on ? `${accent}12` : undefined,
+									}}
+								>
+									<Icon
+										name={iconOf(p.icon ?? "icon-[solar--folder-linear]")}
+										size={16}
+										color={on ? accent : q.text2}
+									/>
+									<Text
+										numberOfLines={1}
+										className="font-semibold text-[12.5px] text-foreground"
+									>
+										{p.title}
+									</Text>
+									<Text
+										className="font-normal text-xs"
+										style={{ color: q.text3 }}
+									>
+										Your template
 									</Text>
 								</Pressable>
 							);

@@ -167,6 +167,8 @@ export type ShellProject = {
 	myAccess: import("../lib/permissions").ProjectRight | null;
 	/** owner/name of the linked GitHub repo */
 	githubRepo?: string | null;
+	/** offered in New project */
+	isTemplate?: boolean;
 };
 export type ShellTeam = {
 	id: string;
@@ -213,6 +215,7 @@ export const SHELL: TypedDocumentNode<
 				isFavorite
 				access
 				myAccess
+				isTemplate
 				githubRepo
 			}
 			teams {
@@ -605,12 +608,32 @@ export const CALENDAR_FEED: TypedDocumentNode<
 
 export const DUPLICATE_PROJECT: TypedDocumentNode<
 	{ duplicateProject: { id: string; title: string } },
-	ProjectVars
+	ProjectVars & { title?: string }
 > = gql`
-	mutation DuplicateProject($slug: String!, $projectId: ID!) {
-		duplicateProject(slug: $slug, projectId: $projectId) {
+	mutation DuplicateProject($slug: String!, $projectId: ID!, $title: String) {
+		duplicateProject(slug: $slug, projectId: $projectId, title: $title) {
 			id
 			title
+		}
+	}
+`;
+
+export const SET_PROJECT_TEMPLATE: TypedDocumentNode<
+	{ setProjectTemplate: { id: string; isTemplate: boolean } },
+	ProjectVars & { template: boolean }
+> = gql`
+	mutation SetProjectTemplate(
+		$slug: String!
+		$projectId: ID!
+		$template: Boolean!
+	) {
+		setProjectTemplate(
+			slug: $slug
+			projectId: $projectId
+			template: $template
+		) {
+			id
+			isTemplate
 		}
 	}
 `;
@@ -1099,6 +1122,8 @@ export type ProjectStats = {
 
 export type ProjectSummary = {
 	id: string;
+	/** offered in New project */
+	isTemplate?: boolean;
 	title: string;
 	description: string | null;
 	icon: string | null;
@@ -1126,6 +1151,7 @@ const PROJECT_FIELDS = gql`
 		isFavorite
 		access
 		myAccess
+		isTemplate
 		leadId
 		teamId
 		startDate
