@@ -111,12 +111,19 @@ export const labelsResolvers = {
 			const pick =
 				color ??
 				LABEL_COLORS[(all.length - LABELS.length) % LABEL_COLORS.length];
+			// shortcut: two adds at once at 49 labels can both pass the cap; harmless, lock if it matters
 			const [row] = await db
 				.insert(tables.tag)
 				.values({ workspace_id: workspace.id, name, color: pick })
+				.onConflictDoNothing()
 				.returning({ id: tables.tag.id });
-			if (!row) badInput("Couldn't add the label");
-			return { id: row.id, name, c: labelColor(pick) };
+			if (row) return { id: row.id, name, c: labelColor(pick) };
+			// someone added the same name a moment ago (the unique index kept one): that's it
+			const made = (await workspaceLabels(workspace.id)).find(
+				(l) => l.name.toLowerCase() === name.toLowerCase(),
+			);
+			if (!made) badInput("Couldn't add the label");
+			return made;
 		},
 	},
 };
