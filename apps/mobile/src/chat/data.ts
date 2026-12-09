@@ -11,6 +11,7 @@ import {
 	DELETE_CHAT_MESSAGE,
 	EDIT_CHAT_MESSAGE,
 	FAVORITE_CHAT_CHANNEL,
+	NOTIFY_CHAT_CHANNEL,
 	MARK_CHAT_READ,
 	PIN_CHAT_CHANNEL,
 	PIN_CHAT_MESSAGE,
@@ -49,6 +50,12 @@ function channelsSet(owner: string, slug: string) {
 										slug,
 										channelId,
 										favorite: changes.favorite,
+									});
+								if (changes.notifyAll !== undefined)
+									return graphql(NOTIFY_CHAT_CHANNEL, {
+										slug,
+										channelId,
+										on: changes.notifyAll,
 									});
 								if (changes.pinnedAt !== undefined)
 									return graphql(PIN_CHAT_CHANNEL, {

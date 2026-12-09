@@ -1235,3 +1235,38 @@ test("chat: a task's chat moves with the task, so the old project's people lose 
 		"moved to a private project they're not in: its chat goes with it",
 	);
 });
+
+test("chat: 'notify me about all messages' is each person's own switch, and adds no inbox row", async () => {
+	const owner = await makeUser("owner");
+	const pat = await makeUser("pat");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(pat, inviteCode);
+	const LIST = `query($s: String!) { workspace(slug: $s) { chatChannels { id general notifyAll } } }`;
+	const general = async (u: TestUser) =>
+		(await gql(u, LIST, { s: slug })).data?.workspace.chatChannels.find(
+			(c: { general: boolean }) => c.general,
+		) as { id: string; notifyAll: boolean };
+	const channel = await general(pat);
+	assert.equal(channel.notifyAll, false, "off until asked");
+	const on = await gql(
+		pat,
+		`mutation($s: String!, $c: ID!) { notifyChatChannel(slug: $s, channelId: $c, on: true) }`,
+		{ s: slug, c: channel.id },
+	);
+	assert.equal(on.data?.notifyChatChannel, true);
+	assert.equal((await general(pat)).notifyAll, true);
+	assert.equal((await general(owner)).notifyAll, false, "only pat's");
+
+	await gql(owner, SEND, { s: slug, c: channel.id, b: "Morning all" });
+	const inbox = (
+		await gql(
+			pat,
+			`query($s: String!) { workspace(slug: $s) { notifications { text } } }`,
+			{ s: slug },
+		)
+	).data?.workspace.notifications as { text: string }[];
+	assert.ok(
+		!inbox.some((n) => n.text.startsWith("wrote in")),
+		"a phone push only, not an inbox row",
+	);
+});

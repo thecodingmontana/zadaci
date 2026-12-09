@@ -18,6 +18,8 @@ export type ChatChannel = {
 	link: { kind: "project" | "task"; id: string; title: string } | null;
 	teamId: string | null;
 	favorite: boolean;
+	/** a phone push for every message, not only mentions */
+	notifyAll: boolean;
 	/** a project's or task's own chat */
 	followsProject: boolean;
 	pinnedAt: string | null;
@@ -82,6 +84,7 @@ const CHANNEL = gql`
 		}
 		teamId
 		favorite
+		notifyAll
 		followsProject
 		pinnedAt
 		canDelete
@@ -347,6 +350,15 @@ export const FAVORITE_CHAT_CHANNEL: TypedDocumentNode<
 		$favorite: Boolean!
 	) {
 		favoriteChatChannel(slug: $slug, channelId: $channelId, favorite: $favorite)
+	}
+`;
+
+export const NOTIFY_CHAT_CHANNEL: TypedDocumentNode<
+	{ notifyChatChannel: boolean },
+	{ slug: string; channelId: string; on: boolean }
+> = gql`
+	mutation NotifyChatChannel($slug: String!, $channelId: ID!, $on: Boolean!) {
+		notifyChatChannel(slug: $slug, channelId: $channelId, on: $on)
 	}
 `;
 

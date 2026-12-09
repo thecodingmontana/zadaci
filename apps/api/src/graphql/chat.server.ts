@@ -82,6 +82,8 @@ export const chatTypeDefs = /* GraphQL */ `
 		teamId: ID
 		"in your Favourites"
 		favorite: Boolean!
+		"a phone push for every message here, not only when you're mentioned"
+		notifyAll: Boolean!
 		"a project's or task's own chat: whoever can see the project is in it"
 		followsProject: Boolean!
 		"when you pinned it to the top of your chat sidebar"
@@ -196,6 +198,8 @@ export const chatTypeDefs = /* GraphQL */ `
 			channelId: ID!
 			favorite: Boolean!
 		): Boolean!
+		"get a phone push for every message in a channel (pushes only: no email, no inbox row)"
+		notifyChatChannel(slug: String!, channelId: ID!, on: Boolean!): Boolean!
 		"files, mentions and shares, when given, replace the message's own (checked as on send)"
 		editChatMessage(
 			slug: String!
@@ -458,6 +462,7 @@ async function channelShape(channels: Channel[], ws: Workspace) {
 						.select({
 							channelId: tables.chat_member.channel_id,
 							favorite: tables.chat_member.favorite,
+							notifyAll: tables.chat_member.notify_all,
 							pinnedAt: tables.chat_member.pinned_at,
 						})
 						.from(tables.chat_member)
@@ -471,6 +476,9 @@ async function channelShape(channels: Channel[], ws: Workspace) {
 		]);
 	const favorites = new Set(
 		mine.filter((m) => m.favorite).map((m) => m.channelId),
+	);
+	const notifying = new Set(
+		mine.filter((m) => m.notifyAll).map((m) => m.channelId),
 	);
 	const pins = new Map(mine.map((m) => [m.channelId, m.pinnedAt]));
 	const unreadBy = new Map(unread.map((u) => [u.channelId, Number(u.n)]));
@@ -488,6 +496,7 @@ async function channelShape(channels: Channel[], ws: Workspace) {
 			[],
 		teamId: c.team_id,
 		favorite: favorites.has(c.id),
+		notifyAll: notifying.has(c.id),
 		followsProject: c.follows_project,
 		pinnedAt: pins.get(c.id)?.toISOString() ?? null,
 		canDelete: canDelete(c, ws),
@@ -893,7 +902,10 @@ async function audience(ws: Workspace, channel: Channel) {
 	return rows?.map((r) => r.id);
 }
 
-/** Mentioned people, the rest of a DM, and whoever started a thread hear about a message. */
+/**
+ * Mentioned people, the rest of a DM, whoever started a thread, and anyone who asked for every
+ * message in the channel hear about a message.
+ */
 async function notifyChat(
 	ws: Workspace,
 	actorId: string,
@@ -963,13 +975,30 @@ async function notifyChat(
 		chat_channel_id: channel.id,
 		chat_message_id: messageId,
 	};
+	if (channel.kind !== "dm") {
+		// people who asked for every message here get a phone push, unless they hear anyway
+		const asked = await db
+			.select({ id: tables.chat_member.member_id })
+			.from(tables.chat_member)
+			.where(
+				and(
+					eq(tables.chat_member.channel_id, channel.id),
+					eq(tables.chat_member.notify_all, true),
+				),
+			);
+		const ids = new Set(asked.map((a) => a.id));
+		pushOnlyTo = others.filter(
+			(m) => ids.has(m.id) && !mentioned.includes(m) && m !== starter,
+		);
+	}
 	if (pushOnlyTo.length)
 		await queueNotifications(
 			pushOnlyTo.map((m) => ({
 				...base,
 				id: "",
 				user_id: m.userId,
-				text: "sent you a message",
+				text:
+					channel.kind === "dm" ? "sent you a message" : `wrote in ${where}`,
 			})),
 			{ pushOnly: true },
 		);
@@ -1619,6 +1648,29 @@ export const chatResolvers = {
 				.onConflictDoUpdate({
 					target: [tables.chat_member.channel_id, tables.chat_member.member_id],
 					set: { favorite: args.favorite },
+				});
+			return true;
+		},
+		notifyChatChannel: async (
+			_: unknown,
+			args: { slug: string; channelId: string; on: boolean },
+			ctx: GraphQLContext,
+		) => {
+			const { workspace, channel } = await requireChannel(
+				ctx,
+				args.slug,
+				args.channelId,
+			);
+			await db
+				.insert(tables.chat_member)
+				.values({
+					channel_id: channel.id,
+					member_id: workspace.memberId ?? "",
+					notify_all: args.on,
+				})
+				.onConflictDoUpdate({
+					target: [tables.chat_member.channel_id, tables.chat_member.member_id],
+					set: { notify_all: args.on },
 				});
 			return true;
 		},

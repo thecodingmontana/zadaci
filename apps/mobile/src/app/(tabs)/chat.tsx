@@ -250,7 +250,7 @@ export default function Chat() {
 	);
 }
 
-/** A conversation's long-press menu: star it, pin it to the top, mark it read. */
+/** A conversation's long-press menu: star it, pin it, push for every message, mark it read. */
 function ChannelMenu({
 	x,
 	title,
@@ -275,6 +275,20 @@ function ChannelMenu({
 			run: () =>
 				change({ pinnedAt: x.pinnedAt ? null : new Date().toISOString() }),
 		},
+		// a DM always pushes; a channel only for mentions, unless you ask for everything
+		...(x.kind !== "dm"
+			? [
+					{
+						icon: (x.notifyAll
+							? "solar:bell-off-linear"
+							: "solar:bell-linear") as IconName,
+						label: x.notifyAll
+							? "Only notify me for mentions"
+							: "Notify me about all messages",
+						run: () => change({ notifyAll: !x.notifyAll }),
+					},
+				]
+			: []),
 		...(x.unread
 			? [
 					{
