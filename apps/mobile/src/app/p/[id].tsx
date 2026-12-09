@@ -26,6 +26,7 @@ import { useWorkspace } from "@/lib/workspaces";
 import { ProjectActivity } from "@/project/activity";
 import { ProjectEditSheet, ShareSheet } from "@/project/edit";
 import { FilesView } from "@/project/files";
+import { GitHubSheet } from "@/project/github";
 import { ProjectMenu } from "@/project/menu";
 import { type ProjectChange, ProjectOverview } from "@/project/overview";
 import { ProjectTasks, type TaskViewType } from "@/tasks/project-tasks";
@@ -60,6 +61,7 @@ export default function ProjectPage() {
 	const [editing, setEditing] = useState(false);
 	const [sharing, setSharing] = useState(false);
 	const [menu, setMenu] = useState(false);
+	const [github, setGithub] = useState(false);
 	const page = useQuery(PROJECT_PAGE, slug ? { slug, projectId: id } : null);
 	const feed = useQuery(
 		ACTIVITY,
@@ -354,7 +356,18 @@ export default function ProjectPage() {
 					project={project}
 					onEdit={() => setEditing(true)}
 					onShare={() => setSharing(true)}
+					onGitHub={() => setGithub(true)}
 					onClose={() => setMenu(false)}
+				/>
+			)}
+			{project && github && slug && (
+				<GitHubSheet
+					slug={slug}
+					projectId={project.id}
+					onClose={() => {
+						setGithub(false);
+						void page.reload();
+					}}
 				/>
 			)}
 			{project && sharing && (

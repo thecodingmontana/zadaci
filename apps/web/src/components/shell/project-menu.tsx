@@ -27,9 +27,8 @@ import {
 	TOGGLE_FAVORITE,
 } from "@zadaci/shared/graphql/operations";
 import { openChatDock } from "#/lib/chat-dock";
-import { download, fileName, toCsv } from "@zadaci/shared/lib/export";
+import { download, fileName, tasksCsv } from "@zadaci/shared/lib/export";
 import { hasRight, type Permission } from "@zadaci/shared/lib/permissions";
-import { PRIORITIES, taskStatus } from "@zadaci/shared/lib/tasks";
 import { useLabels } from "#/lib/labels";
 import { copy, toast } from "#/lib/toast";
 
@@ -88,45 +87,9 @@ export function ProjectMenu({
 		});
 		const ws = data?.workspace;
 		if (!ws) throw new Error("Project not found");
-		const who = new Map(ws.members.map((m) => [m.id, m.name]));
-		const rows = ws.tasks
-			.filter((t) => !t.archivedAt)
-			.map((t) => [
-				t.key,
-				t.name,
-				taskStatus(t.status).name,
-				PRIORITIES.find((p) => p.id === t.priority)?.name ?? "",
-				t.assigneeId ? (who.get(t.assigneeId) ?? "") : "",
-				t.startDate ?? "",
-				t.dueDate ?? "",
-				t.labels
-					.map((l) => labels.find((x) => x.id === l)?.name ?? l)
-					.join(", "),
-				t.estimate ?? "",
-				t.recur ?? "",
-				t.createdAt.slice(0, 10),
-				t.completedAt?.slice(0, 10) ?? "",
-			]);
-		const head = [
-			"Key",
-			"Title",
-			"Status",
-			"Priority",
-			"Assignee",
-			"Start",
-			"Due",
-			"Labels",
-			"Estimate",
-			"Repeats",
-			"Created",
-			"Completed",
-		];
-		download(
-			fileName(project.title, "csv"),
-			toCsv([head, ...rows]),
-			"text/csv;charset=utf-8",
-		);
-		return rows.length;
+		const { csv, count } = tasksCsv(ws.tasks, ws.members, labels);
+		download(fileName(project.title, "csv"), csv, "text/csv;charset=utf-8");
+		return count;
 	};
 
 	// every action shows it's running, then what happened (or why it failed)

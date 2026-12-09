@@ -1,17 +1,22 @@
 import * as Clipboard from "expo-clipboard";
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Platform, Pressable, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
 	ARCHIVE_PROJECT,
 	DELETE_PROJECT,
 	DUPLICATE_PROJECT,
 	INTAKE_FORM,
+	MOVE_PROJECT,
 	SET_INTAKE_FORM,
 	SHELL,
 	TASK_EMAIL,
+	TASKS,
 } from "@zadaci/shared/graphql/operations";
+import { download, fileName, tasksCsv } from "@zadaci/shared/lib/export";
 import {
 	can,
 	hasRight,
@@ -24,6 +29,7 @@ import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { projectData } from "@/lib/db";
+import { useLabels } from "@/lib/labels";
 import { useQuery } from "@/lib/query";
 import { useOwner } from "@/lib/use-data";
 import { ConfirmModal } from "@/settings/confirm";
@@ -47,6 +53,7 @@ export function ProjectMenu({
 	project,
 	onEdit,
 	onShare,
+	onGitHub,
 	onClose,
 }: {
 	slug: string;
@@ -56,18 +63,25 @@ export function ProjectMenu({
 		title: string;
 		myAccess: ProjectRight | null;
 		status: string;
+		githubRepo?: string | null;
 	};
 	onEdit: () => void;
 	onShare: () => void;
+	onGitHub: () => void;
 	onClose: () => void;
 }) {
 	const q = useQ();
 	const owner = useOwner();
-	const settings = useQuery(SHELL, { slug }).data?.workspace?.settings;
+	const shell = useQuery(SHELL, { slug });
+	const settings = shell.data?.workspace?.settings;
+	const labels = useLabels();
+	// the website sidebar's order, which the Projects tab can sort by
+	const order = shell.data?.workspace?.projects ?? [];
+	const index = order.findIndex((p) => p.id === project.id);
 	const vars = { slug, projectId: project.id };
 	const canEdit = hasRight(project.myAccess, "edit");
 	const full = hasRight(project.myAccess, "full");
-	const allowed = (p: "createProjects" | "deleteProjects") =>
+	const allowed = (p: "createProjects" | "deleteProjects" | "editProjects") =>
 		can(role as Role, p, settings);
 	const intake = useQuery(INTAKE_FORM, canEdit ? vars : null);
 	const form = intake.data?.workspace?.project?.intakeForm ?? null;
@@ -111,6 +125,53 @@ export function ProjectMenu({
 				toast.success("Intake form turned off; its link no longer works"),
 			)
 			.catch(() => toast.error("Couldn't turn the form off"));
+
+	const exportCsv = () =>
+		toast
+			.promise(
+				(async () => {
+					const d = await graphql(TASKS, vars);
+					const ws = d.workspace;
+					if (!ws) throw new Error("Project not found");
+					const { csv, count } = tasksCsv(ws.tasks, ws.members, labels);
+					const name = fileName(project.title, "csv");
+					if (Platform.OS === "web")
+						download(name, csv, "text/csv;charset=utf-8");
+					else {
+						// a file to send on: Sheets, Drive, email…
+						const file = new File(Paths.cache, name);
+						if (file.exists) file.delete();
+						file.create();
+						file.write(csv);
+						await Sharing.shareAsync(file.uri, {
+							mimeType: "text/csv",
+							dialogTitle: `Tasks from ${project.title}`,
+							UTI: "public.comma-separated-values-text",
+						});
+					}
+					return count;
+				})(),
+				{
+					loading: "Preparing the CSV…",
+					success: (n) => `Exported ${n} ${n === 1 ? "task" : "tasks"}`,
+					error: "Couldn't export the tasks",
+				},
+			)
+			.catch(() => {});
+
+	const move = (direction: "up" | "down") =>
+		toast
+			.promise(
+				graphql(MOVE_PROJECT, { ...vars, direction }).then(() =>
+					Promise.all([shell.reload(), projectsChanged()]),
+				),
+				{
+					loading: direction === "up" ? "Moving up…" : "Moving down…",
+					success: `Moved ${project.title} ${direction}`,
+					error: "Couldn't move the project",
+				},
+			)
+			.catch(() => {});
 
 	const duplicate = () =>
 		toast
@@ -184,6 +245,14 @@ export function ProjectMenu({
 		},
 		{ icon: "solar:share-linear", label: "Share", onPress: run(onShare) },
 		{
+			icon: "simple-icons:github",
+			label: project.githubRepo
+				? `GitHub · ${project.githubRepo.split("/")[1]}`
+				: "Connect with GitHub",
+			onPress: run(onGitHub),
+			show: full,
+		},
+		{
 			icon: "solar:link-linear",
 			label: "Copy link",
 			onPress: run(() => copy(`${SITE_URL}/w/${slug}/p/${project.id}`, "link")),
@@ -207,10 +276,28 @@ export function ProjectMenu({
 			show: canEdit && !!form,
 		},
 		{
+			icon: "solar:file-download-linear",
+			label: "Export tasks (CSV)",
+			onPress: run(exportCsv),
+		},
+		{
 			icon: "solar:copy-linear",
 			label: "Duplicate",
 			onPress: run(duplicate),
 			show: allowed("createProjects") && full,
+		},
+		{
+			icon: "solar:arrow-up-linear",
+			label: "Move up in the list",
+			onPress: run(() => move("up")),
+			show: allowed("editProjects") && index > 0,
+			gap: true,
+		},
+		{
+			icon: "solar:arrow-down-linear",
+			label: "Move down in the list",
+			onPress: run(() => move("down")),
+			show: allowed("editProjects") && index >= 0 && index < order.length - 1,
 		},
 		{
 			icon: "solar:archive-linear",

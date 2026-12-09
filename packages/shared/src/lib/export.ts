@@ -1,5 +1,7 @@
 // Export and import helpers: tasks to CSV, a page to Markdown, and a browser's bookmark file.
 
+import { PRIORITIES, taskStatus } from "./tasks";
+
 /** One CSV cell: quoted when needed, and a leading = + - @ neutralised so spreadsheets don't run it. */
 const cell = (value: unknown) => {
 	let text = value == null ? "" : String(value);
@@ -9,6 +11,60 @@ const cell = (value: unknown) => {
 
 export const toCsv = (rows: unknown[][]) =>
 	rows.map((row) => row.map(cell).join(",")).join("\r\n");
+
+/** A project's tasks as the CSV "Export tasks" gives (archived ones left out). */
+export function tasksCsv(
+	tasks: {
+		key: string;
+		name: string;
+		status: string;
+		priority: string;
+		assigneeId: string | null;
+		startDate: string | null;
+		dueDate: string | null;
+		labels: string[];
+		estimate: number | string | null;
+		recur: string | null;
+		createdAt: string;
+		completedAt: string | null;
+		archivedAt: string | null;
+	}[],
+	members: { id: string; name: string }[],
+	labels: readonly { id: string; name: string }[],
+) {
+	const who = new Map(members.map((m) => [m.id, m.name]));
+	const rows = tasks
+		.filter((t) => !t.archivedAt)
+		.map((t) => [
+			t.key,
+			t.name,
+			taskStatus(t.status).name,
+			PRIORITIES.find((p) => p.id === t.priority)?.name ?? "",
+			t.assigneeId ? (who.get(t.assigneeId) ?? "") : "",
+			t.startDate ?? "",
+			t.dueDate ?? "",
+			t.labels.map((l) => labels.find((x) => x.id === l)?.name ?? l).join(", "),
+			t.estimate ?? "",
+			t.recur ?? "",
+			t.createdAt.slice(0, 10),
+			t.completedAt?.slice(0, 10) ?? "",
+		]);
+	const head = [
+		"Key",
+		"Title",
+		"Status",
+		"Priority",
+		"Assignee",
+		"Start",
+		"Due",
+		"Labels",
+		"Estimate",
+		"Repeats",
+		"Created",
+		"Completed",
+	];
+	return { csv: toCsv([head, ...rows]), count: rows.length };
+}
 
 /** Offers text to the browser as a downloaded file. */
 export function download(filename: string, text: string, type: string) {
