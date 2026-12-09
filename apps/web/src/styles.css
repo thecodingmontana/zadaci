@@ -107,8 +107,9 @@
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --brand: oklch(69.87% 0.216 32.38);
-  --brand-secondary: oklch(76.53% 0.192 34.67);
+  /* the brand colour is the accent picked in Appearance (orange unless changed) */
+  --brand: var(--q-accent);
+  --brand-secondary: color-mix(in srgb, var(--q-accent) 80%, white);
   --background: var(--q-bg);
   --foreground: var(--q-text);
   --card: var(--q-surface);
@@ -501,4 +502,9 @@
       animation-range: cover calc(15% + var(--i) / var(--n) * 35%) cover calc(18% + var(--i) / var(--n) * 35%);
     }
   }
+}
+
+/* the logo takes a picked accent; the default orange keeps the logo's own shade */
+:root[data-accent] .zlogo-mark {
+  fill: var(--q-accent);
 }

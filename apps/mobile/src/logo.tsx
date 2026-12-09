@@ -1,14 +1,19 @@
+import { useThemeColor } from "heroui-native";
 import Svg, { Path } from "react-native-svg";
+import { currentAccent } from "@/lib/theme";
 
 /** Zadaci's mark, the website's ZadaciLogo. */
 export function ZadaciMark({ size = 32 }: { size?: number }) {
+	const accent = useThemeColor("accent");
+	// a picked accent colours the mark; the default orange keeps the logo's own shade
+	const fill = currentAccent() === "orange" ? "#F97452" : accent;
 	return (
 		<Svg width={size} height={size} viewBox="0 0 371 372" fill="none">
 			<Path
 				fillRule="evenodd"
 				clipRule="evenodd"
 				d="M75.9737 0.169922C146.679 1.21297 217.624 2.21979 288.809 3.18887C291.631 3.1783 294.147 2.67565 296.357 1.67939C335.463 9.84111 359.364 33.49 368.057 72.6246C370.534 142.003 371.038 211.439 369.566 280.932C365.394 333.91 336.966 363.847 284.281 370.746C217.864 371.752 151.447 371.752 85.0305 370.746C33.7311 367.247 5.80584 339.826 1.25477 288.479C0.248409 217.534 0.248409 146.589 1.25477 75.6436C7.26399 31.647 32.1703 6.48858 75.9737 0.169922Z"
-				fill="#F97452"
+				fill={fill}
 			/>
 			<Path
 				fillRule="evenodd"

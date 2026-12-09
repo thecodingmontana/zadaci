@@ -29,15 +29,20 @@ const ALL_ACCENTS: Record<string, readonly [string, string]> = {
 };
 export type Accent = string;
 
+/** The chosen accent (or one by name): its colour in light mode, then in dark. */
+export const accentPair = (name: Accent = accent) =>
+	ALL_ACCENTS[name] ?? ACCENTS.orange;
+
 let accent: Accent = "orange";
 
 function applyAccent(name: Accent) {
 	accent = name;
-	const [light, dark] = ALL_ACCENTS[name] ?? ACCENTS.orange;
-	Uniwind.updateCSSVariables("light", { "--accent": light });
+	const [light, dark] = accentPair(name);
+	Uniwind.updateCSSVariables("light", { "--accent": light, "--link": light });
 	// white on the accent, as on the website; graphite and gold are light in dark mode, so dark text
 	Uniwind.updateCSSVariables("dark", {
 		"--accent": dark,
+		"--link": dark,
 		"--accent-foreground":
 			name === "graphite" || name === "gold" ? "#1d1c1a" : "#ffffff",
 	});

@@ -510,7 +510,7 @@ function Onboarding() {
 							animate={{ opacity: 1, transform: "translateY(0px)" }}
 							transition={{ duration: 0.4, ease: EASE_OUT, delay: i * 0.12 }}
 						>
-							<span className="grid size-7 shrink-0 place-items-center rounded-md bg-brand/12 text-brand">
+							<span className="grid size-7 shrink-0 place-items-center rounded-md bg-(--q-accent-soft) text-(--q-accent)">
 								<span className={cn(row.icon, "size-3.5")} aria-hidden="true" />
 							</span>
 							<div className="min-w-0 grow">
@@ -618,7 +618,7 @@ function Onboarding() {
 									key={i === step ? `cur-${step}` : i}
 									className={cn(
 										"h-0.75 w-7 origin-left rounded-full",
-										i <= step ? "bg-brand" : "bg-border",
+										i <= step ? "bg-(--q-accent)" : "bg-border",
 									)}
 									initial={i === step ? { transform: "scaleX(0)" } : false}
 									animate={{ transform: "scaleX(1)" }}
@@ -769,7 +769,7 @@ function Option({
 	return (
 		<label
 			htmlFor={id}
-			className="flex cursor-pointer flex-col gap-2 rounded-lg border bg-card px-3 py-3.5 text-left transition-[border-color,box-shadow] duration-150 hover:border-foreground/25 has-checked:border-brand has-checked:shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_18%,transparent)] has-focus-visible:ring-2 has-focus-visible:ring-ring"
+			className="flex cursor-pointer flex-col gap-2 rounded-lg border bg-card px-3 py-3.5 text-left transition-[border-color,box-shadow] duration-150 hover:border-foreground/25 has-checked:border-(--q-accent) has-checked:shadow-[0_0_0_3px_color-mix(in_srgb,var(--q-accent)_18%,transparent)] has-focus-visible:ring-2 has-focus-visible:ring-ring"
 		>
 			<input
 				id={id}
@@ -783,7 +783,7 @@ function Option({
 				className={cn(
 					icon,
 					"size-4.5",
-					checked ? "text-brand" : "text-muted-foreground",
+					checked ? "text-(--q-accent)" : "text-muted-foreground",
 				)}
 				aria-hidden="true"
 			/>

@@ -19,6 +19,7 @@ import { noteTitle } from "@zadaci/shared/lib/note-tree";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { loadQuery, useQuery } from "@/lib/query";
+import { currentAccent } from "@/lib/theme";
 import { useOwner } from "@/lib/use-data";
 import { EmojiPicker } from "@/chat/emoji";
 import { useWorkspace } from "@/lib/workspaces";
@@ -212,6 +213,7 @@ export default function NotePage() {
 						pickCover={(has) => ask("cover", has)}
 						editable={opened.canEdit && save.status !== "conflict"}
 						dark={theme === "dark"}
+						accent={currentAccent()}
 						people={people.data?.workspace?.members ?? []}
 						onChange={async (patch) => save.queue(patch)}
 						onBlocked={async () => {

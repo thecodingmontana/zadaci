@@ -422,14 +422,14 @@ const LIGHT = {
 	s: "#F2F1EE",
 	t: "#1D1C1A",
 	b: "#E3E1DC",
-	a: "#EA5A32",
+	a: "var(--q-acc-l)",
 };
 const DARK = {
 	bg: "#1D1D1C",
 	s: "#151514",
 	t: "#ECEAE5",
 	b: "#333230",
-	a: "#F9845F",
+	a: "var(--q-acc-d)",
 };
 
 function ThemePreview({ c }: { c: typeof LIGHT }) {
