@@ -1,7 +1,8 @@
 import type { ModelMessage } from "@tanstack/ai";
 import { defineMessageStore } from "@tanstack/ai-persistence";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
+import { messageText } from "./limits.server";
 
 // Where the assistant's chats are saved: TanStack AI's persistence middleware hands us the
 // whole transcript of a thread, and we keep it in our own Postgres tables, one row per message.
@@ -22,22 +23,27 @@ export async function threadOwner(threadId: string) {
 export async function awaitingApproval(
 	threadId: string,
 	userId: string,
-	/** user messages in the history the browser sent: an answer adds none to the saved chat */
-	userTurns: number,
+	/** the user messages' text in the history the browser sent: an answer adds none */
+	userTexts: string[],
 ) {
 	if ((await threadOwner(threadId)) !== userId) return false;
-	// the model reads the browser's history, not ours: one with a question slipped in earlier
-	// (more user messages than we saved) isn't just an answer, so it counts
-	const [saved] = await db
-		.select({ n: sql<number>`count(*)::int` })
+	// the model reads the browser's history, not ours: one with a question slipped in or
+	// rewritten earlier isn't just an answer, so it counts
+	const saved = await db
+		.select({ content: tables.ai_message.content })
 		.from(tables.ai_message)
 		.where(
 			and(
 				eq(tables.ai_message.conversation_id, threadId),
 				eq(tables.ai_message.role, "user"),
 			),
-		);
-	if (Number(saved?.n ?? 0) !== userTurns) return false;
+		)
+		.orderBy(asc(tables.ai_message.position));
+	if (
+		saved.length !== userTexts.length ||
+		saved.some((m, i) => messageText(m) !== userTexts[i])
+	)
+		return false;
 	const [last] = await db
 		.select({
 			role: tables.ai_message.role,

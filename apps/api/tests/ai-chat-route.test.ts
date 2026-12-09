@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
-import { userClock } from "../src/lib/ai/limits.server";
+import { usageDay } from "../src/lib/ai/limits.server";
 import { app } from "../src/api";
 import { cleanup, makeUser, makeWorkspace } from "./helpers";
 
@@ -40,7 +40,7 @@ test("the free daily limit and size cap can't be dodged by how the chat is sent"
 	const amina = await makeUser("amina");
 	const { slug } = await makeWorkspace(amina);
 	// today's free messages are already used up
-	const { today } = await userClock(amina.id);
+	const today = usageDay();
 	await db
 		.insert(tables.ai_usage)
 		.values({ user_id: amina.id, day: today, count: 99 });
