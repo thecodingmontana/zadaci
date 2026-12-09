@@ -23,6 +23,8 @@ export type TodayProps = {
 	tasks: { id: string; name: string; note: string; late: boolean }[];
 	more: number;
 	signedIn: boolean;
+	/** the app's accent: light, then dark */
+	accent: readonly [string, string];
 };
 
 const Today = (props: TodayProps, environment: WidgetEnvironment) => {
@@ -32,7 +34,7 @@ const Today = (props: TodayProps, environment: WidgetEnvironment) => {
 	const bg = dark ? "#1c1b19" : "#ffffff";
 	const fg = dark ? "#f4f2ee" : "#1a1917";
 	const muted = dark ? "#9a968f" : "#6b6760";
-	const accent = "#ea5a32";
+	const accent = props.accent?.[dark ? 1 : 0] ?? "#ea5a32";
 	const red = dark ? "#f0776a" : "#c8402f";
 	// the "open:" target is read by the Android widget (not in @expo/ui's types yet)
 	const open = (url: string) => ({ target: `open:${url}` }) as object;
@@ -106,5 +108,6 @@ export default createWidget<TodayProps>("Today", Today, {
 	timer: null,
 	tasks: [],
 	more: 0,
+	accent: ["#ea5a32", "#f9845f"],
 	signedIn: false,
 });

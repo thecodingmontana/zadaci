@@ -33,6 +33,7 @@ import { useQuery } from "@/lib/query";
 import {
 	ACCENTS,
 	type Accent,
+	accentPair,
 	currentAccent,
 	currentTheme,
 	setAccent,
@@ -469,6 +470,8 @@ const DARK = {
 };
 
 function ThemePreview({ c }: { c: typeof LIGHT }) {
+	// the chosen accent, in this preview's mode (redrawn with the section as it changes)
+	c = { ...c, a: accentPair()[c === DARK ? 1 : 0] };
 	const bar = (
 		color: string,
 		width: `${number}%`,

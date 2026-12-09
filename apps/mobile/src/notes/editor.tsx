@@ -76,6 +76,7 @@ export default function NoteEditor({
 	coverY: startCoverY,
 	editable,
 	dark,
+	accent,
 	people,
 	onChange,
 	onBlocked,
@@ -95,6 +96,8 @@ export default function NoteEditor({
 	coverY: number;
 	editable: boolean;
 	dark: boolean;
+	/** the app's accent name (ui.css data-accent) */
+	accent: string;
 	people: NotePerson[];
 	onChange: (patch: NotePatch) => Promise<void>;
 	/** the page has something this editor doesn't know: it stays read-only and never saves */
@@ -269,7 +272,9 @@ export default function NoteEditor({
 	// before the first paint, so a dark page never shows light first
 	useLayoutEffect(() => {
 		document.documentElement.classList.toggle("dark", dark);
-	}, [dark]);
+		if (accent === "orange") delete document.documentElement.dataset.accent;
+		else document.documentElement.dataset.accent = accent;
+	}, [dark, accent]);
 	const told = useRef(false);
 	useEffect(() => {
 		if (!editor || told.current) return;

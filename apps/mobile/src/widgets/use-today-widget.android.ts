@@ -3,7 +3,9 @@ import { MY_TIMER } from "@zadaci/shared/graphql/operations";
 import { localDay } from "@zadaci/shared/lib/streak";
 import { isClosed } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
+import { useThemeColor } from "heroui-native";
 import { useQuery } from "@/lib/query";
+import { accentPair } from "@/lib/theme";
 import { useTasks } from "@/workspace/tasks";
 import Today from "./today";
 
@@ -24,8 +26,10 @@ export function useTodayWidget(slug: string | null) {
 				x.dueDate.slice(0, 10) <= today,
 		)
 		.sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""));
+	useThemeColor("accent"); // redraws when the accent changes
 	const props = {
 		signedIn: !!slug,
+		accent: accentPair(),
 		timer: timer
 			? {
 					title: timer.focusUntil ? "Focusing" : "Timer running",
