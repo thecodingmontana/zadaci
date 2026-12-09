@@ -6,6 +6,7 @@ import { ConfirmModal } from "#/components/q/confirm";
 import { SHORTCUTS, useModKey } from "#/components/shell/command-menu";
 import {
 	ACCOUNT_DELETION,
+	CALENDAR_FEED,
 	DELETE_MY_ACCOUNT,
 	UPDATE_PREFERENCES,
 } from "@zadaci/shared/graphql/operations";
@@ -18,7 +19,7 @@ import {
 	OPEN_TASKS,
 	type Preferences,
 } from "@zadaci/shared/lib/preferences";
-import { toast } from "#/lib/toast";
+import { copy, toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { type SectionProps, usePrefs } from "./general";
 import { AvatarPicker, RemovablePicture, uploadPicture } from "./picture";
@@ -361,9 +362,11 @@ export function ProfileSection({ me, title }: SectionProps) {
 	);
 }
 
-export function PreferencesSection({ me, title }: SectionProps) {
+export function PreferencesSection({ slug, me, title }: SectionProps) {
 	const save = usePrefs();
 	const p = me.preferences;
+	const feed = useQuery(CALENDAR_FEED, { variables: { slug } }).data?.workspace
+		?.calendarFeed;
 	return (
 		<>
 			<SettingsHeader
@@ -394,6 +397,19 @@ export function PreferencesSection({ me, title }: SectionProps) {
 					onChange={(confirmDel) => save({ confirmDel })}
 					label="Confirm before deleting tasks"
 				/>
+			</SRow>
+			<SRow
+				t="Calendar feed"
+				d="Add this link to Google, Apple or Outlook Calendar (subscribe by URL) to see your open tasks on their due dates. It's private: anyone with it can read those tasks."
+			>
+				<button
+					type="button"
+					className="btn btn-secondary btn-sm"
+					disabled={!feed}
+					onClick={() => feed && copy(feed)}
+				>
+					Copy link
+				</button>
 			</SRow>
 		</>
 	);

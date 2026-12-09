@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { eq } from "drizzle-orm";
+import { db, tables } from "@zadaci/db";
+import { handlers } from "../src/routes/api/calendar";
+import { cleanup, gql, makeUser, makeWorkspace } from "./helpers";
+
+after(cleanup);
+
+const get = (url: string) =>
+	handlers.GET({
+		request: new Request(url),
+		params: { token: url.split("/").pop() ?? "" },
+	});
+
+test("calendar feed: a private .ics of the viewer's open tasks with due dates", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const Q = `query($s: String!) { workspace(slug: $s) { memberId calendarFeed tasks { id status } } }`;
+	const ws = (await gql(owner, Q, { s: slug })).data?.workspace;
+	assert.match(ws.calendarFeed, /\/api\/calendar\/[0-9a-f]{32}\.ics$/);
+	const again = (await gql(owner, Q, { s: slug })).data?.workspace;
+	assert.equal(again.calendarFeed, ws.calendarFeed, "the same link every time");
+
+	assert.ok(ws.memberId);
+	const [open, done] = ws.tasks.filter(
+		(t: { status: string }) => t.status !== "completed",
+	);
+	await db
+		.update(tables.task)
+		.set({
+			name: "Ship, then; rest \\ ok",
+			due_date: new Date("2026-12-24T00:00:00Z"),
+		})
+		.where(eq(tables.task.id, open.id));
+	await db
+		.update(tables.task)
+		.set({
+			due_date: new Date("2026-12-25T00:00:00Z"),
+			status: "completed" as never,
+		})
+		.where(eq(tables.task.id, done.id));
+	await db
+		.insert(tables.task_assignees)
+		.values([
+			{ task_id: open.id, member_id: ws.memberId, assigned_at: new Date() },
+			{ task_id: done.id, member_id: ws.memberId, assigned_at: new Date() },
+		])
+		.onConflictDoNothing();
+
+	const res = await get(ws.calendarFeed);
+	assert.equal(res.status, 200);
+	assert.match(res.headers.get("content-type") ?? "", /text\/calendar/);
+	const ics = await res.text();
+	assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+	assert.match(ics, new RegExp(`UID:${open.id}@zadaci`));
+	assert.match(ics, /DTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261225/);
+	assert.ok(
+		ics.includes(String.raw`SUMMARY:Ship\, then\; rest \\ ok`),
+		"text is escaped",
+	);
+	assert.doesNotMatch(ics, new RegExp(done.id), "finished tasks drop off");
+
+	assert.equal((await get("https://x/api/calendar/nope.ics")).status, 404);
+});

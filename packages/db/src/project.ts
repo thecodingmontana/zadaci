@@ -390,3 +390,15 @@ export const task_email = pgTable(
 		),
 	],
 );
+
+// Calendar feed (ZAD-156): one private .ics link per person per workspace, made on first ask
+export const calendar_feed = pgTable("calendar_feed", {
+	token: varchar("token", { length: 32 }).primaryKey(),
+	member_id: varchar("member_id", { length: 16 })
+		.notNull()
+		.unique()
+		.references(() => workspace_members.id, { onDelete: "cascade" }),
+	created_at: timestamp("created_at", { mode: "date", withTimezone: true })
+		.notNull()
+		.defaultNow(),
+});

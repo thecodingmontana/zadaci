@@ -21,6 +21,7 @@ import { handlers as mcp } from "./routes/api/mcp";
 import { handlers as uploadImage } from "./routes/api/upload/image";
 import { handlers as version } from "./routes/api/version";
 import { handlers as inboundEmailRoute } from "./routes/api/inbound-email";
+import { handlers as calendarFeed } from "./routes/api/calendar";
 import { handlers as authServer } from "./routes/well-known/oauth-authorization-server";
 import { handlers as authServerSuffixed } from "./routes/well-known/oauth-authorization-server.$";
 import { handlers as protectedResource } from "./routes/well-known/oauth-protected-resource";
@@ -45,6 +46,7 @@ const ROUTES: [string, Handlers][] = [
 	["/api/upload/image", uploadImage],
 	["/api/account/export", accountExport],
 	["/api/ai/models", aiModels],
+	["/api/calendar/:token", calendarFeed],
 	["/api/client-error", clientError],
 	["/api/cron/daily", cronDaily],
 	["/api/github-repo", githubRepo],
