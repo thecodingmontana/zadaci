@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
+		title: 'Custom labels: add your own from any label picker\'s "New label"',
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
 		title: "Theme and accent follow the account on the website and in the app",
 	},
 	{
