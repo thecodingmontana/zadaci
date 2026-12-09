@@ -6,6 +6,18 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "app",
+		title: "GitHub link, task CSV export and project reordering",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title: "Connect GitHub from the mobile app",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "app",
 		title: "Project menu, full task menu on rows and cards, chat page",
 	},
 	{
