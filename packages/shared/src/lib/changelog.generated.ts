@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
+		title: "Intake forms, a public link per project whose answers become tasks",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Workload by week, estimated hours per person against a weekly capacity",
 	},
