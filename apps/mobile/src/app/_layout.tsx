@@ -180,7 +180,9 @@ function Gate() {
 
 	// the spinner is for opening the app only: the session is checked again whenever the app comes
 	// back to the front, and swapping the screens out then would lose where you were
-	const starting = session.isPending || seen === undefined;
+	// the session saved on the phone opens the app at once: the server only confirms it, and
+	// offline or on a slow connection that wait is what kept the spinner up
+	const starting = (session.isPending && !session.data) || seen === undefined;
 	const [started, setStarted] = useState(false);
 	useEffect(() => {
 		if (!starting) setStarted(true);
