@@ -18,6 +18,15 @@ test("a workspace can add its own labels and put them on tasks, but not another'
 		(await gql(owner, LABEL, { s: slug, n: "customer" })).data?.createLabel.id,
 		made.id,
 	);
+	// two adds of a new name at once: one label, both get it
+	const [a, b] = await Promise.all(
+		["Urgent", "urgent"].map((n) => gql(owner, LABEL, { s: slug, n })),
+	);
+	assert.equal(
+		a.data?.createLabel.id,
+		b.data?.createLabel.id,
+		JSON.stringify(b.errors),
+	);
 
 	const ws = (
 		await gql(
@@ -27,7 +36,7 @@ test("a workspace can add its own labels and put them on tasks, but not another'
 		)
 	).data?.workspace;
 	assert.equal(ws.labels[0].id, "design", "built-ins come first");
-	assert.equal(ws.labels.at(-1).id, made.id);
+	assert.equal(ws.labels.at(-1).id, a.data?.createLabel.id);
 
 	const create = (labels: string[]) =>
 		gql(
