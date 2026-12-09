@@ -35,3 +35,17 @@ export const daily_sent = appTable(
 	},
 	(table) => [primaryKey({ columns: [table.user_id, table.day] })],
 );
+
+// One row per received email per address once its task was made, so a webhook Resend retries
+// (after a timeout or an error on another address) never makes the same task twice.
+export const inbound_email = appTable(
+	"inbound_email",
+	{
+		email_id: varchar("email_id", { length: 64 }).notNull(),
+		token: varchar("token", { length: 24 }).notNull(),
+		created_at: timestamp("created_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.email_id, table.token] })],
+);

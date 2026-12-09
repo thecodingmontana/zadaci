@@ -1,4 +1,5 @@
-import { index, varchar } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 import { project, task } from "./project";
 import { generateNanoId, pgTable, syncable } from "./utils";
 import { workspace } from "./workspace";
@@ -16,7 +17,13 @@ export const tag = pgTable(
 		color: varchar("color", { length: 20 }),
 		...syncable,
 	},
-	(table) => [index("tag_workspace_id_idx").on(table.workspace_id)],
+	(table) => [
+		index("tag_workspace_id_idx").on(table.workspace_id),
+		// one label per name in a workspace, whatever the case (two "New label" taps at once)
+		uniqueIndex("tag_workspace_name_idx")
+			.on(table.workspace_id, sql`lower(${table.name})`)
+			.where(sql`${table.deleted_at} is null`),
+	],
 );
 
 export const project_tags = pgTable(

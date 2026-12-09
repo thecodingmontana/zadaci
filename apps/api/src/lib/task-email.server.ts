@@ -4,6 +4,7 @@ import { Resend } from "resend";
 import { db, tables } from "@zadaci/db";
 import { actingAs, gql } from "./github-sync.server";
 import { env } from "../env";
+import { recordError } from "./ops.server";
 
 // Email to task (ZAD-154): each person gets an address per project; mail sent there becomes a task
 // in that project, made as them (so their access applies), subject → title, text → description.
@@ -34,16 +35,22 @@ export async function taskEmailAddress(memberId: string, projectId: string) {
 	return row ? `${row.token}@${domain}` : null;
 }
 
-export type ReceivedEmail = { from: string; subject: string; text: string };
+export type ReceivedEmail = {
+	id: string;
+	from: string;
+	subject: string;
+	text: string;
+};
 
 /** Mail that reached one of our addresses becomes a task; ids of the tasks made. */
 export async function tasksFromEmail(to: string[], email: ReceivedEmail) {
 	const domain = env.INBOUND_EMAIL_DOMAIN?.toLowerCase();
 	const made: string[] = [];
-	for (const address of new Set(to.map((a) => a.toLowerCase().trim()))) {
-		// "Name <token@domain>" or a bare address
-		const bare = address.match(/<([^>]+)>/)?.[1] ?? address;
-		const [token, at] = bare.split("@");
+	// "Name <token@domain>" or a bare address: the same address both ways is one task
+	const bare = (a: string) =>
+		(a.match(/<([^>]+)>/)?.[1] ?? a).toLowerCase().trim();
+	for (const address of new Set(to.map(bare))) {
+		const [token, at] = address.split("@");
 		if (!token || at !== domain) continue;
 		const [row] = await db
 			.select({
@@ -69,6 +76,13 @@ export async function tasksFromEmail(to: string[], email: ReceivedEmail) {
 		if (!row) continue;
 		const ctx = await actingAs({ linker: row.userId, slug: row.slug });
 		if (!ctx) continue;
+		// Resend retries an event (a timeout, an error on another address): one task per address
+		const [claimed] = await db
+			.insert(tables.inbound_email)
+			.values({ email_id: email.id, token })
+			.onConflictDoNothing()
+			.returning();
+		if (!claimed) continue;
 		const body = email.text.trim().slice(0, 9_000);
 		const result = await (
 			await gql()
@@ -84,6 +98,12 @@ export async function tasksFromEmail(to: string[], email: ReceivedEmail) {
 			},
 		);
 		if ("data" in result) made.push(result.data.createTask.id);
+		else
+			// not lost without a trace: e.g. the address's owner can no longer add tasks there
+			await recordError(
+				"inbound-email",
+				`email to ${token} made no task: ${JSON.stringify(result)}`,
+			);
 	}
 	return made;
 }
@@ -124,7 +144,12 @@ export async function inboundEmail(request: Request) {
 		return new Response("Couldn't fetch the email", { status: 502 });
 	await tasksFromEmail(
 		[...(event.data.to ?? []), ...(event.data.received_for ?? [])],
-		{ from: data.from, subject: data.subject ?? "", text: data.text ?? "" },
+		{
+			id: event.data.email_id,
+			from: data.from,
+			subject: data.subject ?? "",
+			text: data.text ?? "",
+		},
 	);
 	return new Response("ok");
 }
