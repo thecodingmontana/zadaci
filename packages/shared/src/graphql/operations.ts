@@ -2272,3 +2272,30 @@ export const MEMBER_BADGES: TypedDocumentNode<
 		}
 	}
 `;
+
+export type WeekRecap = {
+	tasksDone: number;
+	focusSeconds: number;
+	focusSessions: number;
+	streakDays: number | null;
+	badges: string[] | null;
+};
+
+/** Your last seven days up to local midnight: the Monday "Your week" card. */
+export const MY_WEEK: TypedDocumentNode<
+	{ workspace: { id: string; myWeek: WeekRecap | null } | null },
+	{ slug: string; tz: string }
+> = gql`
+	query MyWeek($slug: String!, $tz: String!) {
+		workspace(slug: $slug) {
+			id
+			myWeek(tz: $tz) {
+				tasksDone
+				focusSeconds
+				focusSessions
+				streakDays
+				badges
+			}
+		}
+	}
+`;

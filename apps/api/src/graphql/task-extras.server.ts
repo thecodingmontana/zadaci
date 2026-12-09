@@ -8,6 +8,8 @@ import {
 	inArray,
 	isNotNull,
 	isNull,
+	type AnyColumn,
+	type SQL,
 	sql,
 } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
@@ -124,6 +126,69 @@ async function earnedBadges(
 	const earned = Object.keys(row ?? {}).filter((k) => row![k]);
 	if (longestRun(days) >= 7) earned.push("streak7");
 	return earned;
+}
+
+/**
+ * A person's last seven days in a workspace, up to their local midnight (on a Monday: last week).
+ * Streak and badges stay null while the workspace hasn't turned them on.
+ */
+export async function weekRecap(
+	w: { id: string; settings?: unknown },
+	userId: string,
+	memberId: string,
+	tz: string,
+) {
+	const zone = isZone(tz) ? tz : "UTC";
+	const on = (w.settings ?? {}) as { streaks?: boolean; badges?: boolean };
+	const today = sql`((now() at time zone ${zone})::date::timestamp at time zone ${zone})`;
+	const inWeek = (col: SQL | AnyColumn) =>
+		sql`${col} >= ${today} - interval '7 days' and ${col} < ${today}`;
+	const a = tables.activity;
+	const [[done], [focus], badges, days] = await Promise.all([
+		db
+			.select({ n: sql<number>`count(*)::int` })
+			.from(a)
+			.where(
+				and(
+					eq(a.workspace_id, w.id),
+					eq(a.actor_id, userId),
+					eq(a.verb, "completed"),
+					inWeek(a.created_at),
+				),
+			),
+		db
+			.select({
+				seconds: SECONDS,
+				sessions: sql<number>`(count(*) filter (where ${ENDED} >= ${e.focus_until}))::int`,
+			})
+			.from(e)
+			.where(
+				and(
+					eq(e.member_id, memberId),
+					isNotNull(e.focus_until),
+					inWeek(e.started_at),
+				),
+			),
+		on.badges
+			? db
+					.select({ id: tables.member_badge.badge })
+					.from(tables.member_badge)
+					.where(
+						and(
+							eq(tables.member_badge.member_id, memberId),
+							inWeek(tables.member_badge.earned_at),
+						),
+					)
+			: null,
+		on.streaks ? activeDays(w.id, userId, memberId, zone) : null,
+	]);
+	return {
+		tasksDone: done?.n ?? 0,
+		focusSeconds: focus?.seconds ?? 0,
+		focusSessions: focus?.sessions ?? 0,
+		streakDays: days ? streak(days, localDay(zone)).days : null,
+		badges: badges?.map((b) => b.id) ?? null,
+	};
 }
 
 const badgesOf = (memberId: string) =>
@@ -287,6 +352,17 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		earnedAt: String!
 	}
 
+	"a person's last seven days (on a Monday: last week)"
+	type WeekRecap {
+		tasksDone: Int!
+		focusSeconds: Int!
+		focusSessions: Int!
+		"null unless the workspace has streaks on"
+		streakDays: Int
+		"badges earned this week; null unless the workspace has badges on"
+		badges: [String!]
+	}
+
 	type FocusTotal {
 		seconds: Int!
 		sessions: Int!
@@ -301,6 +377,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		myStreak(tz: String!): Streak
 		"checks for newly earned badges and returns all of the viewer's; null unless badges are on"
 		myBadges(tz: String!): [Badge!]
+		"the viewer's last seven days up to their local midnight"
+		myWeek(tz: String!): WeekRecap
 		"a member's badges; null unless the workspace turned badges on"
 		memberBadges(memberId: ID!): [Badge!]
 	}
@@ -765,6 +843,14 @@ export const taskExtrasResolvers = {
 					.onConflictDoNothing();
 			return badgesOf(w.memberId);
 		},
+		myWeek: (
+			w: { id: string; memberId?: string; settings?: unknown },
+			args: { tz: string },
+			ctx: GraphQLContext,
+		) =>
+			w.memberId
+				? weekRecap(w, requireUser(ctx).id, w.memberId, args.tz)
+				: null,
 		memberBadges: async (
 			w: { id: string; settings?: unknown },
 			args: { memberId: string },

@@ -74,3 +74,39 @@ test("a digest the email service refuses is logged and isn't counted as sent", a
 	assert.equal(result.digests, 0, "not counted as sent");
 	assert.ok(quiet.text().includes("digest failed"), "logged");
 });
+
+test("Monday's weekly recap is built and, refused by the email service, logged", async () => {
+	const { runDaily } = await import("../src/lib/daily.server");
+	const owner = await makeUser("weekly-refused");
+	await db
+		.update(tables.user)
+		.set({
+			preferences: {
+				autoTz: "UTC",
+				digestHour: "9",
+				notif: { email_digest: false, email_weekly: true },
+			},
+		})
+		.where(eq(tables.user.id, owner.id));
+	const { slug } = await makeWorkspace(owner);
+	const [workspace] = await db
+		.select({ id: tables.workspace.id })
+		.from(tables.workspace)
+		.where(eq(tables.workspace.slug, slug));
+	await db.insert(tables.activity).values({
+		workspace_id: workspace.id,
+		actor_id: owner.id,
+		kind: "task",
+		verb: "completed",
+		created_at: new Date(Date.now() - 2 * 86_400_000),
+	});
+	const quiet = captureLogs();
+	let result: Awaited<ReturnType<typeof runDaily>>;
+	try {
+		result = await runDaily(new Date("2026-12-07T09:30:00Z")); // a Monday
+	} finally {
+		quiet.restore();
+	}
+	assert.equal(result.weekly, 0, "not counted as sent");
+	assert.ok(quiet.text().includes("weekly recap failed"), "logged");
+});

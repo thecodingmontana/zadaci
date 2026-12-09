@@ -1936,6 +1936,30 @@ a.focus-task:hover {
 .streak-ice {
 	color: var(--q-blue);
 }
+/* Monday's "Your week" on Home */
+.week-card {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 18px;
+	padding: 12px 12px 12px 16px;
+	border-radius: var(--q-r-lg);
+	background: color-mix(in srgb, var(--q-accent) 7%, var(--q-surface));
+	border: 1px solid color-mix(in srgb, var(--q-accent) 22%, var(--q-border));
+}
+.week-card .week-icon {
+	color: var(--q-accent);
+	flex: none;
+}
+.week-card .week-h {
+	font-weight: 600;
+	color: var(--q-text);
+}
+.week-card .week-lines {
+	margin-top: 2px;
+	font-size: var(--q-fs-sm);
+	color: var(--q-text-2);
+}
 /* member page badges (playful Zadaci) */
 .badges {
 	display: flex;

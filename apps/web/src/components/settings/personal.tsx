@@ -42,6 +42,11 @@ const NOTIF_SECTIONS: Record<
 				"Daily digest",
 				"A summary of what's unread, every weekday morning.",
 			],
+			[
+				"email_weekly",
+				"Weekly recap",
+				"Monday morning: tasks you finished, focus time, your streak and new badges.",
+			],
 		],
 	},
 	"notif-push": {
