@@ -3,6 +3,12 @@ import type { Change } from "./changelog";
 
 export const CHANGES: Change[] = [
 	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title: "Focus (Pomodoro) and stopwatch in one floating widget",
+	},
+	{
 		date: "2026-12-08",
 		kind: "new",
 		area: "everywhere",
