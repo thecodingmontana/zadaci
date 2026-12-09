@@ -16,6 +16,7 @@ import {
 	HOME_OPTS,
 	hourLabel,
 	OPEN_TASKS,
+	NOTIF_SECTIONS,
 } from "@zadaci/shared/lib/preferences";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
@@ -34,65 +35,6 @@ import { SBlock, Select, SettingsHeader, SRow, SToggle, Swatches } from "./ui";
 
 // The website's personal settings (components/settings/personal.tsx): Notifications (Email, Push,
 // Mentions, Task assignments), Profile, Preferences and Keyboard shortcuts.
-
-type NotifKey = keyof SectionProps["me"]["preferences"]["notif"];
-
-const NOTIF_SECTIONS: Record<
-	string,
-	{ lead: string; rows: [NotifKey, string, string?][] }
-> = {
-	"notif-email": {
-		lead: "Choose which emails you receive.",
-		rows: [
-			["email_mention", "Mentions", "When someone @mentions you."],
-			["email_assign", "Assignments", "When a task is assigned to you."],
-			["email_comment", "Comments", "On tasks you created or are assigned."],
-			[
-				"email_digest",
-				"Daily digest",
-				"A summary of what's unread, every weekday morning.",
-			],
-			[
-				"email_weekly",
-				"Weekly recap",
-				"Monday morning: tasks you finished, focus time, your streak and new badges.",
-			],
-		],
-	},
-	"notif-push": {
-		lead: "Notifications on your desktop or phone, even when Zadaci isn't open.",
-		rows: [
-			["push_mention", "Mentions"],
-			["push_assign", "Assignments"],
-			["push_comment", "Comments"],
-			[
-				"push_due",
-				"Due date reminders",
-				"The day before and the morning a task is due.",
-			],
-		],
-	},
-	"notif-mentions": {
-		lead: "Decide which mentions reach you.",
-		rows: [
-			["mention_all", "@mentions in comments and descriptions"],
-			[
-				"mention_team",
-				"@team mentions",
-				"When your team is mentioned, e.g. @Product.",
-			],
-			["mention_ws", "@workspace mentions", "Announcements to everyone."],
-		],
-	},
-	"notif-assign": {
-		lead: "Updates about tasks assigned to you.",
-		rows: [
-			["assign_self", "When I'm assigned a task"],
-			["assign_status", "When my task changes status"],
-			["assign_over", "When my task is overdue"],
-		],
-	},
-};
 
 const DEVICE: Record<"loading" | "blocked" | "off" | "on", string> = {
 	loading: "Checking this phone…",
