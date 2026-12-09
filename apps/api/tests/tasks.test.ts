@@ -1014,3 +1014,42 @@ test("undoing a delete brings back everyone's stars on the task", async () => {
 	).data?.workspace.tasks as { id: string; isFavorite: boolean }[];
 	assert.equal(tasks.find((t) => t.id === task.id)?.isFavorite, true);
 });
+
+test("dropping into the same gap again and again keeps the order (the list is renumbered)", async () => {
+	const { owner, slug, project, create } = await setup();
+	const LIST = `query($s: String!, $p: ID) { workspace(slug: $s) { tasks(projectId: $p) { id sortOrder } } }`;
+	const orders = async () =>
+		new Map(
+			(
+				(await gql(owner, LIST, { s: slug, p: project.id })).data?.workspace
+					.tasks as { id: string; sortOrder: number }[]
+			).map((t) => [t.id, t.sortOrder]),
+		);
+	const make = async (title: string) =>
+		(await create(owner, { title })).data?.createTask.id as string;
+	// new tasks go last, so A and B sit next to each other
+	const a = await make("A");
+	const b = await make("B");
+	// each new task is dropped between the last one and B: the gap halves every time
+	const placed = [a];
+	for (let i = 0; i < 60; i++) {
+		const id = await make(`D${i}`);
+		const now = await orders();
+		const lo = now.get(placed.at(-1) as string) as number;
+		const hi = now.get(b) as number;
+		await gql(
+			owner,
+			`mutation($s: String!, $id: ID!, $p: TaskPatch!) { updateTask(slug: $s, id: $id, patch: $p) { id } }`,
+			{ s: slug, id, p: { sortOrder: (lo + hi) / 2 } },
+		);
+		placed.push(id);
+	}
+	const now = await orders();
+	const seq = [...placed, b].map((id) => now.get(id) as number);
+	assert.equal(new Set(seq).size, seq.length, "no two tie");
+	assert.deepEqual(
+		[...seq].sort((x, y) => x - y),
+		seq,
+		"A, then each drop in turn, then B",
+	);
+});

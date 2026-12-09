@@ -534,6 +534,43 @@ async function checkAssignees(actor: Actor, projectId: string, patch: Patch) {
 		await checkAssignee(actor.workspace.id, projectId, m);
 }
 
+/**
+ * Drops halve the gap between two tasks, so ~50 into the same spot would run out of decimals and
+ * tie. Once a task sits within a hair of a sibling, its list is renumbered 1, 2, 3… in order.
+ */
+async function spaceOut(task: TaskRow): Promise<TaskRow> {
+	const siblings = and(
+		eq(tables.task.project_id, task.project_id),
+		task.parent_task_id
+			? eq(tables.task.parent_task_id, task.parent_task_id)
+			: isNull(tables.task.parent_task_id),
+	);
+	const [close] = await db
+		.select({ id: tables.task.id })
+		.from(tables.task)
+		.where(
+			and(
+				siblings,
+				ne(tables.task.id, task.id),
+				sql`abs(${tables.task.sort_order} - ${task.sort_order}) < 1e-6`,
+			),
+		)
+		.limit(1);
+	if (!close) return task;
+	await db.execute(sql`
+		update ${tables.task} set sort_order = r.n
+		from (
+			select id, row_number() over (order by sort_order, created_at) as n
+			from ${tables.task} where ${siblings}
+		) r
+		where ${tables.task}.id = r.id`);
+	const [now] = await db
+		.select()
+		.from(tables.task)
+		.where(eq(tables.task.id, task.id));
+	return now ?? task;
+}
+
 async function applyPatch(actor: Actor, task: TaskRow, patch: Patch) {
 	await checkAssignees(actor, task.project_id, patch);
 	const set: Partial<typeof tables.task.$inferInsert> = {};
@@ -655,6 +692,7 @@ async function applyPatch(actor: Actor, task: TaskRow, patch: Patch) {
 		}
 	}
 	if (statusApplied) logs.splice(statusAt, 0, ...statusLogs);
+	if (patch.sortOrder !== undefined) updated = await spaceOut(updated);
 	if (patch.assigneeId !== undefined || patch.assigneeIds !== undefined) {
 		const next = assigneesOf(patch);
 		// lock the task so two edits at once can't leave a mix of both lists
