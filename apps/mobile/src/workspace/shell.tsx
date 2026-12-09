@@ -91,6 +91,7 @@ export function TopBar({
 			{back && icon("solar:arrow-left-linear", "Back", () => router.back())}
 			{icon("solar:magnifer-linear", "Search", () => router.push("/search"))}
 			{icon("hugeicons:ai-magic", "Zad", () => router.push("/zad"))}
+			{icon("solar:stopwatch-linear", "Focus", () => router.push("/focus"))}
 			<View className="min-w-0 flex-1 px-2">
 				{title && (
 					<Animated.Text
