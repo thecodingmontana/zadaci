@@ -71,8 +71,14 @@ export async function registerForPush(ask = false): Promise<boolean> {
 /** Settings → Push "Turn off", and signing out: the server forgets this phone. */
 export async function unregisterPush(remember = false) {
 	if (remember) await SecureStore.setItemAsync(OFF_KEY, "1").catch(() => {});
-	if (!token) return;
-	await graphql(UNREGISTER_APP_PUSH, { token }).catch(() => {});
+	// registered on an earlier launch (this one may have started offline): ask the phone for it
+	const known =
+		token ??
+		(await Notifications.getDevicePushTokenAsync()
+			.then((d) => (typeof d.data === "string" ? d.data : null))
+			.catch(() => null));
+	if (!known) return;
+	await graphql(UNREGISTER_APP_PUSH, { token: known }).catch(() => {});
 	token = null;
 }
 
