@@ -7,6 +7,13 @@ export const CHANGES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title:
+			"Quick add in New task, typed dates, #project, @person and !priority fill the chips",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
 			"Share links and text into the Android app, a link becomes a bookmark and text a task",
 	},
 	{
