@@ -228,6 +228,20 @@ export default function Member() {
 
 					<MemberLevel slug={slug} memberId={id} />
 					<MemberBadges slug={slug} memberId={id} />
+					{m?.isMe &&
+						(ws?.settings.streaks ||
+							ws?.settings.xp ||
+							ws?.settings.badges) && (
+							<Button
+								size="sm"
+								variant="secondary"
+								className="self-start"
+								onPress={() => router.push("/progress")}
+							>
+								<Icon name="solar:cup-star-linear" size={15} color={q.text2} />
+								<Button.Label>Your progress</Button.Label>
+							</Button>
+						)}
 
 					<View className="overflow-hidden rounded-2xl border border-border bg-surface">
 						<View className="flex-row border-b border-border">

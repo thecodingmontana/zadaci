@@ -1,13 +1,13 @@
+import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { Pressable, Text } from "react-native";
 import { MY_STREAK } from "@zadaci/shared/graphql/operations";
 import { streakNote } from "@zadaci/shared/lib/streak";
-import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { useQuery } from "@/lib/query";
 import { useQ } from "./task-bits";
 
-/** Your streak beside Home's greeting, while the workspace has streaks on (the website's chip). */
+/** Your streak beside Home's greeting, while the workspace has streaks on (the website's chip); it opens Your progress. */
 export function StreakBadge({ slug }: { slug: string | null }) {
 	const q = useQ();
 	const fg = useThemeColor("foreground");
@@ -20,7 +20,8 @@ export function StreakBadge({ slug }: { slug: string | null }) {
 		<Pressable
 			accessibilityRole="button"
 			accessibilityLabel={`${s.days}-day streak. ${note}`}
-			onPress={() => toast.info(`${s.days}-day streak`, { desc: note })}
+			accessibilityHint="Opens your progress"
+			onPress={() => router.push("/progress")}
 			hitSlop={6}
 			className="h-7 flex-row items-center gap-1 rounded-full border px-2.5"
 			style={{
