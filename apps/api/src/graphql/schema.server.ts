@@ -994,8 +994,9 @@ const resolvers = {
 						sql<number>`(select count(*) from ${tables.team_members} m where m.team_id = ${tables.team}.id and m.deleted_at is null)`.mapWith(
 							Number,
 						),
+					// only projects this viewer can see, so private ones don't show through the count
 					projectCount:
-						sql<number>`(select count(*) from ${tables.project} p where p.team_id = ${tables.team}.id and p.deleted_at is null)`.mapWith(
+						sql<number>`(select count(*) from ${tables.project} where ${tables.project.team_id} = ${tables.team.id} and ${tables.project.deleted_at} is null and ${projectScope(w) ?? sql`true`})`.mapWith(
 							Number,
 						),
 				})

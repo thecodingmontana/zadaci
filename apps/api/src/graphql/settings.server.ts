@@ -31,12 +31,16 @@ import {
 	forbidden,
 	type GraphQLContext,
 	generateInviteCode,
+	projectScope,
 	requireUser,
 	SLUG_RE,
 } from "./schema.server";
 import { env } from "../env";
 
-type Workspace = typeof tables.workspace.$inferSelect & { role?: string };
+type Workspace = typeof tables.workspace.$inferSelect & {
+	role?: string;
+	memberId?: string;
+};
 
 export const settingsTypeDefs = /* GraphQL */ `
 	scalar JSON
@@ -327,6 +331,7 @@ export const settingsResolvers = {
 					and(
 						eq(tables.project.workspace_id, w.id),
 						isNull(tables.project.deleted_at),
+						projectScope(w),
 					),
 				);
 			return row?.n ?? 0;
