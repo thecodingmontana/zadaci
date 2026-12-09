@@ -1,6 +1,6 @@
 import type { Handlers } from "../../handler";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { runDaily } from "../../../lib/daily.server";
+import { pruneOld, runDaily } from "../../../lib/daily.server";
 import {
 	syncAllLinkedProjects,
 	syncDeadline,
@@ -29,6 +29,10 @@ export const handlers = {
 			const result = {
 				...(await runDaily(new Date(), deadline)),
 				github: await syncAllLinkedProjects(deadline),
+				// housekeeping last: a failure here is logged, never fails the run
+				pruned: await pruneOld().catch((error) =>
+					recordError("cron", `pruning failed: ${String(error)}`),
+				),
 			};
 			return Response.json(result);
 		} catch (error) {

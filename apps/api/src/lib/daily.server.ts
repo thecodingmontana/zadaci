@@ -1,5 +1,5 @@
 import { createError } from "evlog";
-import { and, desc, eq, gte, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { createElement } from "react";
 import { db, tables } from "@zadaci/db";
@@ -43,6 +43,44 @@ export function localClock(tz: string, now: Date) {
 	};
 }
 
+/**
+ * Deletes rows nobody reads again, so these tables stop growing forever: claimed mornings, expired
+ * sign-in codes, stale rate-limit counters, and notifications read more than 90 days ago.
+ * Activity stays: it is the project history people scroll back through.
+ */
+export async function pruneOld(now = new Date()) {
+	const ago = (days: number) => new Date(now.getTime() - days * DAY_MS);
+	const [daily, verification, limits, notifications] = await Promise.all([
+		db
+			.delete(tables.daily_sent)
+			.where(lt(tables.daily_sent.created_at, ago(14)))
+			.returning({ id: tables.daily_sent.user_id }),
+		db
+			.delete(tables.verification)
+			.where(lt(tables.verification.expiresAt, ago(1)))
+			.returning({ id: tables.verification.id }),
+		db
+			.delete(tables.rateLimit)
+			.where(lt(tables.rateLimit.lastRequest, ago(1).getTime()))
+			.returning({ id: tables.rateLimit.id }),
+		db
+			.delete(tables.notification)
+			.where(
+				and(
+					isNotNull(tables.notification.read_at),
+					lt(tables.notification.read_at, ago(90)),
+				),
+			)
+			.returning({ id: tables.notification.id }),
+	]);
+	return {
+		daily: daily.length,
+		verification: verification.length,
+		rateLimit: limits.length,
+		notifications: notifications.length,
+	};
+}
+
 type Person = { id: string; email: string; prefs: unknown };
 
 /**
@@ -59,6 +97,20 @@ export async function runDaily(now = new Date(), deadline = Infinity) {
 			prefs: tables.user.preferences,
 		})
 		.from(tables.user);
+	// mornings already claimed, read once, so the people done today cost no write each hour
+	const done = new Set(
+		(
+			await db
+				.select({ id: tables.daily_sent.user_id, day: tables.daily_sent.day })
+				.from(tables.daily_sent)
+				.where(
+					gte(
+						tables.daily_sent.created_at,
+						new Date(now.getTime() - 2 * DAY_MS),
+					),
+				)
+		).map((r) => `${r.id} ${r.day}`),
+	);
 	const result = { people: 0, reminders: 0, digests: 0, weekly: 0 };
 	for (const person of people) {
 		const prefs = person.prefs as {
@@ -69,7 +121,7 @@ export async function runDaily(now = new Date(), deadline = Infinity) {
 		} | null;
 		const hour = Number(prefs?.digestHour ?? PREF_DEFAULTS.digestHour);
 		const clock = localClock(prefs?.tz || prefs?.autoTz || "", now);
-		if (clock.hour < hour) continue;
+		if (clock.hour < hour || done.has(`${person.id} ${clock.day}`)) continue;
 		if (Date.now() > deadline) break;
 		// claiming the day first means a second, overlapping run skips this person
 		const claimed = await db

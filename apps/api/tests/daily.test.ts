@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { after, mock, test } from "node:test";
 import { and, eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
-import { DUE_REMINDER, localClock, runDaily } from "../src/lib/daily.server";
+import {
+	DUE_REMINDER,
+	localClock,
+	pruneOld,
+	runDaily,
+} from "../src/lib/daily.server";
 import { authorized } from "../src/routes/api/cron/daily";
 import { cleanup, gql, makeUser, makeWorkspace, captureLogs } from "./helpers";
 
@@ -258,4 +263,59 @@ test("if one person's reminders fail, the next hourly run tries them again", asy
 
 	await runDaily(now);
 	assert.equal((await mine()).length, 1, "the next run sends it");
+});
+
+test("the hourly run deletes rows nobody reads again, and keeps the recent ones", async () => {
+	const owner = await makeUser("pruner");
+	const { slug } = await makeWorkspace(owner);
+	const [ws] = await db
+		.select({ id: tables.workspace.id })
+		.from(tables.workspace)
+		.where(eq(tables.workspace.slug, slug));
+	const now = new Date("2026-12-02T09:00:00Z");
+	const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
+	await db.insert(tables.daily_sent).values([
+		{ user_id: owner.id, day: "2026-10-01", created_at: daysAgo(60) },
+		{ user_id: owner.id, day: "2026-12-01", created_at: daysAgo(1) },
+	]);
+	const note = { user_id: owner.id, workspace_id: ws.id, type: "update" };
+	await db.insert(tables.notification).values([
+		{ ...note, text: "old read", read_at: daysAgo(100) },
+		{ ...note, text: "old unread", created_at: daysAgo(100) },
+		{ ...note, text: "recent read", read_at: daysAgo(5) },
+	]);
+	const key = `prune-${owner.id}`;
+	await db.insert(tables.rateLimit).values([
+		{
+			id: `${key}-a`,
+			key: `${key}-a`,
+			count: 1,
+			lastRequest: daysAgo(3).getTime(),
+		},
+		{ id: `${key}-b`, key: `${key}-b`, count: 1, lastRequest: now.getTime() },
+	]);
+
+	await pruneOld(now);
+
+	const days = await db
+		.select({ day: tables.daily_sent.day })
+		.from(tables.daily_sent)
+		.where(eq(tables.daily_sent.user_id, owner.id));
+	assert.deepEqual(
+		days.map((d) => d.day),
+		["2026-12-01"],
+	);
+	const texts = (
+		await db
+			.select({ text: tables.notification.text })
+			.from(tables.notification)
+			.where(eq(tables.notification.user_id, owner.id))
+	).map((n) => n.text);
+	assert.ok(!texts.includes("old read"));
+	assert.ok(texts.includes("old unread") && texts.includes("recent read"));
+	const limits = await db
+		.select({ id: tables.rateLimit.id })
+		.from(tables.rateLimit)
+		.where(eq(tables.rateLimit.id, `${key}-b`));
+	assert.equal(limits.length, 1);
 });
