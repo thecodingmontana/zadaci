@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Notify me about all messages, a per-channel switch for a push on every message",
+	},
+	{
+		date: "2026-12-09",
 		kind: "fixed",
 		area: "app",
 		title:
