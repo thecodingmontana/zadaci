@@ -4,7 +4,9 @@ import { generateNanoId } from "@zadaci/db/utils";
 import { githubSecret, parseRepo, webhookUrl } from "../lib/github.server";
 import {
 	addWebhook,
+	appConnectUrl,
 	disconnectGitHubAccount,
+	finishAppConnect,
 	githubAccount,
 	githubApp,
 	githubConnectReady,
@@ -75,6 +77,10 @@ export const githubTypeDefs = /* GraphQL */ `
 		disconnectGitHub(slug: String!, projectId: ID!): Boolean!
 		"tasks and issues brought in step again (linked through the app): what a sync that stopped part-way missed"
 		syncGitHub(slug: String!, projectId: ID!): Boolean!
+		"the mobile app's Connect GitHub: GitHub's approval page, which answers to zadaci://github"
+		githubAppConnectUrl: String!
+		"the mobile app's half of connecting: the code and state GitHub sent back. 'account' or 'failed'"
+		finishGitHubConnect(code: String!, state: String!): String!
 		"forget your GitHub account here and revoke Zadaci on GitHub"
 		disconnectGitHubAccount: Boolean!
 	}
@@ -235,6 +241,16 @@ export const githubResolvers = {
 					: "GitHub didn't accept the webhook. Try again in a moment.",
 			);
 		},
+		githubAppConnectUrl: (_: unknown, __: unknown, ctx: GraphQLContext) => {
+			const userId = requireUser(ctx).id;
+			if (!githubConnectReady()) badInput("GitHub isn't set up on this server");
+			return appConnectUrl(userId);
+		},
+		finishGitHubConnect: (
+			_: unknown,
+			args: { code: string; state: string },
+			ctx: GraphQLContext,
+		) => finishAppConnect(requireUser(ctx).id, args.code, args.state),
 		disconnectGitHubAccount: async (
 			_: unknown,
 			__: unknown,

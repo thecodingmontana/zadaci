@@ -74,6 +74,19 @@ function back(path: string, result: string) {
 	return Response.redirect(url.toString(), 302);
 }
 
+/** GitHub's approval page for this person; it comes back to `b` (a path here, or APP). */
+function authorizeUrl(userId: string, b: string) {
+	const url = new URL("https://github.com/login/oauth/authorize");
+	url.search = new URLSearchParams({
+		client_id: githubClient().id,
+		redirect_uri: CALLBACK,
+		scope: SCOPE,
+		state: pack({ u: userId, b, e: Date.now() + STATE_TTL }),
+		allow_signup: "false",
+	}).toString();
+	return url.toString();
+}
+
 /** GET /api/github/connect?back=/w/…: off to GitHub to approve. */
 export async function githubConnect(request: Request) {
 	if (!githubConnectReady()) return new Response("Not set up", { status: 404 });
@@ -81,16 +94,15 @@ export async function githubConnect(request: Request) {
 	if (!session) return new Response("Sign in first", { status: 401 });
 	// only a path on this site (not //elsewhere or /\elsewhere, which browsers read the same)
 	const b = safePath(new URL(request.url).searchParams.get("back")) ?? "/";
-	const url = new URL("https://github.com/login/oauth/authorize");
-	url.search = new URLSearchParams({
-		client_id: githubClient().id,
-		redirect_uri: CALLBACK,
-		scope: SCOPE,
-		state: pack({ u: session.user.id, b, e: Date.now() + STATE_TTL }),
-		allow_signup: "false",
-	}).toString();
-	return Response.redirect(url.toString(), 302);
+	return Response.redirect(authorizeUrl(session.user.id, b), 302);
 }
+
+/**
+ * The mobile app's way in: its browser isn't signed in here, so GitHub's answer goes back to the
+ * app (zadaci://github), which finishes it as the signed-in person (finishAppConnect).
+ */
+const APP = "app";
+export const appConnectUrl = (userId: string) => authorizeUrl(userId, APP);
 
 /** GET /api/github/callback?code&state: keep their (sealed) token and GitHub username. */
 export async function githubCallback(request: Request) {
@@ -98,28 +110,53 @@ export async function githubCallback(request: Request) {
 	const state = unpack(q.get("state"));
 	if (!state)
 		return new Response("This link expired. Try again.", { status: 400 });
+	// started in the app: the code goes back to it, and only its signed-in person can use it
+	if (state.b === APP) {
+		const to = new URL("zadaci://github");
+		const code = q.get("code");
+		if (code) {
+			to.searchParams.set("code", code);
+			to.searchParams.set("state", q.get("state") ?? "");
+		} else to.searchParams.set("github", "cancelled");
+		return Response.redirect(to.toString(), 302);
+	}
 	const session = await auth.api.getSession({ headers: request.headers });
 	// the signed state was made for whoever is signed in now, not someone else
 	if (!session || session.user.id !== state.u)
 		return new Response("Sign in first", { status: 401 });
 	const code = q.get("code");
 	if (!code) return back(state.b, "cancelled");
+	return back(state.b, await keepAccount(state.u, code));
+}
 
+/** The app's half: the code GitHub gave, from the person the state was made for. */
+export async function finishAppConnect(
+	userId: string,
+	code: string,
+	state: string,
+) {
+	const s = unpack(state);
+	if (!s || s.b !== APP || s.u !== userId) return "failed";
+	return keepAccount(userId, code);
+}
+
+/** Swaps GitHub's code for a sign-in and keeps it: "account", or "failed". */
+async function keepAccount(userId: string, code: string) {
 	const grant = await exchange({ code, redirect_uri: CALLBACK });
 	const token = grant.access_token;
-	if (!token) return back(state.b, "failed");
+	if (!token) return "failed";
 	const me = await github(token, "/user");
-	if (!me.ok) return back(state.b, "failed");
+	if (!me.ok) return "failed";
 	const { login } = (await me.json()) as { login: string };
-	const saved = sealGrant(state.u, grant);
+	const saved = sealGrant(userId, grant);
 	await db
 		.insert(tables.github_account)
-		.values({ user_id: state.u, login, ...saved })
+		.values({ user_id: userId, login, ...saved })
 		.onConflictDoUpdate({
 			target: tables.github_account.user_id,
 			set: { login, ...saved, created_at: new Date() },
 		});
-	return back(state.b, "account");
+	return "account";
 }
 
 type Grant = {

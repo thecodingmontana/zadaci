@@ -122,3 +122,23 @@ export const SYNC_GITHUB: TypedDocumentNode<
 		syncGitHub(slug: $slug, projectId: $projectId)
 	}
 `;
+
+/** the mobile app's Connect GitHub: GitHub's approval page, which answers to zadaci://github */
+export const GITHUB_APP_CONNECT_URL: TypedDocumentNode<
+	{ githubAppConnectUrl: string },
+	Record<string, never>
+> = gql`
+	mutation GitHubAppConnectUrl {
+		githubAppConnectUrl
+	}
+`;
+
+/** the app's half of connecting: "account", or "failed" */
+export const FINISH_GITHUB_CONNECT: TypedDocumentNode<
+	{ finishGitHubConnect: string },
+	{ code: string; state: string }
+> = gql`
+	mutation FinishGitHubConnect($code: String!, $state: String!) {
+		finishGitHubConnect(code: $code, state: $state)
+	}
+`;
