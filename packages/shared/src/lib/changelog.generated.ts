@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
+		title: "Your own project templates, offered in New project",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
 		title: "Calendar feed, a private .ics link of your open tasks by due date",
 	},
 	{
