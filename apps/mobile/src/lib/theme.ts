@@ -1,6 +1,7 @@
 import { toast } from "@zadaci/shared/lib/toast";
 import { SHOP_ACCENTS } from "@zadaci/shared/lib/xp";
 import { Uniwind } from "uniwind";
+import { iconFollows } from "./app-icon";
 import * as SecureStore from "./storage";
 
 // The website's appearance settings for this phone: the theme (light, dark, or the phone's own) and
@@ -38,6 +39,7 @@ let accent: Accent = "orange";
 function applyAccent(name: Accent) {
 	accent = name;
 	const [light, dark] = accentPair(name);
+	iconFollows(name);
 	Uniwind.updateCSSVariables("light", { "--accent": light, "--link": light });
 	// white on the accent, as on the website; graphite and gold are light in dark mode, so dark text
 	Uniwind.updateCSSVariables("dark", {

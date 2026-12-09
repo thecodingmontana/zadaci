@@ -46,12 +46,18 @@
 			"expo-font",
 			[
 				"expo-notifications",
-				{ "color": "#ea5a32", "defaultChannel": "general" }
+				{
+					"color": "#ea5a32",
+					"defaultChannel": "general"
+				}
 			],
 			[
 				"expo-sharing",
 				{
-					"android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] }
+					"android": {
+						"enabled": true,
+						"singleShareMimeTypes": ["text/plain"]
+					}
 				}
 			],
 			[
@@ -63,7 +69,9 @@
 							"name": "Today",
 							"displayName": "Today",
 							"description": "Your running timer and the tasks due today or overdue",
-							"ios": { "supportedFamilies": ["systemMedium"] },
+							"ios": {
+								"supportedFamilies": ["systemMedium"]
+							},
 							"android": {
 								"targetCellWidth": 3,
 								"targetCellHeight": 2,
@@ -81,6 +89,92 @@
 					"organization": "the-goods-lab-bs",
 					"project": "zadaci-mobile"
 				}
+			],
+			"./plugins/with-icon-aliases-launcher-only",
+			[
+				"expo-alternate-app-icons",
+				[
+					{
+						"name": "Indigo",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#4b5bd6"
+						}
+					},
+					{
+						"name": "Blue",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#2f6cd4"
+						}
+					},
+					{
+						"name": "Violet",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#7348cc"
+						}
+					},
+					{
+						"name": "Teal",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#1a7f7a"
+						}
+					},
+					{
+						"name": "Rose",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#b93d68"
+						}
+					},
+					{
+						"name": "Graphite",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#34332f"
+						}
+					},
+					{
+						"name": "Gold",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#a16207"
+						}
+					},
+					{
+						"name": "Forest",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#2f7d32"
+						}
+					},
+					{
+						"name": "Ocean",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#0f6e99"
+						}
+					},
+					{
+						"name": "Crimson",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#c22f3c"
+						}
+					}
+				]
 			]
 		],
 		"experiments": {
