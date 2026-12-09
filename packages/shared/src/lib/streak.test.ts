@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { localDay, streak } from "./streak";
+import { calendarWeeks, localDay, streak } from "./streak";
 
 test("counts back from today, or from yesterday while today is open", () => {
 	assert.equal(
@@ -45,4 +45,20 @@ test("today in a time zone", () => {
 	assert.equal(localDay("UTC", now), "2026-12-09");
 	assert.equal(localDay("Africa/Nairobi", now), "2026-12-10");
 	assert.equal(localDay("Not/AZone", now), "2026-12-09");
+});
+
+test("the calendar: 12 Monday-to-Sunday weeks ending in today's", () => {
+	// 2026-12-09 is a Wednesday
+	const weeks = calendarWeeks("2026-12-09");
+	assert.equal(weeks.length, 12);
+	assert.deepEqual(weeks.at(-1), [
+		"2026-12-07",
+		"2026-12-08",
+		"2026-12-09",
+		"2026-12-10",
+		"2026-12-11",
+		"2026-12-12",
+		"2026-12-13",
+	]);
+	assert.equal(weeks[0]?.[0], "2026-09-21", "eleven Mondays earlier");
 });

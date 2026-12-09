@@ -2220,6 +2220,8 @@ export const MY_STREAK: TypedDocumentNode<
 				activeToday: boolean;
 				frozen: string[];
 				freezeLeft: boolean;
+				best: number;
+				recent: string[];
 			} | null;
 		} | null;
 	},
@@ -2233,6 +2235,8 @@ export const MY_STREAK: TypedDocumentNode<
 				activeToday
 				frozen
 				freezeLeft
+				best
+				recent
 			}
 		}
 	}

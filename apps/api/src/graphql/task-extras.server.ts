@@ -450,6 +450,10 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		"days off the week's freeze covered, newest first"
 		frozen: [String!]!
 		freezeLeft: Boolean!
+		"the longest streak on record (the last 400 days)"
+		best: Int!
+		"the days that counted in the last 12 weeks, YYYY-MM-DD, for the progress page's calendar"
+		recent: [String!]!
 	}
 
 	type Badge {
@@ -969,10 +973,18 @@ export const taskExtrasResolvers = {
 			const on = (w.settings as { streaks?: boolean } | null)?.streaks;
 			if (!on || !w.memberId) return null;
 			const tz = isZone(args.tz) ? args.tz : "UTC";
-			return streak(
-				await activeDays(w.id, requireUser(ctx).id, w.memberId, tz),
-				localDay(tz),
-			);
+			const days = await activeDays(w.id, requireUser(ctx).id, w.memberId, tz);
+			const today = localDay(tz);
+			const now = streak(days, today);
+			const since = new Date(Date.parse(`${today}T00:00:00Z`) - 83 * 86_400_000)
+				.toISOString()
+				.slice(0, 10);
+			return {
+				...now,
+				// a freeze can make today's run longer than any unbroken one
+				best: Math.max(longestRun(days), now.days),
+				recent: [...new Set(days.filter((d) => d >= since))].sort(),
+			};
 		},
 		myBadges: async (
 			w: { id: string; memberId?: string; settings?: unknown },

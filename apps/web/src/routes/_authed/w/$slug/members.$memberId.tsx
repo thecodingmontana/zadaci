@@ -191,6 +191,23 @@ function MemberPage() {
 			</div>
 			<MemberLevel slug={slug} memberId={m.id} />
 			<MemberBadges slug={slug} memberId={m.id} />
+			{m.isMe &&
+				(workspace.settings.streaks ||
+					workspace.settings.xp ||
+					workspace.settings.badges) && (
+					<Link
+						to="/w/$slug/progress"
+						params={{ slug }}
+						className="btn btn-secondary btn-sm"
+						style={{ marginBottom: 18 }}
+					>
+						<span
+							className="icon-[solar--cup-star-linear] size-4"
+							aria-hidden="true"
+						/>
+						Your progress
+					</Link>
+				)}
 			<div className="stats" style={{ marginBottom: 18 }}>
 				<div className="stat">
 					<span className="k">Active projects</span>

@@ -51,3 +51,13 @@ export const SHOP_ACCENTS = {
 export type ShopItem = keyof typeof SHOP_ACCENTS;
 export const isShopItem = (item: string): item is ShopItem =>
 	Object.hasOwn(SHOP_ACCENTS, item);
+
+/** How XP is earned, in words, for the progress page (web and app). */
+export const XP_WAYS: [string, string][] = [
+	[
+		"Finish a task",
+		`10 XP, +5 when it's high priority, +10 when urgent, and up to +30 for a big estimate. It counts once it has stayed done a day.`,
+	],
+	["Run a focus session to the end", `${FOCUS_XP} XP`],
+	["Finish a task someone else was waiting on", `+${HELPER_XP} XP`],
+];
