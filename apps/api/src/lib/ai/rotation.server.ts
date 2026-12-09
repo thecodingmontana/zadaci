@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { aiKey, FREE_ROUTER, pinnedModel } from "./model.server";
@@ -38,7 +39,7 @@ const nextUtcMidnight = (now = new Date()) =>
 
 async function discover() {
 	const res = await fetch(MODELS_URL, { signal: AbortSignal.timeout(8000) });
-	if (!res.ok) throw new Error(`models list answered ${res.status}`);
+	if (!res.ok) throw createError(`models list answered ${res.status}`);
 	const { data } = (await res.json()) as { data: ModelInfo[] };
 	const all = new Map(data.map((m) => [m.id, m]));
 	let ranked = rankModels(data, preferred());

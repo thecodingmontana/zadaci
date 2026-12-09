@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { and, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
@@ -388,7 +389,7 @@ export const sharingResolvers = {
 							id: tables.workspace_invite_request.id,
 							role: tables.workspace_invite_request.role,
 						});
-			if (!inserted) throw new Error("Invite insert returned nothing");
+			if (!inserted) throw createError("Invite insert returned nothing");
 			await sendInviteEmails(workspace, user.name, [{ email, ...inserted }]);
 			return true;
 		},

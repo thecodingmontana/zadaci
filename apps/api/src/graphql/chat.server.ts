@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import {
 	and,
 	count,
@@ -1203,7 +1204,7 @@ export const chatResolvers = {
 						created_by: workspace.memberId,
 					})
 					.returning();
-				if (!made) throw new Error("DM insert returned nothing");
+				if (!made) throw createError("DM insert returned nothing");
 				await tx
 					.insert(tables.chat_member)
 					.values(ids.map((member_id) => ({ channel_id: made.id, member_id })));
@@ -1305,7 +1306,7 @@ export const chatResolvers = {
 				.returning();
 			if (!message) {
 				const first = await sentBefore();
-				if (!first) throw new Error("Message insert returned nothing");
+				if (!first) throw createError("Message insert returned nothing");
 				return first;
 			}
 			await db

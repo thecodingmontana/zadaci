@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { createSign } from "node:crypto";
 import { env } from "../env";
 import { log } from "../evlog";
@@ -79,7 +80,8 @@ async function requestToken(sa: Account) {
 			assertion: `${unsigned}.${signature}`,
 		}),
 	});
-	if (!res.ok) throw new Error(`Google sign-in for FCM answered ${res.status}`);
+	if (!res.ok)
+		throw createError(`Google sign-in for FCM answered ${res.status}`);
 	const body = (await res.json()) as {
 		access_token: string;
 		expires_in: number;

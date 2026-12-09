@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
@@ -138,7 +139,7 @@ export const teamsResolvers = {
 						color: input.color,
 					})
 					.returning();
-				if (!team) throw new Error("Team insert returned nothing");
+				if (!team) throw createError("Team insert returned nothing");
 				await setMembers(tx, workspace.id, team.id, input.memberIds);
 				await logActivity(tx, {
 					workspace_id: workspace.id,

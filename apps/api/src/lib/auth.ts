@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { expo } from "@better-auth/expo";
 import { oauthProvider } from "@better-auth/oauth-provider";
 import { passkey } from "@better-auth/passkey";
@@ -383,7 +384,7 @@ export const auth = betterAuth({
 				// local development without Resend: the link goes to the terminal instead
 				if (!env.RESEND_API_KEY && env.NODE_ENV !== "production")
 					return void log.info({ auth: { signInLink: url } });
-				throw new Error(
+				throw createError(
 					"Couldn't send the sign-in email. Try again in a moment.",
 				);
 			},
@@ -409,7 +410,7 @@ export const auth = betterAuth({
 				if (sent) return;
 				if (!env.RESEND_API_KEY && env.NODE_ENV !== "production")
 					return void log.info({ auth: { signInCode: otp } });
-				throw new Error(
+				throw createError(
 					"Couldn't send the sign-in email. Try again in a moment.",
 				);
 			},

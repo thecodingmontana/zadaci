@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 
@@ -191,7 +192,7 @@ async function checkHost(url: URL) {
 		? [{ address: host }]
 		: await lookup(host, { all: true, verbatim: true });
 	if (!addresses.length || !addresses.every((a) => isPublicAddress(a.address)))
-		throw new Error("That address can't be fetched");
+		throw createError("That address can't be fetched");
 }
 
 async function readCapped(res: Response) {
@@ -241,7 +242,7 @@ async function youtube(url: string, signal: AbortSignal) {
  */
 export async function fetchPreview(input: string): Promise<LinkPreview> {
 	const start = cleanUrl(input);
-	if (!start) throw new Error("Enter a web address (https://…)");
+	if (!start) throw createError("Enter a web address (https://…)");
 	const fallback: LinkPreview = {
 		url: start,
 		title: siteOf(start),

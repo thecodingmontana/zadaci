@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { afterRequest } from "./email.server";
@@ -66,7 +67,7 @@ export async function syncComment(commentId: string) {
 		);
 		// already gone on GitHub is fine
 		if (!res.ok && res.status !== 404)
-			throw new Error(`GitHub answered ${res.status} deleting a comment`);
+			throw createError(`GitHub answered ${res.status} deleting a comment`);
 		await db
 			.delete(t.task_github_comment)
 			.where(eq(t.task_github_comment.comment_id, commentId));
@@ -95,7 +96,7 @@ export async function syncComment(commentId: string) {
 		},
 	);
 	if (!res.ok)
-		throw new Error(`GitHub answered ${res.status} adding a comment`);
+		throw createError(`GitHub answered ${res.status} adding a comment`);
 	const { id } = (await res.json()) as { id: number };
 	await db
 		.insert(t.task_github_comment)

@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import {
 	and,
 	asc,
@@ -355,7 +356,7 @@ export const projectDetailsResolvers = {
 						sort_order: first - 1,
 					})
 					.returning();
-				if (!project) throw new Error("Project insert returned nothing");
+				if (!project) throw createError("Project insert returned nothing");
 				await tx.insert(tables.project_members).values(
 					[...new Set([me, leadId])].map((member_id) => ({
 						project_id: project.id,
@@ -476,7 +477,7 @@ export const projectDetailsResolvers = {
 				.insert(tables.project_milestone)
 				.values({ project_id: project.id, name, date: fromDay(date) })
 				.returning();
-			if (!milestone) throw new Error("Milestone insert returned nothing");
+			if (!milestone) throw createError("Milestone insert returned nothing");
 			return { id: milestone.id, name, date };
 		},
 

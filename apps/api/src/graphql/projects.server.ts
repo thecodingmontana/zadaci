@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { intakeFormUrl, setIntakeForm } from "../lib/intake.server";
 import { GraphQLError } from "graphql";
@@ -424,7 +425,7 @@ export const projectsResolvers = {
 						lead_id: workspace.memberId ?? null,
 					})
 					.returning();
-				if (!copy) throw new Error("Project insert returned nothing");
+				if (!copy) throw createError("Project insert returned nothing");
 				const tasks = await tx
 					.select()
 					.from(tables.task)
