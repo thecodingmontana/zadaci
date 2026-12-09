@@ -16,6 +16,8 @@ export type Update = {
 	apk: string;
 	/** the APK's download size in bytes */
 	size: number;
+	/** its SHA-256 in hex, as GitHub reports it (older releases have none) */
+	sha256: string | null;
 	/** when it was released, ISO */
 	date: string | null;
 	/** how many releases this one brings in (2 or more: versions were skipped) */
@@ -28,7 +30,12 @@ export type Release = {
 	draft?: boolean;
 	prerelease?: boolean;
 	published_at?: string | null;
-	assets?: Array<{ name: string; browser_download_url: string; size: number }>;
+	assets?: Array<{
+		name: string;
+		browser_download_url: string;
+		size: number;
+		digest?: string | null;
+	}>;
 };
 
 /** The APK's versionCode, written into the notes by the workflow; older releases: the tag's last number. */
@@ -82,6 +89,9 @@ export function updateFrom(
 			: [{ kind: "fix", text: "Improvements and fixes." }],
 		apk: apk.browser_download_url,
 		size: apk.size,
+		sha256:
+			/^sha256:([0-9a-f]{64})$/i.exec(apk.digest ?? "")?.[1]?.toLowerCase() ??
+			null,
 		date: latest.published_at ?? null,
 		releases: newer.length,
 	};

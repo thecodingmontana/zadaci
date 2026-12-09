@@ -1,4 +1,5 @@
 import * as Application from "expo-application";
+import * as Crypto from "expo-crypto";
 import { DownloadTask, File, Paths } from "expo-file-system";
 import { getContentUriAsync } from "expo-file-system/legacy";
 import * as IntentLauncher from "expo-intent-launcher";
@@ -387,6 +388,18 @@ export function cancelDownload() {
 	if (update) cancelled(update);
 }
 
+const sha256Of = async (file: File) =>
+	[
+		...new Uint8Array(
+			await Crypto.digest(
+				Crypto.CryptoDigestAlgorithm.SHA256,
+				await file.bytes(),
+			),
+		),
+	]
+		.map((b) => b.toString(16).padStart(2, "0"))
+		.join("");
+
 /** Opens Android's "update this app?" screen for the downloaded APK. */
 export async function installUpdate() {
 	const { update } = state;
@@ -394,6 +407,16 @@ export async function installUpdate() {
 	// only a whole file, of the update on offer, ever reaches the installer
 	if (keptDownload(update).status !== "ready") return startDownload(update);
 	const file = apkFile(update);
+	// the size can match a file that's damaged; the hash GitHub published can't
+	if (update.sha256 && (await sha256Of(file)) !== update.sha256) {
+		file.delete();
+		return setFor(update, {
+			status: "failed",
+			error: "The download was damaged. Try again.",
+			written: 0,
+			total: update.size,
+		});
+	}
 	await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
 		data: await getContentUriAsync(file.uri),
 		type: "application/vnd.android.package-archive",

@@ -12,6 +12,7 @@ const release = (build: number, body: string) => ({
 			name: "zadaci.apk",
 			browser_download_url: `https://x/${build}.apk`,
 			size: build,
+			digest: `sha256:${"AB".repeat(32)}`,
 		},
 	],
 });
@@ -28,6 +29,11 @@ test("skipped versions: the newest APK, with every release’s notes", () => {
 	assert.equal(update?.tag, "mobile-v0.1.42");
 	assert.equal(update?.apk, "https://x/42.apk");
 	assert.equal(update?.releases, 3);
+	assert.equal(
+		update?.sha256,
+		"ab".repeat(32),
+		"GitHub's hash, to check the download",
+	);
 	assert.deepEqual(
 		update?.notes.map((n) => `${n.kind}:${n.text}`),
 		["new:Widgets", "fix:Top bar", "new:Progress", "new:Puzzles"],
