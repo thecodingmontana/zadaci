@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { logoSvg } from "#/components/zadaci-logo";
 
 // Per-device appearance, applied to <html> before first paint (see APPEARANCE_SCRIPT).
 export type Appearance = {
@@ -54,7 +55,31 @@ function apply(a: Appearance) {
 	setData(root, "density", a.density === "compact" ? "compact" : undefined);
 	setData(root, "motion", a.motion === "reduce" ? "reduce" : undefined);
 	void getComputedStyle(root).opacity; // force a style flush before restoring transitions
+	paintIcon(a.accent);
 	requestAnimationFrame(() => style.remove());
+}
+
+/** The tab icon and the phone browser's bar in the accent; orange puts the original files back. */
+function paintIcon(accent: string) {
+	const root = document.documentElement;
+	const style = getComputedStyle(root);
+	const color = style.getPropertyValue("--q-acc-l").trim();
+	const svg = `data:image/svg+xml,${encodeURIComponent(logoSvg(color))}`;
+	for (const link of document.querySelectorAll<HTMLLinkElement>(
+		'link[rel="icon"]',
+	)) {
+		link.dataset.orig ??= link.href;
+		link.href = accent === "orange" ? link.dataset.orig : svg;
+		if (accent === "orange") link.removeAttribute("type");
+		else link.type = "image/svg+xml";
+	}
+	const bar = document.querySelector<HTMLMetaElement>(
+		'meta[name="theme-color"]',
+	);
+	if (bar) {
+		bar.dataset.orig ??= bar.content;
+		bar.content = accent === "orange" ? bar.dataset.orig : color;
+	}
 }
 
 let started = false;
@@ -62,6 +87,7 @@ function start() {
 	if (started || typeof window === "undefined") return;
 	started = true;
 	current = read();
+	if (current.accent !== "orange") paintIcon(current.accent);
 	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
 		if (current.theme === "system") apply(current);
 	});
