@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { itemsOf, splitMentions, stepLabel, withMentions } from "./zad";
+import {
+	countChanges,
+	itemsOf,
+	mergeTurns,
+	splitMentions,
+	stepLabel,
+	withMentions,
+} from "./zad";
 
 test("Zad's steps: what a tool found, and how it reads", () => {
 	const call = {
@@ -50,4 +57,27 @@ test("@mentions: written into a message and read back out", () => {
 		{ text: " and " },
 		{ item: alpha },
 	]);
+});
+
+test("an answer's tool rounds show as one turn, and only finished writes count as changes", () => {
+	const messages = [
+		{ role: "user", parts: [{ type: "text" }] },
+		{
+			role: "assistant",
+			parts: [{ type: "tool-call", name: "listTasks", output: [] }],
+			metadata: { a: 1 },
+		},
+		{
+			role: "assistant",
+			parts: [
+				{ type: "tool-call", name: "createTask", output: {} },
+				{ type: "tool-call", name: "updateTask" },
+			],
+		},
+	];
+	const turns = mergeTurns(messages);
+	assert.equal(turns.length, 2);
+	assert.equal(turns[1]?.parts.length, 3);
+	assert.deepEqual(turns[1]?.metadata, { a: 1 });
+	assert.equal(countChanges(messages), 1);
 });

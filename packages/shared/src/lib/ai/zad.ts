@@ -173,3 +173,35 @@ export function splitMentions(
 	if (last < text.length) out.push({ text: text.slice(last) });
 	return out;
 }
+
+type Message = { role: string; parts: readonly unknown[]; metadata?: unknown };
+
+/** The agent's tool rounds come back as several assistant messages: one turn shows them as one. */
+export function mergeTurns<M extends Message>(messages: readonly M[]): M[] {
+	const turns: M[] = [];
+	for (const m of messages) {
+		const prev = turns.at(-1);
+		if (m.role === "assistant" && prev?.role === "assistant")
+			turns[turns.length - 1] = {
+				...prev,
+				parts: [...prev.parts, ...m.parts],
+				metadata: m.metadata ?? prev.metadata,
+			};
+		else turns.push(m);
+	}
+	return turns;
+}
+
+/** How many changes Zad has finished (write steps with a result), to refresh what's on screen. */
+export const countChanges = (messages: readonly Message[]) =>
+	messages.reduce(
+		(n, m) =>
+			n +
+			(m.parts as { type: string; name?: unknown; output?: unknown }[]).filter(
+				(p) =>
+					p.type === "tool-call" &&
+					p.output !== undefined &&
+					!READ_ONLY.has(String(p.name)),
+			).length,
+		0,
+	);
