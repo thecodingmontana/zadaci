@@ -1,4 +1,5 @@
 import { toast } from "@zadaci/shared/lib/toast";
+import { SHOP_ACCENTS } from "@zadaci/shared/lib/xp";
 import { Uniwind } from "uniwind";
 import * as SecureStore from "./storage";
 
@@ -19,18 +20,26 @@ export const ACCENTS = {
 	rose: ["#b93d68", "#ec8dae"],
 	graphite: ["#34332f", "#d9d6cf"],
 } as const;
-export type Accent = keyof typeof ACCENTS;
+/** The free accents and those bought with coins (lib/xp), by name: light, then dark. */
+const ALL_ACCENTS: Record<string, readonly [string, string]> = {
+	...ACCENTS,
+	...Object.fromEntries(
+		Object.entries(SHOP_ACCENTS).map(([k, v]) => [k, v.colors]),
+	),
+};
+export type Accent = string;
 
 let accent: Accent = "orange";
 
 function applyAccent(name: Accent) {
 	accent = name;
-	const [light, dark] = ACCENTS[name];
+	const [light, dark] = ALL_ACCENTS[name] ?? ACCENTS.orange;
 	Uniwind.updateCSSVariables("light", { "--accent": light });
-	// white on the accent, as on the website; graphite is light grey in dark mode, so dark text on it
+	// white on the accent, as on the website; graphite and gold are light in dark mode, so dark text
 	Uniwind.updateCSSVariables("dark", {
 		"--accent": dark,
-		"--accent-foreground": name === "graphite" ? "#1d1c1a" : "#ffffff",
+		"--accent-foreground":
+			name === "graphite" || name === "gold" ? "#1d1c1a" : "#ffffff",
 	});
 }
 
@@ -42,7 +51,7 @@ export const loadTheme = () =>
 				Uniwind.setTheme(theme);
 		}),
 		SecureStore.getItemAsync(ACCENT_KEY).then((name) => {
-			if (name && name in ACCENTS) applyAccent(name as Accent);
+			if (name && name in ALL_ACCENTS) applyAccent(name);
 		}),
 	]).catch(() => {});
 

@@ -390,4 +390,17 @@ test("XP: off until turned on; a finished task counts once it has stayed done a 
 			to: 50,
 		},
 	);
+	const BUY = `mutation($s: String!, $i: String!) { unlockLook(slug: $s, item: $i) { coins unlocks } }`;
+	const poor = await gql(owner, BUY, { s: slug, i: "gold" });
+	assert.match(String(poor.errors?.[0]?.message), /150 coins/);
+	const odd = await gql(owner, BUY, { s: slug, i: "plaid" });
+	assert.match(String(odd.errors?.[0]?.message), /no such look/);
+	// a gift row stands in for a month of work, then gold costs 150 of the 20 + 200
+	await db
+		.insert(tables.member_unlock)
+		.values({ member_id: ws.memberId, item: "gift", cost: -200 });
+	assert.deepEqual(
+		(await gql(owner, BUY, { s: slug, i: "gold" })).data?.unlockLook,
+		{ coins: 70, unlocks: ["gift", "gold"] },
+	);
 });

@@ -39,3 +39,15 @@ export function levelOf(xp: number) {
 	while (reach(level + 1) <= xp) level++;
 	return { level, from: reach(level), to: reach(level + 1) };
 }
+
+// Coins (ZAD-150): every XP earned is a coin, spent only on looks, never on anything that helps.
+/** Accents bought with coins: price, the colour in light mode, then in dark. */
+export const SHOP_ACCENTS = {
+	gold: { price: 150, colors: ["#a16207", "#f0c35a"] },
+	forest: { price: 300, colors: ["#2f7d32", "#7cc47f"] },
+	ocean: { price: 500, colors: ["#0f6e99", "#5fbde6"] },
+	crimson: { price: 800, colors: ["#c22f3c", "#f08a92"] },
+} as const;
+export type ShopItem = keyof typeof SHOP_ACCENTS;
+export const isShopItem = (item: string): item is ShopItem =>
+	Object.hasOwn(SHOP_ACCENTS, item);

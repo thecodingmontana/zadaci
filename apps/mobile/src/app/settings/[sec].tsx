@@ -83,7 +83,11 @@ export default function SettingsSection() {
 				refreshing={q.refreshing}
 				onRefresh={q.refresh}
 			>
-				<AppearanceSection title={title} />
+				<AppearanceSection
+					title={title}
+					slug={workspace?.settings.xp ? slug : null}
+					memberId={workspace?.members.find((m) => m.isMe)?.id ?? null}
+				/>
 			</SettingsPage>
 		);
 	if (!q.data || !workspace || !slug)

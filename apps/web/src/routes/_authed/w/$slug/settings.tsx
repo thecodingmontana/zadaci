@@ -117,7 +117,9 @@ function Settings() {
 			<div className="set-body">
 				<div className="set-in">
 					{sec === "workspace" && <WorkspaceSection {...props} title={title} />}
-					{sec === "appearance" && <AppearanceSection title={title} />}
+					{sec === "appearance" && (
+						<AppearanceSection {...props} title={title} />
+					)}
 					{sec === "language" && <LanguageSection {...props} title={title} />}
 					{sec === "datetime" && <DateTimeSection {...props} title={title} />}
 					{sec === "members" && <MembersSection {...props} title={title} />}

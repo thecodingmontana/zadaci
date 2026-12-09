@@ -350,3 +350,19 @@ export const member_badge = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.member_id, table.badge] })],
 );
+
+/** Looks a member bought with coins (lib/coins), and what each cost, so the balance stays right. */
+export const member_unlock = pgTable(
+	"member_unlock",
+	{
+		member_id: varchar("member_id", { length: 16 })
+			.notNull()
+			.references(() => workspace_members.id, { onDelete: "cascade" }),
+		item: varchar("item", { length: 24 }).notNull(),
+		cost: integer("cost").notNull(),
+		created_at: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.member_id, table.item] })],
+);

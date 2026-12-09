@@ -1,0 +1,162 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "da2f4e25-2293-4fa1-bda5-8b6105c4b7d6",
+  "prevIds": [
+    "7c3a4934-0d6f-42c9-9f49-fe039847fcad"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_member_unlock"
+      ],
+      "writes": [
+        "s|tbl|public.app_member_unlock",
+        "n|tbl|public.app_member_unlock",
+        "e|tbl|public.app_member_unlock",
+        "n|rel|public.app_member_unlock",
+        "n|type|public.app_member_unlock",
+        "n|rel|public.app_member_unlock_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_member_unlock"
+      ],
+      "writes": [
+        "s|fk|public.app_member_unlock.app_member_unlock_member_id_app_workspace_members_id_fkey",
+        "n|fk|public.app_member_unlock.app_member_unlock_member_id_app_workspace_members_id_fkey",
+        "e|fk|public.app_member_unlock.app_member_unlock_member_id_app_workspace_members_id_fkey",
+        "n|con|public.app_member_unlock.app_member_unlock_member_id_app_workspace_members_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_member_unlock",
+        "n|sch|public",
+        "n|tbl|public.app_workspace_members",
+        "n|sch|public",
+        "n|col|public.app_member_unlock.member_id",
+        "n|col|public.app_workspace_members.id",
+        "e|uniqueness|public.app_workspace_members.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_member_unlock",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_member_unlock",
+        "name": "member_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_member_unlock",
+        "name": "item",
+        "type": "varchar(24)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_member_unlock",
+        "name": "cost",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_member_unlock",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_member_unlock",
+        "name": "app_member_unlock_member_id_app_workspace_members_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_workspace_members",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_member_unlock",
+        "name": "app_member_unlock_pkey",
+        "columns": [
+          "member_id",
+          "item"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

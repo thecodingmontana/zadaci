@@ -6,13 +6,16 @@ import { SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
 import {
 	DELETE_WORKSPACE,
+	MEMBER_XP,
 	SET_WORKSPACE_IMAGE,
+	UNLOCK_LOOK,
 	type SettingsData,
 	UPDATE_PREFERENCES,
 	UPDATE_WORKSPACE,
 	WORKSPACES,
 } from "@zadaci/shared/graphql/operations";
 import { can } from "@zadaci/shared/lib/permissions";
+import { SHOP_ACCENTS, type ShopItem } from "@zadaci/shared/lib/xp";
 import {
 	DATE_FMTS,
 	formatDate,
@@ -26,6 +29,7 @@ import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { pickAndUploadPicture } from "@/lib/picture";
+import { useQuery } from "@/lib/query";
 import {
 	ACCENTS,
 	type Accent,
@@ -502,8 +506,19 @@ function ThemePreview({ c }: { c: typeof LIGHT }) {
 	);
 }
 
-export function AppearanceSection({ title }: { title: string }) {
+export function AppearanceSection({
+	title,
+	slug,
+	memberId,
+}: {
+	title: string;
+	/** null unless the workspace has XP on, for the coin shop */
+	slug: string | null;
+	memberId: string | null;
+}) {
 	const q = useQ();
+	const xp = useQuery(MEMBER_XP, slug && memberId ? { slug, memberId } : null);
+	const level = xp.data?.workspace?.memberXp;
 	const accent = useThemeColor("accent");
 	const border = useThemeColor("border");
 	useUniwind(); // redraw as the theme changes
@@ -582,9 +597,14 @@ export function AppearanceSection({ title }: { title: string }) {
 					<Swatches
 						label="Accent color"
 						checkmark
-						colors={Object.entries(ACCENTS).map(
-							([k, [light]]) => [k, light] as const,
-						)}
+						colors={[
+							...Object.entries(ACCENTS).map(
+								([k, [light]]) => [k, light] as const,
+							),
+							...Object.entries(SHOP_ACCENTS)
+								.filter(([k]) => level?.unlocks.includes(k))
+								.map(([k, v]) => [k, v.colors[0]] as const),
+						]}
 						value={currentAccent()}
 						onPick={(k) => {
 							setAccent(k as Accent);
@@ -593,6 +613,47 @@ export function AppearanceSection({ title }: { title: string }) {
 					/>
 				</SRow>
 			</SBlock>
+			{slug && level && (
+				<SBlock title="Coin shop">
+					<SRow
+						t={`${level.coins} coins`}
+						d="Every XP you earn is a coin. Spend them on looks; they never buy anything else."
+					/>
+					{(Object.keys(SHOP_ACCENTS) as ShopItem[])
+						.filter((k) => !level.unlocks.includes(k))
+						.map((k) => {
+							const { price, colors } = SHOP_ACCENTS[k];
+							const name = k[0].toUpperCase() + k.slice(1);
+							return (
+								<SRow key={k} t={name} d={`${price} coins`}>
+									<View className="flex-row items-center gap-2.5">
+										<View
+											className="size-6 rounded-full"
+											style={{ backgroundColor: colors[0] }}
+										/>
+										<Button
+											size="sm"
+											variant="secondary"
+											isDisabled={level.coins < price}
+											onPress={() =>
+												xp
+													.change(() => graphql(UNLOCK_LOOK, { slug, item: k }))
+													.then(() => {
+														setAccent(k);
+														redraw((x) => x + 1);
+														toast.success(`${name} unlocked`);
+													})
+													.catch((e: Error) => toast.error(e.message))
+											}
+										>
+											<Button.Label>Unlock</Button.Label>
+										</Button>
+									</View>
+								</SRow>
+							);
+						})}
+				</SBlock>
+			)}
 		</>
 	);
 }
