@@ -7,6 +7,13 @@ export const CHANGES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title:
+			"Android home-screen widget with today's tasks and the running timer",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
 			"Quick add in New task, typed dates, #project, @person and !priority fill the chips",
 	},
 	{
