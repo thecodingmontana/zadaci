@@ -9,19 +9,28 @@ import {
 	START_TIMER,
 	STOP_TIMER,
 	TASKS,
+	type TaskItem,
+	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
 import { fmtClock, fmtDuration } from "@zadaci/shared/lib/time";
+import { isClosed } from "@zadaci/shared/lib/tasks";
 
 // Focus (Pomodoro) and the stopwatch in one floating widget, bottom right of every workspace
-// page: a round button, or the live clock while something runs; open, it picks a task, starts a
-// focus session or the stopwatch, and shows today's focus. Both are the same time entries as the
-// task drawer's timer (a focus session ends on its own on the server, at focusUntil); breaks only
-// live in this browser. The clock also goes in the tab's title, and the phone shows the same timer
-// in its notification bar (apps/api pushTimer).
+// page. Closed: a round button, or a mini clock with play/pause while something runs. Open: the
+// task, the clock in a ring, Stop and Pause, and today's tasks (start one, tick one off).
+// Sessions are the task drawer's time entries (a focus session ends on its own on the server, at
+// focusUntil); pausing stops the entry and resuming starts one for what's left. Breaks and pauses
+// only live in this browser. The clock also goes in the tab's title, and the phone counts the
+// same timer in its notification bar (apps/api pushTimer).
 
 const PREFIX = /^⏱ [\d:]+ · /;
 const LENGTHS = { focus: 25, short: 5, long: 15, every: 4 };
+type Lengths = typeof LENGTHS;
 type Break = { endsAt: number; long: boolean };
+type Paused =
+	| { kind: "focus"; taskId: string; taskName: string; left: number }
+	| { kind: "stopwatch"; taskId: string; taskName: string; elapsed: number }
+	| { kind: "break"; left: number; long: boolean };
 
 const midnight = () => {
 	const d = new Date();
@@ -64,6 +73,39 @@ function tell(title: string, body: string) {
 		});
 }
 
+/** The clock in a ring that fills as the phase goes by (a stopwatch's ring stays full). */
+function Ring({
+	size,
+	stroke,
+	done,
+	children,
+}: {
+	size: number;
+	stroke: number;
+	done: number;
+	children?: React.ReactNode;
+}) {
+	const r = (size - stroke) / 2;
+	const c = 2 * Math.PI * r;
+	return (
+		<div className="focus-ring" style={{ width: size, height: size }}>
+			<svg width={size} height={size} aria-hidden="true">
+				<circle cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} />
+				<circle
+					className="fill"
+					cx={size / 2}
+					cy={size / 2}
+					r={r}
+					strokeWidth={stroke}
+					strokeDasharray={c}
+					strokeDashoffset={c * (1 - Math.min(1, Math.max(0, done)))}
+				/>
+			</svg>
+			{children}
+		</div>
+	);
+}
+
 export function FocusWidget({ slug }: { slug: string }) {
 	const { data, refetch } = useQuery(MY_TIMER, { variables: { slug } });
 	const timer = data?.workspace?.myTimer ?? null;
@@ -76,6 +118,15 @@ export function FocusWidget({ slug }: { slug: string }) {
 		"focus",
 	);
 	const [rest, setRest] = useStored<Break | null>("focus-break", null);
+	const [paused, setPaused] = useStored<Paused | null>("focus-paused", null);
+	// a resumed stopwatch keeps counting from where it was paused
+	const [carry, setCarry] = useStored<{
+		taskId: string;
+		seconds: number;
+	} | null>("focus-carry", null);
+	const [picked, setPicked] = useState<{ id: string; name: string } | null>(
+		null,
+	);
 	const [open, setOpen] = useState(false);
 	const [settings, setSettings] = useState(false);
 	const [now, setNow] = useState(() => Date.now());
@@ -84,6 +135,7 @@ export function FocusWidget({ slug }: { slug: string }) {
 		refetchQueries: refresh,
 	});
 	const [stop, stopping] = useMutation(STOP_TIMER, { refetchQueries: refresh });
+	const busy = starting.loading || stopping.loading;
 
 	// started on the phone or in another tab: shows when this tab is looked at again
 	useEffect(() => {
@@ -107,13 +159,59 @@ export function FocusWidget({ slug }: { slug: string }) {
 
 	const until = timer?.focusUntil ? Date.parse(timer.focusUntil) : 0;
 	const left = (at: number) => Math.max(0, Math.ceil((at - now) / 1000));
-	const seconds = !timer
-		? rest
-			? left(rest.endsAt)
-			: 0
-		: until
+	const elapsed = timer
+		? Math.max(0, Math.floor((now - Date.parse(timer.startedAt)) / 1000)) +
+			(!until && carry?.taskId === timer.taskId ? carry.seconds : 0)
+		: 0;
+
+	// what's showing: a running entry, a break, or something paused
+	const phase: "focus" | "stopwatch" | "break" | null = timer
+		? until
+			? "focus"
+			: "stopwatch"
+		: rest
+			? "break"
+			: (paused?.kind ?? null);
+	const long = rest?.long ?? (paused?.kind === "break" && paused.long);
+	const seconds = timer
+		? until
 			? left(until)
-			: Math.max(0, Math.floor((now - Date.parse(timer.startedAt)) / 1000));
+			: elapsed
+		: rest
+			? left(rest.endsAt)
+			: paused
+				? paused.kind === "stopwatch"
+					? paused.elapsed
+					: paused.left
+				: lengths.focus * 60;
+	const total =
+		phase === "focus"
+			? lengths.focus * 60
+			: phase === "break"
+				? (long ? lengths.long : lengths.short) * 60
+				: 0;
+	const done = phase === "stopwatch" ? 1 : total ? 1 - seconds / total : 0;
+	const label =
+		phase === "focus"
+			? "Focus"
+			: phase === "stopwatch"
+				? "Stopwatch"
+				: phase === "break"
+					? long
+						? "Long break"
+						: "Short break"
+					: "Ready";
+	const isPaused = Boolean(paused) && !timer && !rest;
+	// the task on the clock: running, paused, or picked to start
+	const taskName =
+		timer?.taskName ??
+		(paused && "taskName" in paused ? paused.taskName : null) ??
+		(phase ? null : (picked?.name ?? null));
+	const taskId =
+		timer?.taskId ??
+		(paused && "taskId" in paused ? paused.taskId : null) ??
+		(phase ? null : (picked?.id ?? null));
+	const round = focus.sessions % lengths.every;
 
 	// a focus session that ran out here: chime, log it, and start the break
 	const ended = useRef("");
@@ -121,9 +219,9 @@ export function FocusWidget({ slug }: { slug: string }) {
 		if (!timer?.focusUntil || now < until || ended.current === timer.focusUntil)
 			return;
 		ended.current = timer.focusUntil;
-		const long = (focus.sessions + 1) % lengths.every === 0;
-		const mins = long ? lengths.long : lengths.short;
-		setRest({ endsAt: Date.now() + mins * 60_000, long });
+		const isLong = (focus.sessions + 1) % lengths.every === 0;
+		const mins = isLong ? lengths.long : lengths.short;
+		setRest({ endsAt: Date.now() + mins * 60_000, long: isLong });
 		tell("Focus done", `Take a ${mins} min break`);
 		void refetch();
 		void today.refetch();
@@ -150,67 +248,148 @@ export function FocusWidget({ slug }: { slug: string }) {
 
 	const fail = (what: string) => (error: Error) =>
 		toast.error(`Couldn't ${what}`, { desc: error.message });
-	const begin = (taskId: string) => {
+	const run = (id: string, focusSeconds: number | null) => {
 		if (
-			mode === "focus" &&
+			focusSeconds &&
 			typeof Notification !== "undefined" &&
 			Notification.permission === "default"
 		)
 			void Notification.requestPermission();
-		setRest(null);
-		start({
-			variables: {
-				slug,
-				taskId,
-				focusSeconds: mode === "focus" ? lengths.focus * 60 : null,
-			},
-		}).catch(fail("start"));
+		return start({ variables: { slug, taskId: id, focusSeconds } }).catch(
+			fail("start"),
+		);
 	};
-	const end = () => stop({ variables: { slug } }).catch(fail("stop the timer"));
 
-	const phase = timer
-		? until
-			? "Focus"
-			: "Stopwatch"
-		: rest
-			? rest.long
-				? "Long break"
-				: "Short break"
-			: null;
-	const round = focus.sessions % lengths.every;
+	/** Play: resume what's paused, or start the picked task in the chosen kind. */
+	const play = (id?: string) => {
+		if (!id && paused) {
+			setPaused(null);
+			if (paused.kind === "break")
+				return setRest({
+					endsAt: Date.now() + paused.left * 1000,
+					long: paused.long,
+				});
+			if (paused.kind === "stopwatch") {
+				setCarry({ taskId: paused.taskId, seconds: paused.elapsed });
+				return void run(paused.taskId, null);
+			}
+			return void run(paused.taskId, paused.left);
+		}
+		const target = id ?? picked?.id;
+		if (!target) return setOpen(true);
+		setPaused(null);
+		setRest(null);
+		setCarry(null);
+		void run(target, mode === "focus" ? lengths.focus * 60 : null);
+	};
+	const pause = () => {
+		if (rest) {
+			setPaused({ kind: "break", left: seconds, long: rest.long });
+			return setRest(null);
+		}
+		if (!timer) return;
+		setPaused(
+			until
+				? {
+						kind: "focus",
+						taskId: timer.taskId,
+						taskName: timer.taskName,
+						left: seconds,
+					}
+				: {
+						kind: "stopwatch",
+						taskId: timer.taskId,
+						taskName: timer.taskName,
+						elapsed: seconds,
+					},
+		);
+		stop({ variables: { slug } }).catch(fail("pause"));
+	};
+	/** Stop: end everything (the time so far stays logged on the task). */
+	const end = () => {
+		setPaused(null);
+		setRest(null);
+		setCarry(null);
+		if (timer) stop({ variables: { slug } }).catch(fail("stop the timer"));
+	};
+	const skip = () => {
+		if (rest || paused?.kind === "break") {
+			setRest(null);
+			setPaused(null);
+			return;
+		}
+		// end this focus session now and go to the break
+		const isLong = (focus.sessions + 1) % lengths.every === 0;
+		setPaused(null);
+		setRest({
+			endsAt: Date.now() + (isLong ? lengths.long : lengths.short) * 60_000,
+			long: isLong,
+		});
+		if (timer) stop({ variables: { slug } }).catch(fail("skip"));
+	};
 
 	if (!open)
-		return (
-			<button
-				type="button"
-				className={`focus-fab${phase ? " live" : ""}${rest && !timer ? " rest" : ""}`}
-				onClick={() => setOpen(true)}
-				aria-label={
-					phase ? `${phase} ${fmtClock(seconds)}, open` : "Focus and stopwatch"
-				}
-				data-tip={phase ? undefined : "Focus"}
+		return phase ? (
+			<div
+				className={`focus-mini${phase === "break" ? " rest" : ""}`}
+				role="group"
+				aria-label="Focus"
 			>
-				{phase ? (
-					<>
-						<span className="focus-dot" aria-hidden="true" />
-						<span className="focus-fab-clock">{fmtClock(seconds)}</span>
-					</>
-				) : (
+				<button
+					type="button"
+					className="focus-mini-open"
+					onClick={() => setOpen(true)}
+					aria-label={`${label} ${fmtClock(seconds)}${isPaused ? ", paused" : ""}. Open`}
+				>
+					<Ring size={28} stroke={3} done={done} />
+					<span className="focus-mini-text">
+						<span className="focus-mini-clock">{fmtClock(seconds)}</span>
+						<span className="focus-mini-label">
+							{isPaused ? "Paused" : label}
+						</span>
+					</span>
+				</button>
+				<button
+					type="button"
+					className="focus-play sm"
+					aria-label={isPaused ? "Resume" : "Pause"}
+					disabled={busy}
+					onClick={() => (isPaused ? play() : pause())}
+				>
 					<span
-						className="icon-[solar--stopwatch-linear] size-5"
+						className={`${isPaused ? "icon-[solar--play-bold]" : "icon-[solar--pause-bold]"} size-3.5`}
 						aria-hidden="true"
 					/>
-				)}
+				</button>
+			</div>
+		) : (
+			<button
+				type="button"
+				className="focus-fab"
+				onClick={() => setOpen(true)}
+				aria-label="Focus and stopwatch"
+				data-tip="Focus"
+			>
+				<span
+					className="icon-[solar--stopwatch-linear] size-5"
+					aria-hidden="true"
+				/>
 			</button>
 		);
 
 	return (
-		<section className="focus-card" aria-label="Focus">
+		<section
+			className={`focus-card${phase === "break" ? " rest" : ""}`}
+			aria-label="Focus"
+		>
 			<header className="focus-head">
 				{phase ? (
-					<span className={`focus-phase${rest && !timer ? " rest" : ""}`}>
-						<span className="focus-dot" aria-hidden="true" />
-						{phase}
+					<span className="focus-phase">
+						<span
+							className={`focus-dot${isPaused ? " still" : ""}`}
+							aria-hidden="true"
+						/>
+						{isPaused ? `${label} · paused` : label}
 					</span>
 				) : (
 					<div className="seg" role="group" aria-label="Kind">
@@ -222,7 +401,7 @@ export function FocusWidget({ slug }: { slug: string }) {
 								aria-pressed={mode === m}
 								onClick={() => setMode(m)}
 							>
-								{m === "focus" ? `Focus ${lengths.focus}m` : "Stopwatch"}
+								{m === "focus" ? "Focus" : "Stopwatch"}
 							</button>
 						))}
 					</div>
@@ -256,134 +435,273 @@ export function FocusWidget({ slug }: { slug: string }) {
 			</header>
 
 			{settings ? (
-				<div className="focus-lengths">
-					{(
-						[
-							["focus", "Focus", 1, 180],
-							["short", "Short break", 1, 60],
-							["long", "Long break", 1, 60],
-							["every", "Long break every", 2, 12],
-						] as const
-					).map(([key, label, min, max]) => (
-						<label key={key} className="focus-length">
-							<span>{label}</span>
-							<input
-								className="input"
-								type="number"
-								min={min}
-								max={max}
-								value={lengths[key]}
-								onChange={(e) => {
-									const n = Math.round(Number(e.target.value));
-									if (n >= min && n <= max)
-										setLengths({ ...lengths, [key]: n });
-								}}
-							/>
-							<span className="hint">
-								{key === "every" ? "sessions" : "min"}
+				<LengthsPanel lengths={lengths} onChange={setLengths} />
+			) : (
+				<>
+					<div className="focus-now">
+						{taskId && taskName ? (
+							<Link
+								to="/w/$slug"
+								params={{ slug }}
+								search={{ task: taskId }}
+								className="focus-task trunc"
+							>
+								{taskName}
+							</Link>
+						) : (
+							<span className="focus-task muted">
+								{phase === "break" ? "Rest a little" : "Pick a task below"}
 							</span>
-						</label>
-					))}
-				</div>
-			) : phase ? (
-				<div className="focus-body">
-					{timer && (
-						<Link
-							to="/w/$slug"
-							params={{ slug }}
-							search={{ task: timer.taskId }}
-							className="focus-task trunc"
-						>
-							{timer.taskName}
-						</Link>
-					)}
-					<div className="focus-clock" role="timer" aria-live="off">
-						{fmtClock(seconds)}
+						)}
+						{phase !== "stopwatch" && mode === "focus" && (
+							<span className="focus-count">
+								{round + 1}/{lengths.every}
+							</span>
+						)}
 					</div>
-					{(until || rest) && (
-						<div
-							className="focus-round"
-							aria-label={`Session ${round + 1} of ${lengths.every}`}
-						>
-							{Array.from({ length: lengths.every }, (_, i) => (
-								<span key={i} className={i < round ? "done" : ""} />
-							))}
-						</div>
-					)}
+					<div className="focus-dial">
+						<Ring size={176} stroke={6} done={done}>
+							<div className="focus-clock" role="timer" aria-live="off">
+								{fmtClock(seconds)}
+							</div>
+						</Ring>
+					</div>
 					<div className="focus-acts">
-						{timer ? (
+						<button
+							type="button"
+							className="btn btn-secondary"
+							disabled={!phase || busy}
+							onClick={end}
+						>
+							Stop
+						</button>
+						{phase && !isPaused ? (
 							<button
 								type="button"
-								className="btn btn-secondary btn-sm"
-								disabled={stopping.loading}
-								onClick={end}
+								className="btn btn-primary"
+								disabled={busy}
+								onClick={pause}
 							>
-								<span
-									className="icon-[solar--stop-circle-linear] size-4"
-									aria-hidden="true"
-								/>
-								Stop
+								Pause
 							</button>
 						) : (
 							<button
 								type="button"
-								className="btn btn-secondary btn-sm"
-								onClick={() => setRest(null)}
+								className="btn btn-primary"
+								disabled={busy || (!phase && !picked)}
+								onClick={() => play()}
 							>
-								Skip break
+								{isPaused ? "Resume" : "Start"}
+							</button>
+						)}
+						{(phase === "focus" || phase === "break") && (
+							<button
+								type="button"
+								className="ibtn"
+								aria-label={
+									phase === "break" ? "Skip the break" : "Skip to the break"
+								}
+								data-tip={phase === "break" ? "Skip break" : "Skip to break"}
+								disabled={busy}
+								onClick={skip}
+							>
+								<span
+									className="icon-[solar--skip-next-linear] size-4"
+									aria-hidden="true"
+								/>
 							</button>
 						)}
 					</div>
-				</div>
-			) : (
-				<TaskPicker
-					slug={slug}
-					busy={starting.loading}
-					mode={mode}
-					onStart={begin}
-				/>
+					<TodayTasks
+						slug={slug}
+						current={taskId}
+						picked={picked}
+						onPick={setPicked}
+						onStart={(id) => play(id)}
+						busy={busy}
+					/>
+				</>
 			)}
 
 			<footer className="focus-foot">
 				{focus.sessions
 					? `Focused ${fmtDuration(focus.seconds)} today · ${focus.sessions} ${focus.sessions === 1 ? "session" : "sessions"}`
-					: "No focus sessions yet today"}
+					: focus.seconds
+						? `Focused ${fmtDuration(focus.seconds)} today`
+						: "No focus sessions yet today"}
 			</footer>
 		</section>
 	);
 }
 
-/** Your open tasks, searchable; pick one and start. */
-function TaskPicker({
+/** Session lengths, each a small stepper. */
+function LengthsPanel({
+	lengths,
+	onChange,
+}: {
+	lengths: Lengths;
+	onChange: (next: Lengths) => void;
+}) {
+	return (
+		<div className="focus-lengths">
+			{(
+				[
+					["focus", "Focus", 5, 120, 5, "min"],
+					["short", "Short break", 1, 30, 1, "min"],
+					["long", "Long break", 5, 60, 5, "min"],
+					["every", "Long break after", 2, 8, 1, "sessions"],
+				] as const
+			).map(([key, label, min, max, step, unit]) => (
+				<div key={key} className="focus-length">
+					<span>{label}</span>
+					<div className="focus-stepper" role="group" aria-label={label}>
+						<button
+							type="button"
+							className="ibtn"
+							aria-label={`Less ${label.toLowerCase()}`}
+							disabled={lengths[key] <= min}
+							onClick={() =>
+								onChange({
+									...lengths,
+									[key]: Math.max(min, lengths[key] - step),
+								})
+							}
+						>
+							<span
+								className="icon-[solar--minus-linear] size-3.5"
+								aria-hidden="true"
+							/>
+						</button>
+						<output>
+							{lengths[key]}
+							<small>{unit}</small>
+						</output>
+						<button
+							type="button"
+							className="ibtn"
+							aria-label={`More ${label.toLowerCase()}`}
+							disabled={lengths[key] >= max}
+							onClick={() =>
+								onChange({
+									...lengths,
+									[key]: Math.min(max, lengths[key] + step),
+								})
+							}
+						>
+							<span
+								className="icon-[solar--add-linear] size-3.5"
+								aria-hidden="true"
+							/>
+						</button>
+					</div>
+				</div>
+			))}
+		</div>
+	);
+}
+
+/** Your open tasks (pick one, or start it with its play button) and what you finished today. */
+function TodayTasks({
 	slug,
-	busy,
-	mode,
+	current,
+	picked,
+	onPick,
 	onStart,
+	busy,
 }: {
 	slug: string;
+	current: string | null;
+	picked: { id: string; name: string } | null;
+	onPick: (task: { id: string; name: string }) => void;
+	onStart: (id: string) => void;
 	busy: boolean;
-	mode: "focus" | "stopwatch";
-	onStart: (taskId: string) => void;
 }) {
 	const { data, loading } = useQuery(TASKS, { variables: { slug } });
-	const [q, setQ] = useState("");
-	const [picked, setPicked] = useState<string | null>(null);
+	const [update] = useMutation(UPDATE_TASK);
+	const [showDone, setShowDone] = useStored("focus-show-done", true);
 	const meId = data?.workspace?.members.find((m) => m.isMe)?.id ?? "";
-	const term = q.trim().toLowerCase();
-	const tasks = (data?.workspace?.tasks ?? [])
-		.filter((t) => !t.completedAt && t.assigneeIds.includes(meId))
-		.filter((t) => !term || t.name.toLowerCase().includes(term));
-	const chosen = tasks.find((t) => t.id === picked) ?? tasks[0];
+	const since = midnight();
+	const mine = (data?.workspace?.tasks ?? []).filter(
+		(t) => !t.parentId && t.assigneeIds.includes(meId),
+	);
+	const todo = mine.filter((t) => !isClosed(t.status));
+	const finished = mine.filter(
+		(t) => t.status === "completed" && (t.completedAt ?? "") >= since,
+	);
+	const all = todo.length + finished.length;
+
+	// nothing picked yet: the first open task is ready to start
+	useEffect(() => {
+		if (!picked && todo[0]) onPick({ id: todo[0].id, name: todo[0].name });
+	}, [picked, todo, onPick]);
+
+	const tick = (t: TaskItem, done: boolean) => {
+		const status = done ? "completed" : "todo";
+		update({
+			variables: { slug, id: t.id, patch: { status } },
+			optimisticResponse: {
+				updateTask: {
+					...t,
+					status,
+					completedAt: done ? new Date().toISOString() : null,
+				},
+			},
+		}).catch((error: Error) =>
+			toast.error("Couldn't update the task", { desc: error.message }),
+		);
+	};
+
+	const row = (t: TaskItem, done: boolean) => (
+		<li
+			key={t.id}
+			className={`${t.id === (current ?? picked?.id) ? "on" : ""}${done ? " done" : ""}`}
+		>
+			<input
+				type="checkbox"
+				className="check round"
+				checked={done}
+				onChange={(e) => tick(t, e.target.checked)}
+				aria-label={done ? `Reopen ${t.name}` : `Complete ${t.name}`}
+			/>
+			<button
+				type="button"
+				className="focus-task-name trunc"
+				onClick={() => onPick({ id: t.id, name: t.name })}
+				aria-pressed={t.id === picked?.id}
+				disabled={done}
+			>
+				{t.name}
+			</button>
+			{!done && (
+				<button
+					type="button"
+					className="focus-task-play"
+					aria-label={`Start ${t.name}`}
+					disabled={busy}
+					onClick={() => onStart(t.id)}
+				>
+					<span className="icon-[solar--play-bold] size-3" aria-hidden="true" />
+				</button>
+			)}
+		</li>
+	);
 
 	return (
-		<div className="focus-body">
-			<input
-				className="input"
-				placeholder="Find one of your tasks"
-				aria-label="Find one of your tasks"
-				value={q}
-				onChange={(e) => setQ(e.target.value)}
-			/>
+		<div className="focus-today">
+			<div className="focus-today-head">
+				<span>Today</span>
+				{all > 0 && (
+					<span
+						className="focus-progress"
+						aria-label={`${finished.length} of ${all} done`}
+					>
+						<span style={{ width: `${(finished.length / all) * 100}%` }} />
+					</span>
+				)}
+				<span className="focus-today-count">
+					{data ? `${finished.length} of ${all}` : ""}
+				</span>
+			</div>
 			<ul
 				className="focus-tasks"
 				aria-label="Your open tasks"
@@ -398,33 +716,29 @@ function TaskPicker({
 								/>
 							</li>
 						))
-					: tasks.map((t) => (
-							<li key={t.id}>
-								<button
-									type="button"
-									className={t.id === chosen?.id ? "on" : ""}
-									aria-pressed={t.id === chosen?.id}
-									onClick={() => setPicked(t.id)}
-								>
-									<span className="trunc">{t.name}</span>
-								</button>
-							</li>
-						))}
-				{data && !tasks.length && (
-					<li className="focus-empty">
-						{term ? "No task matches" : "No open tasks assigned to you"}
-					</li>
+					: todo.map((t) => row(t, false))}
+				{data && !todo.length && (
+					<li className="focus-empty">No open tasks assigned to you</li>
 				)}
 			</ul>
-			<button
-				type="button"
-				className="btn btn-primary"
-				disabled={!chosen || busy}
-				onClick={() => chosen && onStart(chosen.id)}
-			>
-				<span className="icon-[solar--play-linear] size-4" aria-hidden="true" />
-				{mode === "focus" ? "Start focus" : "Start stopwatch"}
-			</button>
+			{finished.length > 0 && (
+				<>
+					<button
+						type="button"
+						className="focus-done-toggle"
+						aria-expanded={showDone}
+						onClick={() => setShowDone(!showDone)}
+					>
+						Completed · {finished.length}
+						<span>{showDone ? "Hide" : "Show"}</span>
+					</button>
+					{showDone && (
+						<ul className="focus-tasks" aria-label="Completed today">
+							{finished.map((t) => row(t, true))}
+						</ul>
+					)}
+				</>
+			)}
 		</div>
 	);
 }
