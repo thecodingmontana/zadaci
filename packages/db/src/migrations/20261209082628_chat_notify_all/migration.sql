@@ -1,0 +1,1 @@
+ALTER TABLE "app_chat_member" ADD COLUMN "notify_all" boolean DEFAULT false NOT NULL;

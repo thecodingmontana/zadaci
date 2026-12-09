@@ -111,6 +111,8 @@ export const chat_member = pgTable(
 		favorite: boolean("favorite").notNull().default(false),
 		/** pinned to the top of this member's chat sidebar (newest pin first) */
 		pinned_at: when("pinned_at"),
+		/** a phone push for every message here, not only mentions (no email, no inbox row) */
+		notify_all: boolean("notify_all").notNull().default(false),
 		...timestamps,
 	},
 	(t) => [

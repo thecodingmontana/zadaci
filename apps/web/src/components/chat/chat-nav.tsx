@@ -16,6 +16,7 @@ import {
 	type ChatChannel,
 	DELETE_CHAT_CHANNEL,
 	FAVORITE_CHAT_CHANNEL,
+	NOTIFY_CHAT_CHANNEL,
 	MARK_CHAT_READ,
 	PIN_CHAT_CHANNEL,
 } from "@zadaci/shared/graphql/chat-operations";
@@ -382,6 +383,7 @@ function ChatRowMenu({
 	const refetchQueries = ["ChatChannels"];
 	const [favorite] = useMutation(FAVORITE_CHAT_CHANNEL, { refetchQueries });
 	const [pinTop] = useMutation(PIN_CHAT_CHANNEL, { refetchQueries });
+	const [notify] = useMutation(NOTIFY_CHAT_CHANNEL, { refetchQueries });
 	const [markRead] = useMutation(MARK_CHAT_READ, { refetchQueries });
 	const [remove] = useMutation(DELETE_CHAT_CHANNEL, { refetchQueries });
 	const name = channel.kind === "dm" ? title : `#${title}`;
@@ -434,6 +436,37 @@ function ChatRowMenu({
 					>
 						{channel.favorite ? "Remove from Favourites" : "Add to Favourites"}
 					</MenuItem>
+					{channel.kind !== "dm" && (
+						// a DM always pushes; a channel only for mentions, unless you ask for everything
+						<MenuItem
+							icon={
+								channel.notifyAll
+									? "icon-[solar--bell-off-linear]"
+									: "icon-[solar--bell-linear]"
+							}
+							onSelect={() =>
+								void notify({
+									variables: {
+										slug,
+										channelId: channel.id,
+										on: !channel.notifyAll,
+									},
+								})
+									.then(() =>
+										toast.success(
+											channel.notifyAll
+												? `Only mentions in ${name} now`
+												: `You'll get a push for every message in ${name}`,
+										),
+									)
+									.catch(() => toast.error("Couldn't change notifications"))
+							}
+						>
+							{channel.notifyAll
+								? "Only notify me for mentions"
+								: "Notify me about all messages"}
+						</MenuItem>
+					)}
 					{channel.unread > 0 && (
 						<MenuItem
 							icon="icon-[solar--check-read-linear]"
