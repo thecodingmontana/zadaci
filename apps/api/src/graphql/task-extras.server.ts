@@ -21,6 +21,13 @@ import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { fmtDuration } from "@zadaci/shared/lib/time";
 import { isZone, localDay, streak } from "@zadaci/shared/lib/streak";
 import { longestRun } from "@zadaci/shared/lib/badges";
+import {
+	FOCUS_XP,
+	HELPER_XP,
+	levelOf,
+	taskXp,
+	totalXp,
+} from "@zadaci/shared/lib/xp";
 import { env } from "../env";
 import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
@@ -191,6 +198,75 @@ export async function weekRecap(
 	};
 }
 
+// a member's XP (lib/xp has the rules), days in UTC
+async function memberXpTotal(
+	workspaceId: string,
+	userId: string,
+	memberId: string,
+) {
+	const t = tables.task;
+	const a = tables.activity;
+	const day = (col: SQL | AnyColumn) =>
+		sql<string>`(${col} at time zone 'UTC')::date::text`;
+	const [tasks, focus, helped] = await Promise.all([
+		// finished by them, still done a day later, and not a subtask
+		db
+			.select({
+				day: day(t.completed_at),
+				priority: t.priority,
+				estimate: t.estimate,
+			})
+			.from(t)
+			.innerJoin(tables.project, eq(tables.project.id, t.project_id))
+			.where(
+				and(
+					eq(tables.project.workspace_id, workspaceId),
+					isNull(t.parent_task_id),
+					sql`${t.status} = 'completed'`,
+					sql`${t.completed_at} < now() - interval '24 hours'`,
+					sql`exists (select 1 from ${a} where ${a.task_id} = ${t.id} and ${a.actor_id} = ${userId} and ${a.verb} = 'completed')`,
+				),
+			),
+		db
+			.select({ day: day(e.started_at) })
+			.from(e)
+			.where(
+				and(
+					eq(e.member_id, memberId),
+					isNotNull(e.focus_until),
+					sql`${ENDED} >= ${e.focus_until}`,
+				),
+			),
+		// tasks they finished that someone else's task was waiting on
+		db
+			.selectDistinct({ id: t.id, day: day(t.completed_at) })
+			.from(t)
+			.innerJoin(
+				tables.task_dependency,
+				eq(tables.task_dependency.depends_on_id, t.id),
+			)
+			.innerJoin(
+				tables.task_assignees,
+				eq(tables.task_assignees.task_id, tables.task_dependency.task_id),
+			)
+			.innerJoin(tables.project, eq(tables.project.id, t.project_id))
+			.where(
+				and(
+					eq(tables.project.workspace_id, workspaceId),
+					sql`${t.status} = 'completed'`,
+					sql`${t.completed_at} < now() - interval '24 hours'`,
+					sql`${tables.task_assignees.member_id} <> ${memberId}`,
+					sql`exists (select 1 from ${a} where ${a.task_id} = ${t.id} and ${a.actor_id} = ${userId} and ${a.verb} = 'completed')`,
+				),
+			),
+	]);
+	return totalXp([
+		...tasks.map((r) => ({ day: r.day, xp: taskXp(r.priority, r.estimate) })),
+		...focus.map((r) => ({ day: r.day, xp: FOCUS_XP })),
+		...helped.map((r) => ({ day: r.day, xp: HELPER_XP })),
+	]);
+}
+
 const badgesOf = (memberId: string) =>
 	db
 		.select({
@@ -352,6 +428,14 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		earnedAt: String!
 	}
 
+	"a member's XP and level (lib/xp): their total, and the XP where this level starts and the next does"
+	type MemberLevel {
+		xp: Int!
+		level: Int!
+		from: Int!
+		to: Int!
+	}
+
 	"a person's last seven days (on a Monday: last week)"
 	type WeekRecap {
 		tasksDone: Int!
@@ -377,6 +461,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		myStreak(tz: String!): Streak
 		"checks for newly earned badges and returns all of the viewer's; null unless badges are on"
 		myBadges(tz: String!): [Badge!]
+		"a member's XP and level; null unless the workspace turned XP on"
+		memberXp(memberId: ID!): MemberLevel
 		"the viewer's last seven days up to their local midnight"
 		myWeek(tz: String!): WeekRecap
 		"a member's badges; null unless the workspace turned badges on"
@@ -851,6 +937,27 @@ export const taskExtrasResolvers = {
 			w.memberId
 				? weekRecap(w, requireUser(ctx).id, w.memberId, args.tz)
 				: null,
+		memberXp: async (
+			w: { id: string; settings?: unknown },
+			args: { memberId: string },
+		) => {
+			if (!(w.settings as { xp?: boolean } | null)?.xp) return null;
+			const [member] = await db
+				.select({
+					id: tables.workspace_members.id,
+					userId: tables.workspace_members.user_id,
+				})
+				.from(tables.workspace_members)
+				.where(
+					and(
+						eq(tables.workspace_members.id, args.memberId),
+						eq(tables.workspace_members.workspace_id, w.id),
+					),
+				);
+			if (!member) return null;
+			const xp = await memberXpTotal(w.id, member.userId, member.id);
+			return { xp, ...levelOf(xp) };
+		},
 		memberBadges: async (
 			w: { id: string; settings?: unknown },
 			args: { memberId: string },

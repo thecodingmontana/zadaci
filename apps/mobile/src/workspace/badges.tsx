@@ -1,7 +1,11 @@
 import { useThemeColor } from "heroui-native";
 import { useEffect } from "react";
 import { Pressable, Text, View } from "react-native";
-import { MEMBER_BADGES, MY_BADGES } from "@zadaci/shared/graphql/operations";
+import {
+	MEMBER_BADGES,
+	MEMBER_XP,
+	MY_BADGES,
+} from "@zadaci/shared/graphql/operations";
 import { badge, newBadgesToast } from "@zadaci/shared/lib/badges";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, iconOf } from "@/icons";
@@ -83,5 +87,50 @@ export function MemberBadges({
 				</Text>
 			)}
 		</View>
+	);
+}
+
+/** A member's level and XP on their page, while the workspace has XP on (the website's). */
+export function MemberLevel({
+	slug,
+	memberId,
+}: {
+	slug: string | null;
+	memberId: string;
+}) {
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	const fg = useThemeColor("foreground");
+	const l = useQuery(MEMBER_XP, slug ? { slug, memberId } : null).data
+		?.workspace?.memberXp;
+	if (!l) return null;
+	const pct = Math.round(((l.xp - l.from) / (l.to - l.from)) * 100);
+	return (
+		<Pressable
+			accessibilityRole="button"
+			accessibilityLabel={`Level ${l.level}, ${l.xp} XP`}
+			onPress={() =>
+				toast.info(`Level ${l.level} · ${l.xp} XP`, {
+					desc: `${l.to - l.xp} XP to level ${l.level + 1}. XP comes from finished tasks (once they've stayed done a day), focus sessions and unblocking others, 100 a day at most.`,
+				})
+			}
+			className="flex-row items-center gap-2.5"
+		>
+			<Text className="font-semibold text-[13px]" style={{ color: fg }}>
+				Level {l.level}
+			</Text>
+			<View
+				className="h-1.5 flex-1 overflow-hidden rounded-full"
+				style={{ backgroundColor: q.surface2 }}
+			>
+				<View
+					className="h-full rounded-full"
+					style={{ width: `${pct}%`, backgroundColor: accent }}
+				/>
+			</View>
+			<Text className="text-[12px]" style={{ color: q.text3 }}>
+				{l.xp} XP
+			</Text>
+		</Pressable>
 	);
 }

@@ -1,6 +1,10 @@
 import { useQuery } from "@apollo/client/react";
 import { useEffect } from "react";
-import { MEMBER_BADGES, MY_BADGES } from "@zadaci/shared/graphql/operations";
+import {
+	MEMBER_BADGES,
+	MEMBER_XP,
+	MY_BADGES,
+} from "@zadaci/shared/graphql/operations";
 import { badge, newBadgesToast } from "@zadaci/shared/lib/badges";
 import { toast } from "#/lib/toast";
 
@@ -62,6 +66,39 @@ export function MemberBadges({
 			) : (
 				<span className="faint">No badges yet</span>
 			)}
+		</div>
+	);
+}
+
+/** A member's level and XP on their page, while the workspace has XP on. */
+export function MemberLevel({
+	slug,
+	memberId,
+}: {
+	slug: string;
+	memberId: string;
+}) {
+	const { data } = useQuery(MEMBER_XP, { variables: { slug, memberId } });
+	const l = data?.workspace?.memberXp;
+	if (!l) return null;
+	const pct = Math.round(((l.xp - l.from) / (l.to - l.from)) * 100);
+	return (
+		<div
+			className="level"
+			data-tip={`${l.to - l.xp} XP to level ${l.level + 1}. XP comes from finished tasks (once they've stayed done a day), focus sessions and unblocking others, 100 a day at most.`}
+		>
+			<span className="level-n">Level {l.level}</span>
+			<span
+				className="level-bar"
+				role="progressbar"
+				aria-valuenow={pct}
+				aria-valuemin={0}
+				aria-valuemax={100}
+				aria-label={`Level ${l.level}, ${pct}% to the next`}
+			>
+				<span style={{ width: `${pct}%` }} />
+			</span>
+			<span className="faint num">{l.xp} XP</span>
 		</div>
 	);
 }

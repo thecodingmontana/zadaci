@@ -1960,6 +1960,33 @@ a.focus-task:hover {
 	font-size: var(--q-fs-sm);
 	color: var(--q-text-2);
 }
+/* member page level (playful Zadaci) */
+.level {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	max-width: 420px;
+	margin: -6px 0 12px;
+	font-size: var(--q-fs-sm);
+}
+.level-n {
+	font-weight: 600;
+	color: var(--q-text);
+	white-space: nowrap;
+}
+.level-bar {
+	flex: 1;
+	height: 6px;
+	border-radius: 999px;
+	background: var(--q-surface-2);
+	overflow: hidden;
+}
+.level-bar > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--q-accent);
+}
 /* member page badges (playful Zadaci) */
 .badges {
 	display: flex;
