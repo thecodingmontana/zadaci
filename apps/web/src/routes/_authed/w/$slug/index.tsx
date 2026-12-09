@@ -1,3 +1,4 @@
+import { StreakChip } from "#/components/streak";
 import { useSuspenseQuery } from "@apollo/client/react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
@@ -141,8 +142,9 @@ function Home({ slug, tasks }: { slug: string; tasks: TaskItem[] }) {
 		<div className="page">
 			<div className="ph">
 				<div>
-					<h1 suppressHydrationWarning>
+					<h1 suppressHydrationWarning className="home-hello">
 						{greet}, {user.name.split(" ")[0]}
+						<StreakChip slug={slug} />
 					</h1>
 					<p>
 						<span className="num" suppressHydrationWarning>

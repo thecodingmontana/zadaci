@@ -280,6 +280,32 @@ export function WorkspaceSection({ slug, workspace, title }: SectionProps) {
 					</div>
 				</SBlock>
 			</form>
+			<SBlock title="Playful Zadaci">
+				<SRow
+					t="Streaks"
+					d="A flame on everyone's Home counts the days in a row they finish a task or a focus session, with one day off a week forgiven."
+				>
+					<Toggle
+						checked={Boolean(workspace.settings.streaks)}
+						onChange={(streaks) =>
+							toast
+								.promise(
+									updateWorkspace({
+										variables: { slug, input: { settings: { streaks } } },
+									}),
+									{
+										loading: "Saving…",
+										success: streaks ? "Streaks are on" : "Streaks are off",
+										error: "Couldn't save that",
+									},
+								)
+								.catch(() => {})
+						}
+						label="Streaks"
+						disabled={!canAdmin}
+					/>
+				</SRow>
+			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>
 					<SRow

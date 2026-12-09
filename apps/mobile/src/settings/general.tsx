@@ -39,7 +39,7 @@ import { chooseWorkspace, setWorkspace } from "@/lib/workspaces";
 import { noOutline, useQ } from "@/workspace/task-bits";
 import { AvatarPickerSheet } from "./avatar-picker";
 import { ConfirmModal } from "./confirm";
-import { SBlock, Select, SettingsHeader, SRow, Swatches } from "./ui";
+import { SBlock, Select, SettingsHeader, SRow, SToggle, Swatches } from "./ui";
 
 // The website's General settings (components/settings/general.tsx): Workspace, Appearance,
 // Language, and Date & time.
@@ -318,6 +318,29 @@ export function WorkspaceSection({
 						</View>
 					)}
 				</View>
+			</SBlock>
+			<SBlock title="Playful Zadaci">
+				<SToggle
+					t="Streaks"
+					d="A flame on everyone's Home counts the days in a row they finish a task or a focus session, with one day off a week forgiven."
+					value={Boolean(workspace.settings.streaks)}
+					onChange={(streaks) =>
+						toast
+							.promise(
+								graphql(UPDATE_WORKSPACE, {
+									slug,
+									input: { settings: { streaks } },
+								}).then(() => reload()),
+								{
+									loading: "Saving…",
+									success: streaks ? "Streaks are on" : "Streaks are off",
+									error: "Couldn't save that",
+								},
+							)
+							.catch(() => {})
+					}
+					disabled={!canAdmin}
+				/>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>
