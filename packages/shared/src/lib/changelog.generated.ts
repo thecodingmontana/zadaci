@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
+		title: "Weekly recap card on Home on Mondays and an optional Monday email",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Badges for real work on member pages, switched on in workspace settings",
 	},
