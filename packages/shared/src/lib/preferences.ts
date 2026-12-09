@@ -156,6 +156,8 @@ export const workspaceSettingsPatch = z
 		streaks: z.boolean(),
 		// playful Zadaci: badges on member pages (opt-in)
 		badges: z.boolean(),
+		// playful Zadaci: XP and levels on member pages (opt-in)
+		xp: z.boolean(),
 		// custom role permissions: permission key -> roles allowed (see lib/permissions)
 		permOverrides: z
 			.record(
@@ -174,6 +176,7 @@ export const WS_SETTINGS_DEFAULTS = {
 	showDoneBoard: true,
 	streaks: false,
 	badges: false,
+	xp: false,
 	permOverrides: {} as Record<string, string[]>,
 };
 

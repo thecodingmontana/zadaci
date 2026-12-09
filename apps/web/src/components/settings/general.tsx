@@ -329,6 +329,30 @@ export function WorkspaceSection({ slug, workspace, title }: SectionProps) {
 						disabled={!canAdmin}
 					/>
 				</SRow>
+				<SRow
+					t="XP and levels"
+					d="A level on member pages from finished tasks, focus sessions and unblocking others. A task counts once it has stayed done a day, 100 XP a day at most, no leaderboard."
+				>
+					<Toggle
+						checked={Boolean(workspace.settings.xp)}
+						onChange={(xp) =>
+							toast
+								.promise(
+									updateWorkspace({
+										variables: { slug, input: { settings: { xp } } },
+									}),
+									{
+										loading: "Saving…",
+										success: xp ? "XP is on" : "XP is off",
+										error: "Couldn't save that",
+									},
+								)
+								.catch(() => {})
+						}
+						label="XP and levels"
+						disabled={!canAdmin}
+					/>
+				</SRow>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>

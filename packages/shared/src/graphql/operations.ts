@@ -20,6 +20,8 @@ export type WorkspaceSummary = {
 		streaks?: boolean;
 		/** badges on member pages (playful Zadaci) */
 		badges?: boolean;
+		/** XP and levels on member pages (playful Zadaci) */
+		xp?: boolean;
 	};
 };
 
@@ -335,6 +337,7 @@ export type SettingsData = {
 					showDoneBoard: boolean;
 					streaks: boolean;
 					badges: boolean;
+					xp: boolean;
 					permOverrides?: Record<string, string[]>;
 				};
 				projectCount: number;
@@ -2295,6 +2298,31 @@ export const MY_WEEK: TypedDocumentNode<
 				focusSessions
 				streakDays
 				badges
+			}
+		}
+	}
+`;
+
+export type MemberLevel = {
+	xp: number;
+	level: number;
+	from: number;
+	to: number;
+};
+
+/** A member's XP and level, for their member page (null while XP is off). */
+export const MEMBER_XP: TypedDocumentNode<
+	{ workspace: { id: string; memberXp: MemberLevel | null } | null },
+	{ slug: string; memberId: string }
+> = gql`
+	query MemberXp($slug: String!, $memberId: ID!) {
+		workspace(slug: $slug) {
+			id
+			memberXp(memberId: $memberId) {
+				xp
+				level
+				from
+				to
 			}
 		}
 	}

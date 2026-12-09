@@ -362,6 +362,27 @@ export function WorkspaceSection({
 					}
 					disabled={!canAdmin}
 				/>
+				<SToggle
+					t="XP and levels"
+					d="A level on member pages from finished tasks, focus sessions and unblocking others. A task counts once it has stayed done a day, 100 XP a day at most, no leaderboard."
+					value={Boolean(workspace.settings.xp)}
+					onChange={(xp) =>
+						toast
+							.promise(
+								graphql(UPDATE_WORKSPACE, {
+									slug,
+									input: { settings: { xp } },
+								}).then(() => reload()),
+								{
+									loading: "Saving…",
+									success: xp ? "XP is on" : "XP is off",
+									error: "Couldn't save that",
+								},
+							)
+							.catch(() => {})
+					}
+					disabled={!canAdmin}
+				/>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>

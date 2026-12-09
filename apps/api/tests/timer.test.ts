@@ -334,3 +334,60 @@ test("myWeek counts the last seven days up to local midnight", async () => {
 		},
 	);
 });
+
+test("XP: off until turned on; a finished task counts once it has stayed done a day", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const ws = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { memberId tasks { id } } }`,
+			{ s: slug },
+		)
+	).data?.workspace;
+	const XP = `query($s: String!, $m: ID!) { workspace(slug: $s) { memberXp(memberId: $m) { xp level from to } } }`;
+	assert.equal(
+		(await gql(owner, XP, { s: slug, m: ws.memberId })).data?.workspace
+			.memberXp,
+		null,
+		"off by default",
+	);
+	const [w] = await db
+		.select()
+		.from(tables.workspace)
+		.where(eq(tables.workspace.slug, slug));
+	await db
+		.update(tables.workspace)
+		.set({ settings: { ...(w?.settings ?? {}), xp: true } })
+		.where(eq(tables.workspace.slug, slug));
+	const [a] = ws.tasks;
+	await db
+		.update(tables.task)
+		.set({ priority: "urgent" as never })
+		.where(eq(tables.task.id, a.id));
+	await gql(
+		owner,
+		`mutation($s: String!, $id: ID!) { updateTask(slug: $s, id: $id, patch: { status: "completed" }) { id } }`,
+		{ s: slug, id: a.id },
+	);
+	assert.equal(
+		(await gql(owner, XP, { s: slug, m: ws.memberId })).data?.workspace.memberXp
+			.xp,
+		0,
+		"not yet: done just now",
+	);
+	await db
+		.update(tables.task)
+		.set({ completed_at: new Date(Date.now() - 2 * 86_400_000) })
+		.where(eq(tables.task.id, a.id));
+	assert.deepEqual(
+		(await gql(owner, XP, { s: slug, m: ws.memberId })).data?.workspace
+			.memberXp,
+		{
+			xp: 20,
+			level: 1,
+			from: 0,
+			to: 50,
+		},
+	);
+});
