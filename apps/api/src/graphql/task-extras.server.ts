@@ -32,6 +32,7 @@ import {
 } from "@zadaci/shared/lib/xp";
 import { env } from "../env";
 import { questOf } from "./quest.server";
+import { calendarFeedUrl } from "../lib/calendar-feed.server";
 import { taskEmailAddress } from "../lib/task-email.server";
 import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
@@ -505,6 +506,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		myWeek(tz: String!): WeekRecap
 		"the team's weekly quest; null unless the workspace set one"
 		quest: Quest
+		"the viewer's private calendar link (.ics) of their open tasks with due dates"
+		calendarFeed: String
 		"a member's badges; null unless the workspace turned badges on"
 		memberBadges(memberId: ID!): [Badge!]
 	}
@@ -999,6 +1002,8 @@ export const taskExtrasResolvers = {
 				? weekRecap(w, requireUser(ctx).id, w.memberId, args.tz)
 				: null,
 		quest: (w: { id: string; settings?: unknown }) => questOf(w),
+		calendarFeed: (w: { memberId?: string }) =>
+			w.memberId ? calendarFeedUrl(w.memberId) : null,
 		memberXp: async (
 			w: { id: string; settings?: unknown },
 			args: { memberId: string },

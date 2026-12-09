@@ -590,6 +590,19 @@ export const TASK_EMAIL: TypedDocumentNode<
 	}
 `;
 
+/** the viewer's private calendar link (.ics) of their open tasks with due dates */
+export const CALENDAR_FEED: TypedDocumentNode<
+	{ workspace: { id: string; calendarFeed: string | null } | null },
+	{ slug: string }
+> = gql`
+	query CalendarFeed($slug: String!) {
+		workspace(slug: $slug) {
+			id
+			calendarFeed
+		}
+	}
+`;
+
 export const DUPLICATE_PROJECT: TypedDocumentNode<
 	{ duplicateProject: { id: string; title: string } },
 	ProjectVars

@@ -1,9 +1,11 @@
+import * as Clipboard from "expo-clipboard";
 import { Directory } from "expo-file-system";
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import {
 	ACCOUNT_DELETION,
+	CALENDAR_FEED,
 	DELETE_MY_ACCOUNT,
 	TEST_PUSH,
 	UPDATE_PREFERENCES,
@@ -567,9 +569,10 @@ function YourData({ email }: { email: string }) {
 }
 
 /** Personal defaults: the page Zadaci opens on, where tasks open, confirming deletes. */
-export function PreferencesSection({ me, title, reload }: SectionProps) {
+export function PreferencesSection({ slug, me, title, reload }: SectionProps) {
 	const save = usePrefs(reload);
 	const p = me.preferences;
+	const feed = useQuery(CALENDAR_FEED, { slug }).data?.workspace?.calendarFeed;
 	return (
 		<>
 			<SettingsHeader
@@ -597,6 +600,24 @@ export function PreferencesSection({ me, title, reload }: SectionProps) {
 				value={p.confirmDel}
 				onChange={(confirmDel) => save({ confirmDel })}
 			/>
+			<SRow
+				t="Calendar feed"
+				d="Add this link to Google, Apple or Outlook Calendar (subscribe by URL) to see your open tasks on their due dates. It's private: anyone with it can read those tasks."
+			>
+				<Button
+					variant="outline"
+					size="sm"
+					isDisabled={!feed}
+					onPress={() =>
+						feed &&
+						void Clipboard.setStringAsync(feed).then(() =>
+							toast.success("Link copied"),
+						)
+					}
+				>
+					<Button.Label>Copy link</Button.Label>
+				</Button>
+			</SRow>
 		</>
 	);
 }

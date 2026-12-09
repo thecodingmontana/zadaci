@@ -1,0 +1,160 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2933f014-6384-4eac-89fd-1dda2cef09db",
+  "prevIds": [
+    "96a10f69-482c-4528-b59d-5e1307870a7c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_calendar_feed"
+      ],
+      "writes": [
+        "s|tbl|public.app_calendar_feed",
+        "n|tbl|public.app_calendar_feed",
+        "e|tbl|public.app_calendar_feed",
+        "n|rel|public.app_calendar_feed",
+        "n|type|public.app_calendar_feed",
+        "n|rel|public.app_calendar_feed_pkey",
+        "n|rel|public.app_calendar_feed_member_id_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_calendar_feed"
+      ],
+      "writes": [
+        "s|fk|public.app_calendar_feed.app_calendar_feed_member_id_app_workspace_members_id_fkey",
+        "n|fk|public.app_calendar_feed.app_calendar_feed_member_id_app_workspace_members_id_fkey",
+        "e|fk|public.app_calendar_feed.app_calendar_feed_member_id_app_workspace_members_id_fkey",
+        "n|con|public.app_calendar_feed.app_calendar_feed_member_id_app_workspace_members_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_calendar_feed",
+        "n|sch|public",
+        "n|tbl|public.app_workspace_members",
+        "n|sch|public",
+        "n|col|public.app_calendar_feed.member_id",
+        "n|col|public.app_workspace_members.id",
+        "e|uniqueness|public.app_workspace_members.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_calendar_feed",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_calendar_feed",
+        "name": "token",
+        "type": "varchar(32)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_calendar_feed",
+        "name": "member_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_calendar_feed",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_calendar_feed",
+        "name": "app_calendar_feed_member_id_app_workspace_members_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_workspace_members",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_calendar_feed",
+        "name": "app_calendar_feed_pkey",
+        "columns": [
+          "token"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_calendar_feed",
+        "name": "app_calendar_feed_member_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "member_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}
