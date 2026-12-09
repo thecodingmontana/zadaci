@@ -20,6 +20,7 @@ import { handlers as graphql } from "./routes/api/graphql";
 import { handlers as mcp } from "./routes/api/mcp";
 import { handlers as uploadImage } from "./routes/api/upload/image";
 import { handlers as version } from "./routes/api/version";
+import { handlers as inboundEmailRoute } from "./routes/api/inbound-email";
 import { handlers as authServer } from "./routes/well-known/oauth-authorization-server";
 import { handlers as authServerSuffixed } from "./routes/well-known/oauth-authorization-server.$";
 import { handlers as protectedResource } from "./routes/well-known/oauth-protected-resource";
@@ -51,6 +52,7 @@ const ROUTES: [string, Handlers][] = [
 	["/api/github/callback", githubCallback],
 	["/api/github/connect", githubConnect],
 	["/api/github/:projectId", githubWebhook],
+	["/api/inbound-email", inboundEmailRoute],
 	["/api/version", version],
 	["/.well-known/oauth-authorization-server", authServer],
 	["/.well-known/oauth-authorization-server/*", authServerSuffixed],

@@ -17,6 +17,7 @@ import {
 	type SettingsMember,
 	type SettingsTeam,
 	SHARE_PROJECT,
+	TASK_EMAIL,
 	UNSHARE_PROJECT,
 	UPDATE_PROJECT,
 } from "@zadaci/shared/graphql/operations";
@@ -30,6 +31,7 @@ import {
 	PROJECT_RIGHT_LABEL,
 	PROJECT_RIGHTS,
 } from "@zadaci/shared/lib/permissions";
+import { hasRight } from "@zadaci/shared/lib/permissions";
 import { PROJECT_ICONS } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
 import { fmtDay } from "@zadaci/shared/lib/time";
@@ -739,6 +741,9 @@ export function ShareSheet({
 					)}
 
 					{canManage && <PublicLink slug={slug} id={projectId} />}
+					{project && hasRight(project.myAccess, "edit") && (
+						<TaskEmail slug={slug} id={projectId} />
+					)}
 				</ScrollView>
 			</Sheet>
 		</View>
@@ -746,6 +751,47 @@ export function ShareSheet({
 }
 
 /** "Public link": a read-only link to the board for people outside the workspace. */
+/** The viewer's own address: mail sent there becomes a task here, made as them. */
+function TaskEmail({ slug, id }: { slug: string; id: string }) {
+	const q = useQ();
+	const address = useQuery(TASK_EMAIL, { slug, projectId: id }).data?.workspace
+		?.project?.taskEmail;
+	if (!address) return null;
+	return (
+		<View className="gap-2.5 rounded-xl border border-border p-3">
+			<View className="flex-row items-start gap-2.5">
+				<Icon name="solar:letter-linear" size={16} color={q.text2} />
+				<View className="min-w-0 flex-1">
+					<Text className="font-medium text-sm text-foreground">
+						Email tasks here
+					</Text>
+					<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+						Forward or send an email to this address and it becomes a task: the
+						subject is the title, the message the description. It's yours, so
+						keep it private.
+					</Text>
+				</View>
+			</View>
+			<Text
+				numberOfLines={1}
+				selectable
+				className="rounded-lg border border-border bg-field px-3 py-2 font-normal text-xs text-foreground"
+			>
+				{address}
+			</Text>
+			<View className="flex-row">
+				<Button
+					size="sm"
+					variant="outline"
+					onPress={() => copy(address, "Address copied")}
+				>
+					<Button.Label>Copy</Button.Label>
+				</Button>
+			</View>
+		</View>
+	);
+}
+
 function PublicLink({ slug, id }: { slug: string; id: string }) {
 	const q = useQ();
 	const vars = { slug, kind: "project" as const, id };

@@ -19,6 +19,7 @@ import {
 	DUPLICATE_PROJECT,
 	MOVE_PROJECT,
 	type ShellProject,
+	TASK_EMAIL,
 	TASKS,
 	TOGGLE_FAVORITE,
 } from "@zadaci/shared/graphql/operations";
@@ -226,6 +227,21 @@ export function ProjectMenu({
 					>
 						Copy link
 					</MenuItem>
+					{canEdit && (
+						<MenuItem
+							icon="icon-[solar--letter-linear]"
+							onSelect={async () => {
+								const { data } = await client
+									.query({ query: TASK_EMAIL, variables: vars })
+									.catch(() => ({ data: undefined }));
+								const address = data?.workspace?.project?.taskEmail;
+								if (address) copy(address, "address");
+								else toast.error("Email to task isn't set up yet");
+							}}
+						>
+							Copy address for emailing tasks
+						</MenuItem>
+					)}
 					<MenuItem
 						icon="icon-[solar--file-download-linear]"
 						onSelect={run(exportCsv, {

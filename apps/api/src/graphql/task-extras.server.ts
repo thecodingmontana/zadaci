@@ -32,6 +32,7 @@ import {
 } from "@zadaci/shared/lib/xp";
 import { env } from "../env";
 import { questOf } from "./quest.server";
+import { taskEmailAddress } from "../lib/task-email.server";
 import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
 import { hasRight } from "@zadaci/shared/lib/permissions";
@@ -511,6 +512,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 	extend type Project {
 		attachments: [Attachment!]!
 		savedViews: [SavedView!]!
+		"the viewer's address for emailing tasks into this project; null while email to task is off"
+		taskEmail: String
 	}
 
 	extend type Mutation {
@@ -871,6 +874,23 @@ export const taskExtrasResolvers = {
 				.then((rows) => rows.map((r) => attachmentShape(r))),
 	},
 	Project: {
+		taskEmail: async (
+			p: { id: string; workspace_id: string },
+			_: unknown,
+			ctx: GraphQLContext,
+		) => {
+			if (!ctx.user) return null;
+			const [m] = await db
+				.select({ id: tables.workspace_members.id })
+				.from(tables.workspace_members)
+				.where(
+					and(
+						eq(tables.workspace_members.user_id, ctx.user.id),
+						eq(tables.workspace_members.workspace_id, p.workspace_id),
+					),
+				);
+			return m ? taskEmailAddress(m.id, p.id) : null;
+		},
 		// every file on the project's tasks (Files tab)
 		attachments: (p: { id: string; key?: string }) =>
 			db

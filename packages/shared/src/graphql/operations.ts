@@ -569,6 +569,27 @@ export const TOGGLE_FAVORITE: TypedDocumentNode<
 	}
 `;
 
+/** the viewer's address for emailing tasks into a project; null while email to task is off */
+export const TASK_EMAIL: TypedDocumentNode<
+	{
+		workspace: {
+			id: string;
+			project: { id: string; taskEmail: string | null } | null;
+		} | null;
+	},
+	ProjectVars
+> = gql`
+	query TaskEmail($slug: String!, $projectId: ID!) {
+		workspace(slug: $slug) {
+			id
+			project(id: $projectId) {
+				id
+				taskEmail
+			}
+		}
+	}
+`;
+
 export const DUPLICATE_PROJECT: TypedDocumentNode<
 	{ duplicateProject: { id: string; title: string } },
 	ProjectVars

@@ -36,6 +36,10 @@ export const env = createEnv({
 		GITHUB_SYNC_PAUSE_MS: optional,
 
 		RESEND_API_KEY: optional,
+		// email to task (lib/task-email.server): the receiving domain, e.g. <id>.resend.app, and the
+		// signing secret of the Resend webhook that posts email.received to /api/inbound-email
+		INBOUND_EMAIL_DOMAIN: optional,
+		RESEND_WEBHOOK_SECRET: optional,
 		VAPID_PUBLIC_KEY: optional,
 		VAPID_PRIVATE_KEY: optional,
 		// the phone app's pushes (Firebase → Project settings → Service accounts → the JSON)

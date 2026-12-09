@@ -1,0 +1,255 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "96a10f69-482c-4528-b59d-5e1307870a7c",
+  "prevIds": [
+    "da2f4e25-2293-4fa1-bda5-8b6105c4b7d6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_task_email"
+      ],
+      "writes": [
+        "s|tbl|public.app_task_email",
+        "n|tbl|public.app_task_email",
+        "e|tbl|public.app_task_email",
+        "n|rel|public.app_task_email",
+        "n|type|public.app_task_email",
+        "n|rel|public.app_task_email_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_task_email",
+        "task_email_member_project"
+      ],
+      "writes": [
+        "s|idx|public.task_email_member_project",
+        "n|idx|public.task_email_member_project",
+        "e|idx|public.task_email_member_project",
+        "n|rel|public.task_email_member_project"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_email",
+        "n|sch|public",
+        "n|col|public.app_task_email.member_id",
+        "n|col|public.app_task_email.project_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_task_email"
+      ],
+      "writes": [
+        "s|fk|public.app_task_email.app_task_email_member_id_app_workspace_members_id_fkey",
+        "n|fk|public.app_task_email.app_task_email_member_id_app_workspace_members_id_fkey",
+        "e|fk|public.app_task_email.app_task_email_member_id_app_workspace_members_id_fkey",
+        "n|con|public.app_task_email.app_task_email_member_id_app_workspace_members_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_email",
+        "n|sch|public",
+        "n|tbl|public.app_workspace_members",
+        "n|sch|public",
+        "n|col|public.app_task_email.member_id",
+        "n|col|public.app_workspace_members.id",
+        "e|uniqueness|public.app_workspace_members.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_task_email"
+      ],
+      "writes": [
+        "s|fk|public.app_task_email.app_task_email_project_id_app_project_id_fkey",
+        "n|fk|public.app_task_email.app_task_email_project_id_app_project_id_fkey",
+        "e|fk|public.app_task_email.app_task_email_project_id_app_project_id_fkey",
+        "n|con|public.app_task_email.app_task_email_project_id_app_project_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_email",
+        "n|sch|public",
+        "n|tbl|public.app_project",
+        "n|sch|public",
+        "n|col|public.app_task_email.project_id",
+        "n|col|public.app_project.id",
+        "e|uniqueness|public.app_project.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_task_email",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "token",
+        "type": "varchar(24)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "member_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "project_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "task_email_member_project",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "member_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "app_task_email_member_id_app_workspace_members_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_workspace_members",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "app_task_email_project_id_app_project_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_project",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "app_task_email_pkey",
+        "columns": [
+          "token"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
