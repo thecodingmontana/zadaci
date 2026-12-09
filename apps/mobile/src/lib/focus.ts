@@ -12,6 +12,14 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "./api";
 import { useQuery } from "./query";
 import * as SecureStore from "./storage";
+import {
+	type Break,
+	focusClock,
+	LENGTHS,
+	type Lengths,
+	midnight,
+	type Paused,
+} from "@zadaci/shared/lib/focus";
 
 // Focus (Pomodoro) and the stopwatch, as on the website's focus widget
 // (apps/web components/shell/focus-widget.tsx): a session is a time entry on a task (a focus session
@@ -19,13 +27,6 @@ import * as SecureStore from "./storage";
 // what's left. Breaks, pauses and the lengths live on this phone. The end of a focus session and
 // of a break is a scheduled notification, so it rings with the app closed too.
 
-export const LENGTHS = { focus: 25, short: 5, long: 15, every: 4 };
-export type Lengths = typeof LENGTHS;
-type Break = { endsAt: number; long: boolean };
-type Paused =
-	| { kind: "focus"; taskId: string; taskName: string; left: number }
-	| { kind: "stopwatch"; taskId: string; taskName: string; elapsed: number }
-	| { kind: "break"; left: number; long: boolean };
 type State = {
 	lengths: Lengths;
 	mode: "focus" | "stopwatch";
@@ -63,12 +64,6 @@ const useStore = () =>
 		},
 		() => state,
 	);
-
-const midnight = () => {
-	const d = new Date();
-	d.setHours(0, 0, 0, 0);
-	return d.toISOString();
-};
 
 /** The ring of the end of a focus session or a break, at `at` (or now). */
 async function ring(title: string, body: string, at?: number) {
@@ -121,33 +116,14 @@ export function useFocus(slug: string | null) {
 	}, [ticking]);
 
 	const until = timer?.focusUntil ? Date.parse(timer.focusUntil) : 0;
-	const left = (at: number) => Math.max(0, Math.ceil((at - now) / 1000));
-	const phase: "focus" | "stopwatch" | "break" | null = timer
-		? until
-			? "focus"
-			: "stopwatch"
-		: rest
-			? "break"
-			: (paused?.kind ?? null);
-	const long = rest?.long ?? (paused?.kind === "break" && paused.long);
-	const seconds = timer
-		? until
-			? left(until)
-			: Math.max(0, Math.floor((now - Date.parse(timer.startedAt)) / 1000)) +
-				(carry?.taskId === timer.taskId ? carry.seconds : 0)
-		: rest
-			? left(rest.endsAt)
-			: paused
-				? paused.kind === "stopwatch"
-					? paused.elapsed
-					: paused.left
-				: lengths.focus * 60;
-	const total =
-		phase === "focus"
-			? lengths.focus * 60
-			: phase === "break"
-				? (long ? lengths.long : lengths.short) * 60
-				: 0;
+	const { phase, long, seconds, total } = focusClock({
+		timer,
+		rest,
+		paused,
+		carry,
+		lengths,
+		now,
+	});
 	const done = phase === "stopwatch" ? 1 : total ? 1 - seconds / total : 0;
 	const isPaused = Boolean(paused) && !timer && !rest;
 	const label =

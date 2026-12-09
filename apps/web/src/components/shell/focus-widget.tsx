@@ -12,6 +12,14 @@ import {
 	type TaskItem,
 	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
+import {
+	type Break,
+	focusClock,
+	LENGTHS,
+	type Lengths,
+	midnight,
+	type Paused,
+} from "@zadaci/shared/lib/focus";
 import { fmtClock, fmtDuration } from "@zadaci/shared/lib/time";
 import { isClosed } from "@zadaci/shared/lib/tasks";
 
@@ -24,19 +32,6 @@ import { isClosed } from "@zadaci/shared/lib/tasks";
 // same timer in its notification bar (apps/api pushTimer).
 
 const PREFIX = /^⏱ [\d:]+ · /;
-const LENGTHS = { focus: 25, short: 5, long: 15, every: 4 };
-type Lengths = typeof LENGTHS;
-type Break = { endsAt: number; long: boolean };
-type Paused =
-	| { kind: "focus"; taskId: string; taskName: string; left: number }
-	| { kind: "stopwatch"; taskId: string; taskName: string; elapsed: number }
-	| { kind: "break"; left: number; long: boolean };
-
-const midnight = () => {
-	const d = new Date();
-	d.setHours(0, 0, 0, 0);
-	return d.toISOString();
-};
 
 /** A soft two-note chime, made on the spot (no sound file to load). */
 function chime() {
@@ -158,38 +153,14 @@ export function FocusWidget({ slug }: { slug: string }) {
 	}, [ticking]);
 
 	const until = timer?.focusUntil ? Date.parse(timer.focusUntil) : 0;
-	const left = (at: number) => Math.max(0, Math.ceil((at - now) / 1000));
-	const elapsed = timer
-		? Math.max(0, Math.floor((now - Date.parse(timer.startedAt)) / 1000)) +
-			(!until && carry?.taskId === timer.taskId ? carry.seconds : 0)
-		: 0;
-
-	// what's showing: a running entry, a break, or something paused
-	const phase: "focus" | "stopwatch" | "break" | null = timer
-		? until
-			? "focus"
-			: "stopwatch"
-		: rest
-			? "break"
-			: (paused?.kind ?? null);
-	const long = rest?.long ?? (paused?.kind === "break" && paused.long);
-	const seconds = timer
-		? until
-			? left(until)
-			: elapsed
-		: rest
-			? left(rest.endsAt)
-			: paused
-				? paused.kind === "stopwatch"
-					? paused.elapsed
-					: paused.left
-				: lengths.focus * 60;
-	const total =
-		phase === "focus"
-			? lengths.focus * 60
-			: phase === "break"
-				? (long ? lengths.long : lengths.short) * 60
-				: 0;
+	const { phase, long, seconds, total } = focusClock({
+		timer,
+		rest,
+		paused,
+		carry,
+		lengths,
+		now,
+	});
 	const done = phase === "stopwatch" ? 1 : total ? 1 - seconds / total : 0;
 	const label =
 		phase === "focus"
