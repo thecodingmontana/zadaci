@@ -42,7 +42,8 @@ export function TaskMenu({
 	save,
 	change,
 	onClose,
-}: TaskCtx & { onClose: () => void }) {
+	onChat,
+}: TaskCtx & { onClose: () => void; onChat: () => void }) {
 	const q = useQ();
 	const [deleting, setDeleting] = useState(false);
 	const done = t.status === "completed";
@@ -176,6 +177,11 @@ export function TaskMenu({
 			label: t.isFavorite ? "Remove from favorites" : "Add to favorites",
 			onPress: run(favorite),
 			gap: editable,
+		},
+		{
+			icon: "solar:chat-round-dots-linear",
+			label: "Open chat",
+			onPress: run(onChat),
 		},
 		{
 			icon: "solar:link-linear",

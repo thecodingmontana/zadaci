@@ -22,6 +22,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, iconOf, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
+import { useChatFor } from "@/chat/open-for";
 import { useWorkspace } from "@/lib/workspaces";
 import { ProjectActivity } from "@/project/activity";
 import { ProjectEditSheet, ShareSheet } from "@/project/edit";
@@ -52,6 +53,7 @@ export default function ProjectPage() {
 		tab?: string;
 	}>();
 	const slug = useWorkspace();
+	const chat = useChatFor(slug);
 	const insets = useSafeAreaInsets();
 	const q = useQ();
 	const accent = useThemeColor("accent");
@@ -182,6 +184,24 @@ export default function ProjectPage() {
 				</View>
 				{project && (
 					<>
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel="Chat about this project"
+							onPress={() =>
+								chat.open({
+									kind: "project",
+									id: project.id,
+									title: project.title,
+								})
+							}
+							className="size-9 items-center justify-center"
+						>
+							<Icon
+								name="solar:chat-round-dots-linear"
+								size={18}
+								color={q.text2}
+							/>
+						</Pressable>
 						<Pressable
 							accessibilityRole="button"
 							accessibilityLabel={
@@ -341,6 +361,7 @@ export default function ProjectPage() {
 					}}
 				/>
 			)}
+			{chat.modal}
 		</View>
 	);
 }
