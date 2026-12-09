@@ -1,6 +1,6 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
-	"ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; npx -y turbo@2.11.13 query affected --base=$VERCEL_GIT_PREVIOUS_SHA --packages @zadaci/web --exit-code",
+	"ignoreCommand": "[ -z \"$VERCEL_GIT_PREVIOUS_SHA\" ] && exit 1; git cat-file -e \"$VERCEL_GIT_PREVIOUS_SHA^{commit}\" 2>/dev/null || exit 1; npx -y turbo@2.11.13 query affected --base=$VERCEL_GIT_PREVIOUS_SHA --packages @zadaci/web --exit-code",
 	"git": {
 		"deploymentEnabled": {
 			"ccr-*": false,
