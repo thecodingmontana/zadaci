@@ -338,6 +338,7 @@ export type SettingsData = {
 					streaks: boolean;
 					badges: boolean;
 					xp: boolean;
+					quest: number;
 					permOverrides?: Record<string, string[]>;
 				};
 				projectCount: number;
@@ -2345,6 +2346,27 @@ export const UNLOCK_LOOK: TypedDocumentNode<
 			to
 			coins
 			unlocks
+		}
+	}
+`;
+
+/** This week's team quest (null while the workspace has none). */
+export const TEAM_QUEST: TypedDocumentNode<
+	{
+		workspace: {
+			id: string;
+			quest: { goal: number; done: number } | null;
+		} | null;
+	},
+	{ slug: string }
+> = gql`
+	query TeamQuest($slug: String!) {
+		workspace(slug: $slug) {
+			id
+			quest {
+				goal
+				done
+			}
 		}
 	}
 `;

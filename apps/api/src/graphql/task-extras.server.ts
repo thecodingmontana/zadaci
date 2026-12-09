@@ -31,6 +31,7 @@ import {
 	SHOP_ACCENTS,
 } from "@zadaci/shared/lib/xp";
 import { env } from "../env";
+import { questOf } from "./quest.server";
 import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
 import { hasRight } from "@zadaci/shared/lib/permissions";
@@ -477,6 +478,12 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		badges: [String!]
 	}
 
+	"this week's team quest (Monday to Sunday, UTC): the goal and tasks closed so far"
+	type Quest {
+		goal: Int!
+		done: Int!
+	}
+
 	type FocusTotal {
 		seconds: Int!
 		sessions: Int!
@@ -495,6 +502,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		memberXp(memberId: ID!): MemberLevel
 		"the viewer's last seven days up to their local midnight"
 		myWeek(tz: String!): WeekRecap
+		"the team's weekly quest; null unless the workspace set one"
+		quest: Quest
 		"a member's badges; null unless the workspace turned badges on"
 		memberBadges(memberId: ID!): [Badge!]
 	}
@@ -969,6 +978,7 @@ export const taskExtrasResolvers = {
 			w.memberId
 				? weekRecap(w, requireUser(ctx).id, w.memberId, args.tz)
 				: null,
+		quest: (w: { id: string; settings?: unknown }) => questOf(w),
 		memberXp: async (
 			w: { id: string; settings?: unknown },
 			args: { memberId: string },

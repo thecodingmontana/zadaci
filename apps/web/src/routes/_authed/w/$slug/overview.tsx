@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { QuestCard } from "#/components/quest-card";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import {
@@ -105,6 +106,7 @@ function OverviewPage() {
 				</div>
 			</div>
 
+			<QuestCard slug={slug} />
 			<div className="stats" style={{ marginBottom: 16 }}>
 				<div className="stat">
 					<span className="k">Projects</span>

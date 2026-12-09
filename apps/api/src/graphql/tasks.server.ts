@@ -14,6 +14,7 @@ import {
 	type SQL,
 	sql,
 } from "drizzle-orm";
+import { celebrateQuest } from "./quest.server";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
 import { PRIORITY, STATUS } from "@zadaci/db/enums";
@@ -690,6 +691,8 @@ async function applyPatch(actor: Actor, task: TaskRow, patch: Patch) {
 			extra,
 		);
 
+	if (statusApplied && set.status === STATUS.COMPLETED && !task.parent_task_id)
+		await celebrateQuest(actor.workspace.id, actor.workspace.memberId ?? "");
 	if (
 		statusApplied &&
 		set.status === STATUS.COMPLETED &&
@@ -908,6 +911,11 @@ async function bulkPatch(
 
 	// next copies of repeating tasks that were just finished (usually none or a few)
 	for (const row of completed) await repeatNext(actorFor(row), row);
+	const closer = completed.find((row) => !row.parent_task_id);
+	if (closer) {
+		const { workspace } = actorFor(closer);
+		await celebrateQuest(workspace.id, workspace.memberId ?? "");
+	}
 }
 
 type NewTask = z.infer<typeof taskInput> & { sortOrder?: number };

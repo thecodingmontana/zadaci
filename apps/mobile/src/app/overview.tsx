@@ -10,6 +10,7 @@ import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { Icon, iconOf } from "@/icons";
 import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
+import { QuestCard } from "@/workspace/quest-card";
 import {
 	projectColor,
 	SkeletonRows,
@@ -155,6 +156,7 @@ export default function Overview() {
 					</View>
 				)}
 			</PageHead>
+			<QuestCard slug={slug} />
 			{loading && failed && (
 				<Text className="font-normal text-sm text-danger">{failed}</Text>
 			)}
