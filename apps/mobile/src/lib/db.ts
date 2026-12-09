@@ -317,15 +317,17 @@ export const reloadWorkspaceData = () =>
 
 /** Signing out or in as someone else: drop what's loaded for anyone but this account. */
 export function keepDataOf(owner: string | null) {
+	const stopped: Promise<void>[] = [];
 	for (const [key, s] of sets) {
 		if (s.owner === owner) continue;
 		sets.delete(key);
-		for (const x of s.all) void x.cleanup();
+		for (const x of s.all) stopped.push(x.cleanup());
 	}
 	for (const [key, c] of answerSets) {
 		if (key === owner) continue;
 		answerSets.delete(key);
-		void c.cleanup();
+		stopped.push(c.cleanup());
 	}
 	queryClient.removeQueries({ predicate: (q) => q.queryKey[1] !== owner });
+	return Promise.allSettled(stopped).then(() => {});
 }

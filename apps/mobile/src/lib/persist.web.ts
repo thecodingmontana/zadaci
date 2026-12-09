@@ -19,3 +19,6 @@ export const persistLocal = <O extends object>(
 		...(options as Parameters<typeof localOnlyCollectionOptions>[0]),
 		id,
 	}) as unknown as O;
+
+/** Nothing is saved in the web preview. */
+export const forgetSavedData = async () => {};
