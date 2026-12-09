@@ -190,7 +190,7 @@ export default function Conversation() {
 					name: f.name,
 					size: f.size ?? 0,
 					type: f.mimeType ?? "application/octet-stream",
-					seconds: null,
+					seconds: f.seconds ?? null,
 				};
 			}),
 			shares: [],
