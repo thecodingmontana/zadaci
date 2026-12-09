@@ -4,6 +4,25 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "new",
+		area: "app",
+		title: "Send files and photos in chat, and a conversation's details",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "app",
+		title: "Your progress screen; the streak pill opens it",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Your progress page with streak calendar, level, badges and coin shop",
+	},
+	{
+		date: "2026-12-09",
 		kind: "fixed",
 		area: "app",
 		title:
