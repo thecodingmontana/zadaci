@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title: "Pulsing dots instead of the Refreshing word in the top bar",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "app",
 		title: "GitHub link, task CSV export and project reordering",
