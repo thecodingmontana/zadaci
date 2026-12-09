@@ -7,6 +7,13 @@ export const CHANGES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title:
+			"Badges for real work on member pages, switched on in workspace settings",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
 			"Streaks on Home with one freeze a week, switched on in workspace settings",
 	},
 	{
