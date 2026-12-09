@@ -27,7 +27,7 @@ export const handlers = {
 		const deadline = syncDeadline();
 		try {
 			const result = {
-				...(await runDaily()),
+				...(await runDaily(new Date(), deadline)),
 				github: await syncAllLinkedProjects(deadline),
 			};
 			return Response.json(result);

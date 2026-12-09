@@ -91,6 +91,9 @@ test("due tomorrow, due today and newly overdue tasks get one reminder at the ch
 	await runDaily(new Date("2026-10-21T05:30:00Z")); // 8:30 in Nairobi: before their 9:00
 	assert.equal((await reminders()).length, 0);
 
+	// a run out of time takes nobody on, so nobody is marked done without their reminders
+	await runDaily(new Date("2026-10-21T06:30:00Z"), 0);
+	assert.equal((await reminders()).length, 0);
 	await runDaily(new Date("2026-10-21T06:30:00Z")); // 9:30
 	assert.deepEqual(await reminders(), [
 		{ task: today, text: "is due today" },
