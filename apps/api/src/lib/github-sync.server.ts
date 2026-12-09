@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
@@ -90,7 +91,7 @@ export async function linkOf(projectId: string) {
 async function refused(res: Response, what: string) {
 	const reason = ((await res.json().catch(() => ({}))) as { message?: string })
 		.message;
-	return new Error(
+	return createError(
 		`GitHub answered ${res.status} for ${what}${reason ? `: ${reason.slice(0, 200)}` : ""}`,
 	);
 }

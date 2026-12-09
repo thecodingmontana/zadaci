@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { and, desc, eq, gte, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { createElement } from "react";
@@ -173,7 +174,7 @@ async function sendWeekly(person: Person, tz: string) {
 		settingsLink,
 	);
 	if (!sent && env.RESEND_API_KEY)
-		throw new Error("the email service didn't send it");
+		throw createError("the email service didn't send it");
 	return sent;
 }
 
@@ -329,6 +330,6 @@ async function sendDigest(person: Person, since: Date, hour: number) {
 	// sendEmail answers false when it failed (or isn't set up): a lost digest goes to the error
 	// log instead of being counted as sent
 	if (!sent && env.RESEND_API_KEY)
-		throw new Error("the email service didn't send it");
+		throw createError("the email service didn't send it");
 	return sent;
 }

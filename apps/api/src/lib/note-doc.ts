@@ -1,6 +1,7 @@
 // A note's body is Tiptap JSON. The server only stores documents built from the blocks and
 // marks the editor offers, so a hand-made request can't smuggle in scripts or odd links.
 
+import { createError } from "evlog";
 import {
 	isEmbedSrc,
 	isImageSrc,
@@ -102,24 +103,24 @@ const themePair = (v: unknown) =>
 function plain(attrs: unknown): Record<string, unknown> | undefined {
 	if (attrs == null) return undefined;
 	if (typeof attrs !== "object" || Array.isArray(attrs))
-		throw new Error("Bad note content");
+		throw createError("Bad note content");
 	for (const [k, v] of Object.entries(attrs))
 		if (
 			!scalar(v) &&
 			!(Array.isArray(v) && v.every((x) => typeof x === "number")) &&
 			!(k === "themes" && themePair(v))
 		)
-			throw new Error("Bad note content");
+			throw createError("Bad note content");
 	return attrs as Record<string, unknown>;
 }
 
 function walk(node: unknown, out: string[], depth: number): DocNode {
-	if (depth > 40) throw new Error("The note is nested too deeply");
-	if (!node || typeof node !== "object") throw new Error("Bad note content");
+	if (depth > 40) throw createError("The note is nested too deeply");
+	if (!node || typeof node !== "object") throw createError("Bad note content");
 	const n = node as DocNode;
-	if (!NODES.has(n.type)) throw new Error(`Unsupported block: ${n.type}`);
+	if (!NODES.has(n.type)) throw createError(`Unsupported block: ${n.type}`);
 	if (n.type === "text") {
-		if (typeof n.text !== "string") throw new Error("Bad note content");
+		if (typeof n.text !== "string") throw createError("Bad note content");
 		out.push(n.text);
 	}
 	// a person mentioned in the page: their user id and the name shown
@@ -130,24 +131,24 @@ function walk(node: unknown, out: string[], depth: number): DocNode {
 			!(typeof id === "string" && /^[A-Za-z0-9]{1,16}$/.test(id)) ||
 			!(typeof label === "string" && label.length <= 100)
 		)
-			throw new Error("Bad note content");
+			throw createError("Bad note content");
 		out.push(`@${label}`);
 	}
 	const marks = (n.marks ?? []).map((m) => {
-		if (!MARKS.has(m?.type)) throw new Error(`Unsupported style: ${m?.type}`);
+		if (!MARKS.has(m?.type)) throw createError(`Unsupported style: ${m?.type}`);
 		const attrs = plain(m.attrs);
 		if (m.type === "link" && !SAFE_LINK.test(String(attrs?.href ?? "")))
-			throw new Error("Links must start with http, https or mailto");
+			throw createError("Links must start with http, https or mailto");
 		return attrs ? { type: m.type, attrs } : { type: m.type };
 	});
 	if (n.content !== undefined && !Array.isArray(n.content))
-		throw new Error("Bad note content");
+		throw createError("Bad note content");
 	const content = n.content?.map((c) => walk(c, out, depth + 1));
 	if (LINES.has(n.type)) out.push("\n");
 	const attrs = plain(n.attrs);
 	const allowed = SOURCES[n.type];
 	if (allowed && !allowed(attrs?.src))
-		throw new Error(`That ${n.type} can't be shown in a note`);
+		throw createError(`That ${n.type} can't be shown in a note`);
 	if (
 		n.type === "itemEmbed" &&
 		!(
@@ -156,7 +157,7 @@ function walk(node: unknown, out: string[], depth: number): DocNode {
 			/^[A-Za-z0-9]{1,16}$/.test(attrs.id)
 		)
 	)
-		throw new Error("That embed can't be shown in a note");
+		throw createError("That embed can't be shown in a note");
 	if (n.type === "linkCard") {
 		const text = (v: unknown) =>
 			v == null || (typeof v === "string" && v.length <= 300);
@@ -170,7 +171,7 @@ function walk(node: unknown, out: string[], depth: number): DocNode {
 			!text(attrs.title) ||
 			!text(attrs.site)
 		)
-			throw new Error("That link can't be shown in a note");
+			throw createError("That link can't be shown in a note");
 	}
 	return {
 		type: n.type,
@@ -184,10 +185,10 @@ function walk(node: unknown, out: string[], depth: number): DocNode {
 /** The document rebuilt from allowed parts, plus its plain text. Throws a readable error. */
 export function checkDoc(doc: unknown): { doc: DocNode; text: string } {
 	if (JSON.stringify(doc ?? null).length > MAX_DOC_BYTES)
-		throw new Error("This note is too long to save");
+		throw createError("This note is too long to save");
 	const out: string[] = [];
 	const clean = walk(doc, out, 0);
-	if (clean.type !== "doc") throw new Error("Bad note content");
+	if (clean.type !== "doc") throw createError("Bad note content");
 	return {
 		doc: clean,
 		text: out

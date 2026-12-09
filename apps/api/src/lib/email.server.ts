@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { waitUntil } from "@vercel/functions";
 import { inArray } from "drizzle-orm";
@@ -49,7 +50,7 @@ export async function sendEmail(
 				headers: { "List-Unsubscribe": `<${unsubscribeUrl}>` },
 			}),
 		});
-		if (error) throw new Error(error.message);
+		if (error) throw createError(error.message);
 		return true;
 	} catch (error) {
 		log.error({ email: { subject, to, error: (error as Error).message } });

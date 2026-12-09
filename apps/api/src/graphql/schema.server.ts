@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import {
 	and,
 	asc,
@@ -741,7 +742,7 @@ const resolvers = {
 								isNull(tables.workspace_members.deleted_at),
 							),
 						);
-					if (!existing) throw new Error("Couldn't join the workspace");
+					if (!existing) throw createError("Couldn't join the workspace");
 					return { ...workspace, role: existing.role, memberId: existing.id };
 				}
 				if (invite?.teamId)
@@ -828,7 +829,8 @@ const resolvers = {
 							user_id: user.id,
 						})
 						.returning();
-					if (!workspace) throw new Error("Workspace insert returned nothing");
+					if (!workspace)
+						throw createError("Workspace insert returned nothing");
 
 					const [member] = await tx
 						.insert(tables.workspace_members)
@@ -838,7 +840,7 @@ const resolvers = {
 							workspace_id: workspace.id,
 						})
 						.returning();
-					if (!member) throw new Error("Member insert returned nothing");
+					if (!member) throw createError("Member insert returned nothing");
 
 					const [project] = await tx
 						.insert(tables.project)
@@ -854,7 +856,7 @@ const resolvers = {
 							lead_id: member.id,
 						})
 						.returning();
-					if (!project) throw new Error("Project insert returned nothing");
+					if (!project) throw createError("Project insert returned nothing");
 					await tx
 						.insert(tables.project_members)
 						.values({ project_id: project.id, member_id: member.id });

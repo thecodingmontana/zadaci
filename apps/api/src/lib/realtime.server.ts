@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { waitUntil } from "@vercel/functions";
 import { eq } from "drizzle-orm";
 import { type DocumentNode, getOperationAST, Kind } from "graphql";
@@ -64,7 +65,7 @@ export function announceChange(slug: string, from?: string | null) {
 			signal: AbortSignal.timeout(4000),
 		});
 		// a refused send (a wrong or missing key) would otherwise fail without a trace
-		if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
+		if (!res.ok) throw createError(`Supabase answered ${res.status}`);
 	})().catch((error) =>
 		log.warn({ realtime: "couldn't announce a change", error: String(error) }),
 	);
@@ -108,7 +109,7 @@ export function announceChat(
 		signal: AbortSignal.timeout(4000),
 	})
 		.then((res) => {
-			if (!res.ok) throw new Error(`Supabase answered ${res.status}`);
+			if (!res.ok) throw createError(`Supabase answered ${res.status}`);
 		})
 		.catch((error) =>
 			log.warn({

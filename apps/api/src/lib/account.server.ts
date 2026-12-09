@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { disconnectGitHubAccount } from "./github-connect.server";
 import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
@@ -70,7 +71,7 @@ export async function deletionPreview(userId: string) {
 export async function deleteAccount(userId: string) {
 	const { mine, blockers, solo } = await deletionPreview(userId);
 	if (blockers.length)
-		throw new Error(
+		throw createError(
 			`Hand over ${blockers.map((b) => `“${b.name}”`).join(", ")} first: make someone else the owner in its settings, or delete it.`,
 		);
 	const now = new Date();

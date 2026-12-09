@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import {
 	and,
 	asc,
@@ -334,7 +335,7 @@ export async function enrichTasks(
 
 async function enrichOne(taskId: string, viewerUserId: string) {
 	const [task] = await enrichTasks(eq(tables.task.id, taskId), viewerUserId);
-	if (!task) throw new Error("Task disappeared");
+	if (!task) throw createError("Task disappeared");
 	return task;
 }
 
@@ -955,7 +956,7 @@ async function insertTask(actor: Actor, input: NewTask) {
 				completed_at: status === STATUS.COMPLETED ? new Date() : null,
 			})
 			.returning();
-		if (!task) throw new Error("Task insert returned nothing");
+		if (!task) throw createError("Task insert returned nothing");
 		await setAssignees(tx, task.id, assigneesOf(input));
 		if (input.parentId) {
 			const [parent] = await tx

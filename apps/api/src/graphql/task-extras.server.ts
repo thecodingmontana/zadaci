@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { waitUntil } from "@vercel/functions";
 import {
 	and,
@@ -1157,7 +1158,7 @@ export const taskExtrasResolvers = {
 					content: text,
 				})
 				.returning({ id: tables.comment.id });
-			if (!row) throw new Error("Comment insert returned nothing");
+			if (!row) throw createError("Comment insert returned nothing");
 			await logActivity(db, {
 				workspace_id: workspace.id,
 				actor_id: user.id,
@@ -1281,7 +1282,7 @@ export const taskExtrasResolvers = {
 					uploaded_by: target.workspace.memberId ?? null,
 				})
 				.returning();
-			if (!row) throw new Error("Attachment insert returned nothing");
+			if (!row) throw createError("Attachment insert returned nothing");
 			await logActivity(db, {
 				workspace_id: target.workspace.id,
 				actor_id: target.userId,
@@ -1360,7 +1361,7 @@ export const taskExtrasResolvers = {
 					created_by: workspace.memberId ?? null,
 				})
 				.returning();
-			if (!row) throw new Error("View insert returned nothing");
+			if (!row) throw createError("View insert returned nothing");
 			return viewShape(row);
 		},
 

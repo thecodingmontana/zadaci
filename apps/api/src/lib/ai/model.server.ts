@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { createAnthropicChat } from "@tanstack/ai-anthropic";
 import { createGeminiChat } from "@tanstack/ai-gemini";
 import { createOpenaiChat } from "@tanstack/ai-openai";
@@ -29,7 +30,7 @@ export function adapterFor(
 	key = aiKey(),
 ) {
 	if (!key)
-		throw new Error(
+		throw createError(
 			"The assistant isn't set up: OPENROUTER_API_KEY is missing",
 		);
 	return createOpenRouterText(model as ModelId, key, {

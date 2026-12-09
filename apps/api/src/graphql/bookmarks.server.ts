@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
@@ -736,7 +737,7 @@ export const bookmarksResolvers = {
 					})
 					.returning({ id: tables.bookmark.id });
 				const id = rows[0]?.id;
-				if (!id) throw new Error("Bookmark insert returned nothing");
+				if (!id) throw createError("Bookmark insert returned nothing");
 				if (collectionIds.length)
 					await tx.insert(tables.bookmark_collections).values(
 						collectionIds.map((collection_id) => ({
@@ -746,7 +747,7 @@ export const bookmarksResolvers = {
 					);
 				return rows;
 			});
-			if (!row) throw new Error("Bookmark insert returned nothing");
+			if (!row) throw createError("Bookmark insert returned nothing");
 			return oneBookmark(row.id, workspace, user.id, rights);
 		},
 
@@ -933,7 +934,7 @@ export const bookmarksResolvers = {
 					created_by: workspace.memberId ?? "",
 				})
 				.returning({ id: tables.bookmark_collection.id });
-			if (!row) throw new Error("Collection insert returned nothing");
+			if (!row) throw createError("Collection insert returned nothing");
 			return oneCollection(row.id, workspace);
 		},
 

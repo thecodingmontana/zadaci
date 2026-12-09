@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import {
 	createCipheriv,
 	createDecipheriv,
@@ -23,7 +24,7 @@ import { env } from "../../env";
 
 const secret = () => {
 	const base = env.AI_KEYS_SECRET || env.BETTER_AUTH_SECRET;
-	if (!base) throw new Error("AI_KEYS_SECRET is missing");
+	if (!base) throw createError("AI_KEYS_SECRET is missing");
 	return Buffer.from(hkdfSync("sha256", base, "zadaci", "ai-user-keys", 32));
 };
 

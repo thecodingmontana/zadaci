@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { randomBytes } from "node:crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
@@ -231,7 +232,7 @@ export const shareResolvers = {
 					created_by: workspace.memberId ?? "",
 				})
 				.returning();
-			if (!link) throw new Error("Share link insert returned nothing");
+			if (!link) throw createError("Share link insert returned nothing");
 			return shape(link);
 		},
 

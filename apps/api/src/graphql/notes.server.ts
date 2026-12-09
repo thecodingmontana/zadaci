@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import {
 	and,
 	asc,
@@ -741,7 +742,7 @@ export const notesResolvers = {
 					updated_by: workspace.memberId ?? null,
 				})
 				.returning({ id: tables.note.id });
-			if (!row) throw new Error("Note insert returned nothing");
+			if (!row) throw createError("Note insert returned nothing");
 			return oneNote(row.id, workspace, user.id);
 		},
 
@@ -945,7 +946,7 @@ export const notesResolvers = {
 					updated_by: workspace.memberId ?? null,
 				})
 				.returning({ id: tables.note.id });
-			if (!row) throw new Error("Note insert returned nothing");
+			if (!row) throw createError("Note insert returned nothing");
 			return oneNote(row.id, workspace, user.id);
 		},
 
@@ -1008,7 +1009,7 @@ export const notesResolvers = {
 					anchor: quote ? { quote } : null,
 				})
 				.returning({ id: tables.comment.id });
-			if (!row) throw new Error("Comment insert returned nothing");
+			if (!row) throw createError("Comment insert returned nothing");
 			return oneComment(row.id, user.id);
 		},
 

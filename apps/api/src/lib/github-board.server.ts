@@ -1,3 +1,4 @@
+import { createError } from "evlog";
 import { eq, inArray } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { github } from "./github-connect.server";
@@ -31,7 +32,7 @@ async function graphql<T>(token: string, query: string, variables: object) {
 		body.errors?.[0]?.message ??
 		(res.ok ? undefined : (body.message ?? `status ${res.status}`));
 	if (problem || !body.data)
-		throw new Error(
+		throw createError(
 			`GitHub's boards answered: ${(problem ?? "nothing").slice(0, 200)}`,
 		);
 	return body.data;
@@ -92,7 +93,7 @@ export async function ensureBoard(link: {
 			{ o: repository.owner.id, r: repository.id, t: link.name },
 		);
 		const { id, url, field } = made.createProjectV2.projectV2;
-		if (!field) throw new Error("the new board has no Status field");
+		if (!field) throw createError("the new board has no Status field");
 		const board = {
 			id,
 			url,
@@ -157,7 +158,7 @@ export async function syncCard(
 	if (!card) {
 		const res = await github(token, `/repos/${row.repo}/issues/${row.number}`);
 		if (!res.ok)
-			throw new Error(
+			throw createError(
 				`GitHub answered ${res.status} for ${row.repo}#${row.number}`,
 			);
 		const { node_id } = (await res.json()) as { node_id: string };
