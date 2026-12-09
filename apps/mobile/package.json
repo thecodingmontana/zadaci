@@ -14,6 +14,7 @@
 	},
 	"dependencies": {
 		"@better-auth/expo": "1.7.18",
+		"@expo/ui": "~58.1.1",
 		"@react-native-firebase/analytics": "27.2.0",
 		"@react-native-firebase/app": "27.2.0",
 		"@react-native-google-signin/google-signin": "17.0.0",
@@ -62,6 +63,7 @@
 		"expo-system-ui": "~58.0.7",
 		"expo-task-manager": "~58.0.15",
 		"expo-web-browser": "~58.1.0",
+		"expo-widgets": "~58.0.32",
 		"heroui-native": "^1.1.1",
 		"katex": "^0.19.1",
 		"react": "19.3.1",

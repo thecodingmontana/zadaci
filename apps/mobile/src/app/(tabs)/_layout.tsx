@@ -11,6 +11,7 @@ import { useTimerNotification } from "@/lib/use-timer";
 import { useWorkspace } from "@/lib/workspaces";
 import { CreateSheet } from "@/workspace/create-sheet";
 import { FocusMini } from "@/focus/mini";
+import { useTodayWidget } from "@/widgets/use-today-widget";
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
 	index: { label: "Home", icon: "solar:home-2-linear" },
@@ -34,6 +35,7 @@ function TabBar({
 		useQuery(NOTIFICATION_COUNTS, slug ? { slug } : null).data?.workspace
 			?.unreadNotifications ?? 0;
 	useTimerNotification(slug);
+	useTodayWidget(slug);
 
 	const tab = (index: number) => {
 		const route = state.routes[index];
