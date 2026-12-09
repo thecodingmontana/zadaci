@@ -50,6 +50,7 @@ const STUBS: Record<string, string> = {
 	"../../modules/update-service": stub(
 		"export const downloadNotice = { start: () => false, progress() {}, stop() {} }",
 	),
+	"./config": stub('export const SITE_URL = "https://zadaci.vercel.app";'),
 	"./storage": stub(
 		"export const getItemAsync = async () => null; export const setItemAsync = async () => {}",
 	),
