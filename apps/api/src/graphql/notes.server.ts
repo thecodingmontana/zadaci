@@ -26,7 +26,7 @@ import {
 import { pstat } from "@zadaci/shared/lib/projects";
 import { notify } from "./activity.server";
 import { visibleBookmarks } from "./bookmarks.server";
-import { viewerRight } from "./projects.server";
+import { viewerRight, viewerRights } from "./projects.server";
 import {
 	badInput,
 	findWorkspaces,
@@ -644,29 +644,12 @@ export const notesResolvers = {
 			const projectIds = [
 				...new Set(rows.flatMap((r) => (r.project_id ? [r.project_id] : []))),
 			];
-			const projects = projectIds.length
-				? await db
-						.select()
-						.from(tables.project)
-						.where(
-							and(
-								inArray(tables.project.id, projectIds),
-								isNull(tables.project.deleted_at),
-							),
-						)
-				: [];
 			const admin = can(
 				workspace.role,
 				"manageAllProjects",
 				workspace.settings,
 			);
-			const rights = new Map(
-				await Promise.all(
-					projects.map(
-						async (p) => [p.id, await viewerRight(workspace, p)] as const,
-					),
-				),
-			);
+			const rights = await viewerRights(workspace, projectIds);
 			return rows.flatMap((n) => {
 				const right = !n.project_id
 					? openRight(workspace, n.created_by)
