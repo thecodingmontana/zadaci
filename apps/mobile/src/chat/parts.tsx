@@ -562,7 +562,6 @@ export function Composer({
 	onSend,
 	onCancelEdit,
 	onTyping,
-	onEmoji,
 }: {
 	members: SettingsMember[];
 	placeholder: string;
@@ -571,8 +570,6 @@ export function Composer({
 	onSend: (body: string, mentionIds: string[], files: Picked[]) => void;
 	onCancelEdit: () => void;
 	onTyping: () => void;
-	/** opens the emoji picker; what's picked goes in at the caret */
-	onEmoji: (insert: (emoji: string) => void) => void;
 }) {
 	const q = useQ();
 	const accent = useThemeColor("accent");
@@ -755,19 +752,6 @@ export function Composer({
 					style={{ ...noOutline, maxHeight: 140 }}
 					className="min-h-10 flex-1 rounded-2xl border border-border bg-field px-3 py-2.5 font-normal text-[15px] text-foreground"
 				/>
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Add an emoji"
-					onPress={() =>
-						onEmoji((e) => {
-							setText((t) => t.slice(0, caret) + e + t.slice(caret));
-							setCaret(caret + e.length);
-						})
-					}
-					className="size-10 items-center justify-center"
-				>
-					<Icon name="solar:smile-circle-linear" size={22} color={q.text2} />
-				</Pressable>
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel={editing ? "Save" : "Send"}

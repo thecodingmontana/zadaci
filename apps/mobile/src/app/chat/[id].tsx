@@ -20,7 +20,6 @@ import {
 import { toast } from "@zadaci/shared/lib/toast";
 import { groupedWith, titleOf } from "@zadaci/shared/lib/chat";
 import { chatData, messageData, PAGE, pickedFiles, react } from "@/chat/data";
-import { EmojiPicker } from "@/chat/emoji";
 import { useChatRoom } from "@/chat/live";
 import {
 	Body,
@@ -79,7 +78,6 @@ export default function Conversation() {
 	const [menu, setMenu] = useState<ChatMessage | null>(null);
 	const [editing, setEditing] = useState<ChatMessage | null>(null);
 	const [loadingOlder, setLoadingOlder] = useState(false);
-	const [emojiTo, setEmojiTo] = useState<((e: string) => void) | null>(null);
 	// only new sends look pending; a reaction or edit also makes a row local for a moment
 	const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
 	const live = useChatRoom(id, me, () => {
@@ -438,21 +436,9 @@ export default function Conversation() {
 					onSend={send}
 					onCancelEdit={() => setEditing(null)}
 					onTyping={live.imTyping}
-					onEmoji={(insert) => setEmojiTo(() => insert)}
 				/>
 			</View>
 
-			{emojiTo && (
-				<View style={StyleSheet.absoluteFill}>
-					<EmojiPicker
-						onClose={() => setEmojiTo(null)}
-						onPick={(e) => {
-							emojiTo(e);
-							setEmojiTo(null);
-						}}
-					/>
-				</View>
-			)}
 			{menu && c && (
 				<View style={StyleSheet.absoluteFill}>
 					<MessageMenu
