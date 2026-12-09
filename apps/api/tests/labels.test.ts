@@ -62,3 +62,29 @@ test("a workspace can add its own labels and put them on tasks, but not another'
 		"another workspace's label is refused",
 	);
 });
+
+test("two saves at once can't pass the label cap or take one team name twice", async () => {
+	const owner = await makeUser("labels-race");
+	const { slug } = await makeWorkspace(owner);
+	for (let i = 0; i < 49; i++) await gql(owner, LABEL, { s: slug, n: `L${i}` });
+	const both = await Promise.all(
+		["Last", "Over"].map((n) => gql(owner, LABEL, { s: slug, n })),
+	);
+	assert.equal(both.filter((r) => r.errors).length, 1, "only one fits in 50");
+
+	const TEAM = `mutation($s: String!, $i: TeamInput!) { createTeam(slug: $s, input: $i) { id } }`;
+	const teams = await Promise.all(
+		["Design", "design"].map((name) =>
+			gql(owner, TEAM, {
+				s: slug,
+				i: {
+					name,
+					icon: "icon-[solar--code-linear]",
+					color: "teal",
+					memberIds: [],
+				},
+			}),
+		),
+	);
+	assert.equal(teams.filter((r) => r.errors).length, 1, "one Design team");
+});
