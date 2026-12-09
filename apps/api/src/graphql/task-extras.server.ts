@@ -205,7 +205,7 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 
 	extend type Mutation {
 		"starts the viewer's timer on a task (stopping any other one of theirs)"
-		startTimer(slug: String!, taskId: ID!, focusMinutes: Int): Boolean!
+		startTimer(slug: String!, taskId: ID!, focusSeconds: Int): Boolean!
 		"stops the viewer's running timer"
 		stopTimer(slug: String!): Boolean!
 		addComment(slug: String!, taskId: ID!, text: String!): TaskComment!
@@ -648,15 +648,15 @@ export const taskExtrasResolvers = {
 	Mutation: {
 		startTimer: async (
 			_: unknown,
-			args: { slug: string; taskId: string; focusMinutes?: number | null },
+			args: { slug: string; taskId: string; focusSeconds?: number | null },
 			ctx: GraphQLContext,
 		) => {
-			const minutes = args.focusMinutes;
+			const secs = args.focusSeconds;
 			if (
-				minutes != null &&
-				!(Number.isInteger(minutes) && minutes >= 1 && minutes <= 180)
+				secs != null &&
+				!(Number.isInteger(secs) && secs >= 1 && secs <= 3 * 3600)
 			)
-				badInput("A focus session is 1 to 180 minutes");
+				badInput("A focus session is at most 3 hours");
 			const { workspace, task } = await requireTask(
 				ctx,
 				args.slug,
@@ -672,8 +672,8 @@ export const taskExtrasResolvers = {
 					.values({
 						task_id: task.id,
 						member_id: member,
-						focus_until: minutes
-							? sql`now() + make_interval(mins => ${minutes})`
+						focus_until: secs
+							? sql`now() + make_interval(secs => ${secs})`
 							: null,
 					})
 					.onConflictDoNothing();

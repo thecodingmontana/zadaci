@@ -162,7 +162,7 @@ export function FocusWidget({ slug }: { slug: string }) {
 			variables: {
 				slug,
 				taskId,
-				focusMinutes: mode === "focus" ? lengths.focus : null,
+				focusSeconds: mode === "focus" ? lengths.focus * 60 : null,
 			},
 		}).catch(fail("start"));
 	};

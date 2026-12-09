@@ -131,15 +131,15 @@ test("a focus session ends on its own at focusUntil and counts toward today's fo
 			},
 		)
 	).data?.workspace.tasks;
-	const FOCUS = `mutation($s: String!, $t: ID!, $m: Int) { startTimer(slug: $s, taskId: $t, focusMinutes: $m) }`;
+	const FOCUS = `mutation($s: String!, $t: ID!, $m: Int) { startTimer(slug: $s, taskId: $t, focusSeconds: $m) }`;
 	const MINE = `query($s: String!, $since: String!) { workspace(slug: $s) { myTimer { focusUntil } myFocus(since: $since) { seconds sessions } } }`;
 	const since = new Date(Date.now() - 3600_000).toISOString();
 
 	assert.ok(
 		(await gql(owner, FOCUS, { s: slug, t: a.id, m: 0 })).errors,
-		"0 minutes",
+		"0 seconds",
 	);
-	await gql(owner, FOCUS, { s: slug, t: a.id, m: 25 });
+	await gql(owner, FOCUS, { s: slug, t: a.id, m: 25 * 60 });
 	const running = (await gql(owner, MINE, { s: slug, since })).data?.workspace;
 	assert.ok(running.myTimer.focusUntil, "a focus session says when it ends");
 	assert.equal(

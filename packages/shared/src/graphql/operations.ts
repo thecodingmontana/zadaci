@@ -2019,10 +2019,10 @@ export const PROJECT_EXISTS: TypedDocumentNode<
 
 export const START_TIMER: TypedDocumentNode<
 	{ startTimer: boolean },
-	{ slug: string; taskId: string; focusMinutes?: number | null }
+	{ slug: string; taskId: string; focusSeconds?: number | null }
 > = gql`
-	mutation StartTimer($slug: String!, $taskId: ID!, $focusMinutes: Int) {
-		startTimer(slug: $slug, taskId: $taskId, focusMinutes: $focusMinutes)
+	mutation StartTimer($slug: String!, $taskId: ID!, $focusSeconds: Int) {
+		startTimer(slug: $slug, taskId: $taskId, focusSeconds: $focusSeconds)
 	}
 `;
 
