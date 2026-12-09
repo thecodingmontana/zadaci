@@ -2,7 +2,6 @@ import * as Clipboard from "expo-clipboard";
 import { Button, Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import {
-	Image,
 	Linking,
 	Modal,
 	Pressable,
@@ -19,6 +18,7 @@ import { describeDevice } from "@zadaci/shared/lib/devices";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
 import { unwrap } from "@zadaci/shared/lib/session";
+import { AppLogo } from "@/app-logo";
 import { Icon, type IconName, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { authClient, signOut } from "@/lib/auth";
@@ -93,10 +93,7 @@ function ItemRow({
 			<View className="gap-1">
 				<View className="flex-row flex-wrap items-center gap-2">
 					{icon === "zadaci" ? (
-						<Image
-							source={require("../../assets/icon.png")}
-							style={{ width: 16, height: 16, borderRadius: 4 }}
-						/>
+						<AppLogo size={16} radius={4} />
 					) : (
 						<Icon name={icon} size={16} color={q.text2} />
 					)}

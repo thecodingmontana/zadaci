@@ -1,6 +1,11 @@
+import {
+	APPEARANCE,
+	UPDATE_PREFERENCES,
+} from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { SHOP_ACCENTS } from "@zadaci/shared/lib/xp";
 import { Uniwind } from "uniwind";
+import { graphql } from "./api";
 import { iconFollows } from "./app-icon";
 import * as SecureStore from "./storage";
 
@@ -70,16 +75,53 @@ export const currentTheme = (): Theme =>
 			? "dark"
 			: "light";
 
-export function setTheme(theme: Theme) {
+function keepTheme(theme: Theme) {
 	Uniwind.setTheme(theme);
 	void SecureStore.setItemAsync(KEY, theme).catch(() => {});
 }
 
+// the account keeps the theme and accent too, so the website and other phones follow
+const saveToAccount = () =>
+	graphql(UPDATE_PREFERENCES, {
+		patch: { theme: currentTheme(), accent },
+	}).catch(() => {});
+
+export function setTheme(theme: Theme) {
+	keepTheme(theme);
+	void saveToAccount();
+}
+
 export const currentAccent = () => accent;
 
-export function setAccent(name: Accent) {
+function keepAccent(name: Accent) {
 	applyAccent(name);
 	void SecureStore.setItemAsync(ACCENT_KEY, name).catch(() => {});
+}
+
+export function setAccent(name: Accent) {
+	keepAccent(name);
+	void saveToAccount();
+}
+
+/**
+ * The account's saved theme and accent, taken once signed in (asked fresh, never a saved copy,
+ * which could undo a newer pick); an account with none gets this phone's.
+ */
+export async function followAccount() {
+	const saved = await graphql(APPEARANCE, {})
+		.then((d) => d.me?.preferences)
+		.catch(() => null);
+	if (!saved) return;
+	if (
+		(saved.theme === "light" ||
+			saved.theme === "dark" ||
+			saved.theme === "system") &&
+		saved.theme !== currentTheme()
+	)
+		keepTheme(saved.theme);
+	if (saved.accent && saved.accent in ALL_ACCENTS && saved.accent !== accent)
+		keepAccent(saved.accent);
+	if (!saved.theme || !saved.accent) void saveToAccount();
 }
 
 export function toggleTheme(current: string) {

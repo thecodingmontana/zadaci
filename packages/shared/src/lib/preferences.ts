@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SHOP_ACCENTS } from "./xp";
 
 // Option lists for Settings, shared by the UI and the GraphQL validation (ported from the reference app).
 
@@ -87,6 +88,18 @@ export const NOTIF_KEYS = [
 const values = <T extends readonly (readonly [string, string])[]>(list: T) =>
 	list.map(([v]) => v) as unknown as [T[number][0], ...T[number][0][]];
 
+/** The free accents, then those bought with coins (lib/xp). */
+export const ACCENT_NAMES = [
+	"orange",
+	"indigo",
+	"blue",
+	"violet",
+	"teal",
+	"rose",
+	"graphite",
+	...(Object.keys(SHOP_ACCENTS) as (keyof typeof SHOP_ACCENTS)[]),
+] as [string, ...string[]];
+
 export const preferencesPatch = z
 	.object({
 		lang: z.enum(values(LANGS)),
@@ -103,6 +116,9 @@ export const preferencesPatch = z
 		home: z.enum(values(HOME_OPTS)),
 		openTasks: z.enum(values(OPEN_TASKS)),
 		confirmDel: z.boolean(),
+		// appearance, so every device signed in to the account looks the same (unset: each keeps its own)
+		theme: z.enum(["light", "dark", "system"]),
+		accent: z.enum(ACCENT_NAMES),
 		notif: z
 			.object(Object.fromEntries(NOTIF_KEYS.map((k) => [k, z.boolean()])))
 			.partial()
@@ -144,7 +160,7 @@ export const PREF_DEFAULTS = {
 		assign_status: true,
 		assign_over: true,
 	} as Record<(typeof NOTIF_KEYS)[number], boolean>,
-} satisfies Required<Preferences>;
+} satisfies Required<Omit<Preferences, "theme" | "accent">>;
 
 export const workspaceSettingsPatch = z
 	.object({
@@ -186,7 +202,8 @@ export const WS_SETTINGS_DEFAULTS = {
 	permOverrides: {} as Record<string, string[]>,
 };
 
-export type ResolvedPreferences = typeof PREF_DEFAULTS;
+export type ResolvedPreferences = typeof PREF_DEFAULTS &
+	Pick<Preferences, "theme" | "accent">;
 
 export const ROLE_LABEL: Record<string, string> = {
 	owner: "Owner",

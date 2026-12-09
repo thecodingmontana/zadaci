@@ -167,6 +167,26 @@ test("the saved browser zone must be a real time zone", async () => {
 	assert.ok((await save({ digestHour: "24" })).errors, "hours stop at 23");
 });
 
+test("the account keeps its theme and accent, so every device can follow it", async () => {
+	const user = await makeUser("look");
+	const save = (patch: object) =>
+		gql(user, `mutation($p: JSON!) { updatePreferences(patch: $p) }`, {
+			p: patch,
+		});
+	const saved = (await save({ theme: "dark", accent: "forest" })).data
+		?.updatePreferences;
+	assert.equal(saved.theme, "dark");
+	assert.equal(saved.accent, "forest");
+	assert.ok(
+		(await save({ accent: "neon" })).errors,
+		"unknown accents are refused",
+	);
+	assert.ok(
+		(await save({ theme: "dim" })).errors,
+		"unknown themes are refused",
+	);
+});
+
 test("if one person's reminders fail, the next hourly run tries them again", async () => {
 	const owner = await makeUser("owner");
 	await db

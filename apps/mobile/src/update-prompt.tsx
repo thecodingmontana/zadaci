@@ -6,7 +6,6 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
 	Alert,
 	AppState,
-	Image,
 	Modal,
 	Platform,
 	Pressable,
@@ -17,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
 import { toast } from "@zadaci/shared/lib/toast";
+import { AppLogo } from "@/app-logo";
 import { Icon, type IconName } from "@/icons";
 import { speedLabel, timeLeft } from "@/lib/time-left";
 import {
@@ -162,11 +162,7 @@ export function UpdatePrompt() {
 				<ScrollView contentContainerClassName="gap-6 px-5 pb-6">
 					<View className="items-center gap-3">
 						{/* the app's own icon, as on the home screen */}
-						<Image
-							source={require("../assets/icon.png")}
-							accessibilityIgnoresInvertColors
-							style={{ width: 52, height: 52 }}
-						/>
+						<AppLogo size={52} radius={12} />
 						<Text
 							className="text-center font-display text-[26px] leading-[32px] text-foreground"
 							style={{ letterSpacing: -1 }}
