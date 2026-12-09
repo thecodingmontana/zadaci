@@ -5,6 +5,13 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
 		kind: "new",
+		area: "website",
+		title:
+			"Focus widget with a ring clock, pause and resume, and today's tasks",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
 		area: "everywhere",
 		title: "Focus (Pomodoro) and stopwatch in one floating widget",
 	},
