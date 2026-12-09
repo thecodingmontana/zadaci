@@ -366,3 +366,27 @@ export const member_unlock = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.member_id, table.item] })],
 );
+
+/** A person's address for emailing tasks into a project: <token>@INBOUND_EMAIL_DOMAIN (ZAD-154). */
+export const task_email = pgTable(
+	"task_email",
+	{
+		// lowercase letters and digits: mail systems may lowercase an address
+		token: varchar("token", { length: 24 }).primaryKey(),
+		member_id: varchar("member_id", { length: 16 })
+			.notNull()
+			.references(() => workspace_members.id, { onDelete: "cascade" }),
+		project_id: varchar("project_id", { length: 16 })
+			.notNull()
+			.references(() => project.id, { onDelete: "cascade" }),
+		created_at: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [
+		uniqueIndex("task_email_member_project").on(
+			table.member_id,
+			table.project_id,
+		),
+	],
+);
