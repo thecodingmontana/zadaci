@@ -4,6 +4,19 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"The Android app icon takes the picked accent, switched as the app goes to the background",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title: "The browser tab icon and phone browser bar take the picked accent",
+	},
+	{
+		date: "2026-12-09",
 		kind: "fixed",
 		area: "everywhere",
 		title:
