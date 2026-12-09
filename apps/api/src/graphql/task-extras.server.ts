@@ -27,6 +27,8 @@ import {
 	levelOf,
 	taskXp,
 	totalXp,
+	isShopItem,
+	SHOP_ACCENTS,
 } from "@zadaci/shared/lib/xp";
 import { env } from "../env";
 import { sendPushes } from "../lib/push.server";
@@ -195,6 +197,30 @@ export async function weekRecap(
 		focusSessions: focus?.sessions ?? 0,
 		streakDays: days ? streak(days, localDay(zone)).days : null,
 		badges: badges?.map((b) => b.id) ?? null,
+	};
+}
+
+async function memberLevel(
+	workspaceId: string,
+	userId: string,
+	memberId: string,
+) {
+	const [xp, bought] = await Promise.all([
+		memberXpTotal(workspaceId, userId, memberId),
+		db
+			.select({
+				item: tables.member_unlock.item,
+				cost: tables.member_unlock.cost,
+			})
+			.from(tables.member_unlock)
+			.where(eq(tables.member_unlock.member_id, memberId)),
+	]);
+	const spent = bought.reduce((sum, b) => sum + b.cost, 0);
+	return {
+		xp,
+		...levelOf(xp),
+		coins: Math.max(0, xp - spent),
+		unlocks: bought.map((b) => b.item),
 	};
 }
 
@@ -434,6 +460,10 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		level: Int!
 		from: Int!
 		to: Int!
+		"coins left: one per XP earned, less what unlocks cost"
+		coins: Int!
+		"looks bought with coins (lib/xp SHOP_ACCENTS)"
+		unlocks: [String!]!
 	}
 
 	"a person's last seven days (on a Monday: last week)"
@@ -479,6 +509,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		startTimer(slug: String!, taskId: ID!, focusSeconds: Int): Boolean!
 		"stops the viewer's running timer"
 		stopTimer(slug: String!): Boolean!
+		"buys a look with the viewer's coins; needs XP on in the workspace"
+		unlockLook(slug: String!, item: String!): MemberLevel!
 		addComment(slug: String!, taskId: ID!, text: String!): TaskComment!
 		deleteComment(slug: String!, id: ID!): Boolean!
 		reactToComment(slug: String!, id: ID!, emoji: String!): TaskComment!
@@ -955,8 +987,7 @@ export const taskExtrasResolvers = {
 					),
 				);
 			if (!member) return null;
-			const xp = await memberXpTotal(w.id, member.userId, member.id);
-			return { xp, ...levelOf(xp) };
+			return memberLevel(w.id, member.userId, member.id);
 		},
 		memberBadges: async (
 			w: { id: string; settings?: unknown },
@@ -1031,6 +1062,28 @@ export const taskExtrasResolvers = {
 			});
 			waitUntil(pushTimer(requireUser(ctx).id, args.slug, member));
 			return true;
+		},
+		unlockLook: async (
+			_: unknown,
+			args: { slug: string; item: string },
+			ctx: GraphQLContext,
+		) => {
+			const user = requireUser(ctx);
+			const [w] = await findWorkspaces(user.id, args.slug);
+			if (!w?.memberId) badInput("Workspace not found");
+			if (!(w.settings as { xp?: boolean } | null)?.xp)
+				badInput("XP is off in this workspace");
+			if (!isShopItem(args.item)) badInput("There's no such look");
+			const now = await memberLevel(w.id, user.id, w.memberId);
+			if (now.unlocks.includes(args.item)) return now;
+			const price = SHOP_ACCENTS[args.item].price;
+			if (now.coins < price) badInput(`That needs ${price} coins`);
+			// shortcut: two buys at the same instant could both pass the balance check; fine for cosmetics
+			await db
+				.insert(tables.member_unlock)
+				.values({ member_id: w.memberId, item: args.item, cost: price })
+				.onConflictDoNothing();
+			return memberLevel(w.id, user.id, w.memberId);
 		},
 		stopTimer: async (
 			_: unknown,

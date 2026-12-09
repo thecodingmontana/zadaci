@@ -2308,6 +2308,8 @@ export type MemberLevel = {
 	level: number;
 	from: number;
 	to: number;
+	coins: number;
+	unlocks: string[];
 };
 
 /** A member's XP and level, for their member page (null while XP is off). */
@@ -2323,7 +2325,26 @@ export const MEMBER_XP: TypedDocumentNode<
 				level
 				from
 				to
+				coins
+				unlocks
 			}
+		}
+	}
+`;
+
+/** Buys a look (lib/xp SHOP_ACCENTS) with the viewer's coins. */
+export const UNLOCK_LOOK: TypedDocumentNode<
+	{ unlockLook: MemberLevel },
+	{ slug: string; item: string }
+> = gql`
+	mutation UnlockLook($slug: String!, $item: String!) {
+		unlockLook(slug: $slug, item: $item) {
+			xp
+			level
+			from
+			to
+			coins
+			unlocks
 		}
 	}
 `;

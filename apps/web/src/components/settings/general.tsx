@@ -1,11 +1,13 @@
-import { useMutation } from "@apollo/client/react";
+import { useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ConfirmModal } from "#/components/q/confirm";
 import { WsLogo } from "#/components/q/ws-logo";
 import {
 	DELETE_WORKSPACE,
+	MEMBER_XP,
 	SET_WORKSPACE_IMAGE,
+	UNLOCK_LOOK,
 	type SettingsData,
 	UPDATE_PREFERENCES,
 	UPDATE_WORKSPACE,
@@ -16,6 +18,7 @@ import {
 	useAppearance,
 } from "#/lib/appearance";
 import { can } from "@zadaci/shared/lib/permissions";
+import { SHOP_ACCENTS, type ShopItem } from "@zadaci/shared/lib/xp";
 import {
 	DATE_FMTS,
 	formatDate,
@@ -486,9 +489,18 @@ function Seg<K extends string>({
 	);
 }
 
-export function AppearanceSection({ title }: { title: string }) {
+export function AppearanceSection({ slug, workspace, title }: SectionProps) {
 	const a = useAppearance();
 	const set = (patch: Partial<Appearance>) => setAppearance(patch);
+	const memberId = workspace.members.find((m) => m.isMe)?.id ?? "";
+	const { data } = useQuery(MEMBER_XP, {
+		variables: { slug, memberId },
+		skip: !workspace.settings.xp || !memberId,
+	});
+	const level = data?.workspace?.memberXp;
+	const owned = Object.entries(SHOP_ACCENTS)
+		.filter(([k]) => level?.unlocks.includes(k))
+		.map(([k, v]) => [k, v.colors[0]] as const);
 	return (
 		<>
 			<SettingsHeader
@@ -574,7 +586,7 @@ export function AppearanceSection({ title }: { title: string }) {
 					d="Used for primary buttons, focus rings, and selection."
 				>
 					<Swatches
-						colors={ACCENTS}
+						colors={[...ACCENTS, ...owned]}
 						value={a.accent}
 						onPick={(accent) => set({ accent })}
 						label="Accent color"
@@ -582,6 +594,14 @@ export function AppearanceSection({ title }: { title: string }) {
 					/>
 				</SRow>
 			</SBlock>
+			{level && (
+				<CoinShop
+					slug={slug}
+					coins={level.coins}
+					owned={level.unlocks}
+					onBought={(accent) => set({ accent })}
+				/>
+			)}
 			<SBlock title="Density">
 				<SRow t="Sidebar density" d="Compact fits more projects on screen.">
 					<Seg
@@ -618,6 +638,70 @@ export function AppearanceSection({ title }: { title: string }) {
 				</SRow>
 			</SBlock>
 		</>
+	);
+}
+
+/** Accents bought with coins, while the workspace has XP on (ZAD-150). */
+function CoinShop({
+	slug,
+	coins,
+	owned,
+	onBought,
+}: {
+	slug: string;
+	coins: number;
+	owned: string[];
+	onBought: (accent: string) => void;
+}) {
+	const [buy, { loading }] = useMutation(UNLOCK_LOOK, {
+		refetchQueries: ["MemberXp"],
+		awaitRefetchQueries: true,
+	});
+	const left = (Object.keys(SHOP_ACCENTS) as ShopItem[]).filter(
+		(k) => !owned.includes(k),
+	);
+	return (
+		<SBlock title="Coin shop">
+			<SRow
+				t={`${coins} coins`}
+				d="Every XP you earn is a coin. Spend them on looks; they never buy anything else."
+			/>
+			{left.map((k) => {
+				const { price, colors } = SHOP_ACCENTS[k];
+				return (
+					<SRow
+						key={k}
+						t={k[0].toUpperCase() + k.slice(1)}
+						d={`${price} coins`}
+					>
+						<span className="row" style={{ gap: 10 }}>
+							<span
+								className="sw"
+								style={{ "--c": colors[0] } as React.CSSProperties}
+								aria-hidden="true"
+							/>
+							<button
+								type="button"
+								className="btn btn-secondary btn-sm"
+								disabled={loading || coins < price}
+								onClick={() =>
+									buy({ variables: { slug, item: k } })
+										.then(() => {
+											onBought(k);
+											toast.success(
+												`${k[0].toUpperCase() + k.slice(1)} unlocked`,
+											);
+										})
+										.catch((e: Error) => toast.error(e.message))
+								}
+							>
+								Unlock
+							</button>
+						</span>
+					</SRow>
+				);
+			})}
+		</SBlock>
 	);
 }
 

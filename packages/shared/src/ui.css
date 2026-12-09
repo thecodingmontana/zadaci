@@ -179,6 +179,26 @@
 	--q-acc-l: #4b5bd6;
 	--q-acc-d: #8e9af3;
 }
+/* accents bought with coins (lib/xp SHOP_ACCENTS) */
+:root[data-accent="gold"] {
+	--q-acc-l: #a16207;
+	--q-acc-d: #f0c35a;
+}
+:root.dark[data-accent="gold"] {
+	--q-on-accent: #1d1c1a;
+}
+:root[data-accent="forest"] {
+	--q-acc-l: #2f7d32;
+	--q-acc-d: #7cc47f;
+}
+:root[data-accent="ocean"] {
+	--q-acc-l: #0f6e99;
+	--q-acc-d: #5fbde6;
+}
+:root[data-accent="crimson"] {
+	--q-acc-l: #c22f3c;
+	--q-acc-d: #f08a92;
+}
 
 .mono {
 	font-family: var(--q-mono);
