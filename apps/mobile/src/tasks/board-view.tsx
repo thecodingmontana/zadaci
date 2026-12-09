@@ -292,6 +292,9 @@ function CollapsedColumn({
 	);
 }
 
+const FIRST_CARDS = 12;
+const MORE_CARDS = 24;
+
 function Column({
 	col,
 	width,
@@ -315,6 +318,9 @@ function Column({
 	const q = useQ();
 	const accent = useThemeColor("accent");
 	const [composing, setComposing] = useState(false);
+	// a long column draws its first cards, then more as it's scrolled near the end: drawing every
+	// card at once (each one draggable) held the phone up for a moment after the board loaded
+	const [limit, setLimit] = useState(FIRST_CARDS);
 	// across projects new cards go to the first project you can edit, as on the website
 	const target = projectId ?? projects.find((p) => canEdit(p.id))?.id;
 	const editable = !!target && canEdit(target);
@@ -385,7 +391,15 @@ function Column({
 					layouts.bodyY[col.key] = 10 + e.nativeEvent.layout.y;
 				}}
 				onScroll={(e) => {
-					layouts.scrollY[col.key] = e.nativeEvent.contentOffset.y;
+					const { contentOffset, layoutMeasurement, contentSize } =
+						e.nativeEvent;
+					layouts.scrollY[col.key] = contentOffset.y;
+					if (
+						limit < col.tasks.length &&
+						contentOffset.y + layoutMeasurement.height >
+							contentSize.height - 400
+					)
+						setLimit((n) => n + MORE_CARDS);
 				}}
 				scrollEventThrottle={32}
 				keyboardShouldPersistTaps="handled"
@@ -399,7 +413,7 @@ function Column({
 					/>
 				}
 			>
-				{col.tasks.map((t) => (
+				{col.tasks.slice(0, limit).map((t) => (
 					<View
 						key={t.id}
 						onLayout={(e) => {
