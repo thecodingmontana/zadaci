@@ -52,7 +52,13 @@ const DONE = [STATUS.COMPLETED, STATUS.ABANDONED];
 
 export const membersResolvers = {
 	Workspace: {
-		memberStats: async (w: { id: string }) => {
+		// counts only projects the viewer can see, so private ones don't show through the numbers
+		memberStats: async (w: {
+			id: string;
+			role?: string;
+			memberId?: string;
+			settings?: unknown;
+		}) => {
 			const m = tables.workspace_members;
 			const [members, teams, projects, tasks] = await Promise.all([
 				// last active = the newest session refresh (better-auth refreshes about daily)
@@ -93,6 +99,7 @@ export const membersResolvers = {
 							isNull(tables.project.archived_at),
 							isNull(tables.project_members.deleted_at),
 							ne(tables.project.status, PROJECT_STATUS.COMPLETE),
+							projectScope(w),
 						),
 					)
 					.groupBy(tables.project_members.member_id),
@@ -114,6 +121,7 @@ export const membersResolvers = {
 							isNull(tables.task.deleted_at),
 							isNull(tables.task_assignees.deleted_at),
 							notInArray(tables.task.status, DONE),
+							projectScope(w),
 						),
 					)
 					.groupBy(tables.task_assignees.member_id),

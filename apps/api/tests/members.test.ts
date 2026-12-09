@@ -539,3 +539,58 @@ test("only the owner makes, changes or removes admins, so one admin can't take a
 		"member",
 	);
 });
+
+test("counts leave out private projects the viewer can't see", async () => {
+	const owner = await makeUser("owner");
+	const member = await makeUser("member");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(member, inviteCode);
+	const COUNTS = `query($s: String!) { workspace(slug: $s) { projectCount members { id isMe } memberStats { memberId activeProjects } teams { projectCount } } }`;
+	const TEAM = `mutation($s: String!, $i: TeamInput!) { createTeam(slug: $s, input: $i) { id } }`;
+	const teamId = (
+		await gql(owner, TEAM, {
+			s: slug,
+			i: {
+				name: "Ops",
+				icon: "icon-[solar--code-linear]",
+				color: "teal",
+				memberIds: [],
+			},
+		})
+	).data?.createTeam.id;
+	const counts = async (u: typeof owner) => {
+		const w = (await gql(u, COUNTS, { s: slug })).data?.workspace;
+		const ownerId = (
+			await gql(owner, COUNTS, { s: slug })
+		).data?.workspace.members.find((m: { isMe: boolean }) => m.isMe).id;
+		return {
+			projects: w.projectCount,
+			owners: w.memberStats.find(
+				(s: { memberId: string }) => s.memberId === ownerId,
+			).activeProjects,
+			team: w.teams[0].projectCount,
+		};
+	};
+	const before = await counts(member);
+	const made = await gql(
+		owner,
+		`mutation($s: String!, $i: ProjectInput!) { createProject(slug: $s, input: $i) { id } }`,
+		{
+			s: slug,
+			i: {
+				title: "Secret",
+				icon: "icon-[solar--folder-linear]",
+				color: "indigo",
+				teamId,
+			},
+		},
+	);
+	await gql(
+		owner,
+		`mutation($s: String!, $p: ID!) { setProjectAccess(slug: $s, projectId: $p, access: "private") { id } }`,
+		{ s: slug, p: made.data?.createProject.id },
+	);
+	assert.deepEqual(await counts(member), before, "the member sees no change");
+	const mine = await counts(owner);
+	assert.equal(mine.team, 1, "the owner's count includes it");
+});
