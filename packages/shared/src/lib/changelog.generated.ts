@@ -7,6 +7,13 @@ export const CHANGES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title:
+			"Coins from XP spent in a coin shop on four extra accents, on the website and in the app",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
 			"XP and levels on member pages, with anti-farming rules, switched on in workspace settings",
 	},
 	{
