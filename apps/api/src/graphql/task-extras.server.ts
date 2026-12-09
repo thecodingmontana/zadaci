@@ -808,6 +808,9 @@ export async function checkUploadedSize(url: string) {
 	const head = await fetch(url, { method: "HEAD" }).catch(() => null);
 	const bytes = Number(head?.headers.get("content-length") ?? Number.NaN);
 	if (head?.ok && bytes <= MAX_BYTES[resourceType]) return;
+	// only a file we could measure is deleted: a made-up url (another file's id with a wrong
+	// extension) fails the check and must not delete that other file
+	if (!head?.ok) badInput("Couldn't check that file. Try uploading it again.");
 	// the public id is the path after the version, without the extension (raw files keep it)
 	const path = rest.filter((p, i) => !(i === 0 && /^v\d+$/.test(p))).join("/");
 	const publicId =
@@ -829,9 +832,7 @@ export async function checkUploadedSize(url: string) {
 		},
 	).catch(() => {});
 	badInput(
-		head?.ok
-			? `That file is over ${MAX_BYTES[resourceType] / 1024 / 1024} MB, the limit for this kind of file`
-			: "Couldn't check that file. Try uploading it again.",
+		`That file is over ${MAX_BYTES[resourceType] / 1024 / 1024} MB, the limit for this kind of file`,
 	);
 }
 
