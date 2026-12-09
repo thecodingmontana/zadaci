@@ -14,7 +14,11 @@ export type { Update } from "./releases";
 
 // recent releases, enough to cover any version someone skipped, through our API: GitHub
 // refuses (403) phones on a busy carrier address after 60 checks an hour
-const RELEASES = `${SITE_URL}/api/releases`;
+const RELEASES = [
+	`${SITE_URL}/api/releases`,
+	// our API down: GitHub itself, which may refuse but often answers
+	"https://api.github.com/repos/thecodingmontana/zadaci/releases?per_page=30",
+];
 const LATER_KEY = "zadaci.update-later";
 
 /**
@@ -25,13 +29,18 @@ export async function checkForUpdate(): Promise<Update | null> {
 	if (Platform.OS !== "android") return null;
 	const installed = Number(Application.nativeBuildVersion ?? 0);
 	if (!installed) return null;
-	const res = await fetch(RELEASES, {
-		headers: { accept: "application/vnd.github+json" },
-		// always the newest list, never a copy kept from an earlier check
-		cache: "no-store",
-	});
+	let res: Response | null = null;
+	for (const url of RELEASES) {
+		res = await fetch(url, {
+			headers: { accept: "application/vnd.github+json" },
+			// always the newest list, never a copy kept from an earlier check
+			cache: "no-store",
+		}).catch(() => null);
+		if (res?.ok) break;
+	}
 	// a failed check keeps whatever update is already known
-	if (!res.ok) throw new Error(`The update server answered ${res.status}`);
+	if (!res?.ok)
+		throw new Error(`The update server answered ${res?.status ?? "nothing"}`);
 	return updateFrom(await res.json(), installed);
 }
 

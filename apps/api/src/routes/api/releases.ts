@@ -1,10 +1,8 @@
 import type { Handlers } from "../handler";
-import { env } from "../../env";
 
 // The app's "Check for updates" asks here, not GitHub: GitHub allows 60 unauthenticated
 // requests an hour per address, and phones on one carrier share addresses (403 for everyone).
-// Asking with the GitHub OAuth app's credentials raises it to 5,000; the CDN keeps the answer
-// for 5 minutes on top.
+// The CDN keeps the answer for 5 minutes, so GitHub sees a few requests an hour from us.
 const RELEASES =
 	"https://api.github.com/repos/thecodingmontana/zadaci/releases?per_page=30";
 
@@ -14,12 +12,10 @@ let lastGood: string | null = null;
 /** /api/releases */
 export const handlers = {
 	GET: async () => {
-		const headers: Record<string, string> = {
+		const headers = {
 			accept: "application/vnd.github+json",
 			"user-agent": "zadaci-api",
 		};
-		if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET)
-			headers.authorization = `Basic ${btoa(`${env.GITHUB_CLIENT_ID}:${env.GITHUB_CLIENT_SECRET}`)}`;
 		const res = await fetch(RELEASES, { headers }).catch(() => null);
 		if (res?.ok) lastGood = await res.text();
 		if (!lastGood)
