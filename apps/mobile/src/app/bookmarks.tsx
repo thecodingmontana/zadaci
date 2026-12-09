@@ -52,7 +52,11 @@ export default function Bookmarks() {
 	const q = useQ();
 	const accent = useThemeColor("accent");
 	const onAccent = useThemeColor("accent-foreground");
-	const params = useLocalSearchParams<{ c?: string; add?: string }>();
+	const params = useLocalSearchParams<{
+		c?: string;
+		add?: string;
+		url?: string;
+	}>();
 	const vars = slug ? { slug } : null;
 	const marks = useQuery(BOOKMARKS, vars);
 	const cols = useQuery(BOOKMARK_COLLECTIONS, vars);
@@ -462,6 +466,7 @@ export default function Bookmarks() {
 					bookmark={form.bookmark}
 					collections={collections}
 					collectionId={collection?.id}
+					url={form.bookmark ? undefined : params.url}
 					allTags={allTags}
 					onClose={() => setForm(undefined)}
 				/>

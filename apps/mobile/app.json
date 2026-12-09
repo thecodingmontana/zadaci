@@ -48,6 +48,12 @@
 				"expo-notifications",
 				{ "color": "#ea5a32", "defaultChannel": "general" }
 			],
+			[
+				"expo-sharing",
+				{
+					"android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] }
+				}
+			],
 			"./plugins/with-release-signing",
 			[
 				"@sentry/react-native/expo",

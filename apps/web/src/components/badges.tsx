@@ -21,7 +21,7 @@ export function BadgeWatch({ slug }: { slug: string }) {
 			if (t) toast.success(t.title, { desc: t.desc });
 			localStorage.setItem(store, JSON.stringify(ids));
 		} catch {}
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per new set of badges
+		// oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per new set of badges
 	}, [key, slug]);
 	return null;
 }

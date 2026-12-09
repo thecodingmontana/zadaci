@@ -65,10 +65,13 @@ export function BookmarkSheet({
 	bookmark,
 	collections,
 	collectionId,
+	url,
 	allTags,
 	onClose,
 }: {
 	slug: string;
+	/** a link to start from (shared into Zadaci from another app) */
+	url?: string;
 	/** given: edit it; otherwise add a new one */
 	bookmark?: BookmarkItem;
 	collections: BookmarkCollectionItem[];
@@ -86,7 +89,7 @@ export function BookmarkSheet({
 		bookmark
 			? fromBookmark(bookmark)
 			: {
-					url: "",
+					url: url ?? "",
 					title: "",
 					description: "",
 					image: null,
@@ -105,7 +108,7 @@ export function BookmarkSheet({
 	);
 
 	// the link's page, read by the server; `applied` is the link whose details are in the form
-	const [link, setLink] = useState("");
+	const [link, setLink] = useState(url ?? "");
 	const [applied, setApplied] = useState(bookmark?.url ?? "");
 	const [filled, setFilled] = useState<Filled>({
 		title: "",

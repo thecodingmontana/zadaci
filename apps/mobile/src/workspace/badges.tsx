@@ -27,7 +27,7 @@ export function BadgeWatch({ slug }: { slug: string | null }) {
 				return SecureStore.setItemAsync(store, JSON.stringify(ids));
 			})
 			.catch(() => {});
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- once per new set of badges
+		// oxlint-disable-next-line react-hooks/exhaustive-deps -- once per new set of badges
 	}, [key, slug]);
 	return null;
 }
