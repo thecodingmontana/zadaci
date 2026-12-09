@@ -61,7 +61,7 @@ export function TaskMenu({
 	const [remove] = useMutation(DELETE_TASKS, {
 		// gone from the lists at once; the server's answer confirms (or rolls it back)
 		optimisticResponse: { deleteTasks: 1 },
-		update: (cache) => dropTaskFromLists(cache, slug, t.id),
+		update: (cache) => dropTaskFromLists(cache, slug, t.id, t.parentId),
 		refetchQueries: ["ProjectPage", "Projects", "NotificationCounts"],
 	});
 	const undo = useUndoDelete(slug);
@@ -286,7 +286,8 @@ export function TaskMenu({
 												__typename: "Task",
 											} as TaskItem,
 										},
-										update: (cache) => dropTaskFromLists(cache, slug, t.id),
+										update: (cache) =>
+											dropTaskFromLists(cache, slug, t.id, t.parentId),
 										refetchQueries: [
 											"ProjectPage",
 											"Projects",
