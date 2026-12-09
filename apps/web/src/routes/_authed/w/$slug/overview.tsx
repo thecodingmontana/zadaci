@@ -17,9 +17,11 @@ import { OVERVIEW, PROJECTS, TASKS } from "@zadaci/shared/graphql/operations";
 import { can } from "@zadaci/shared/lib/permissions";
 import { prime, reloadOnEnter } from "#/lib/routing";
 import { wsTitle } from "@zadaci/shared/lib/seo";
+import { cn } from "@zadaci/shared/lib/utils";
 import { TASK_STATUSES } from "@zadaci/shared/lib/tasks";
 import { daysUntil, fmtDay, relDay } from "@zadaci/shared/lib/time";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
+import { DEFAULT_CAPACITY, weeklyLoad } from "@zadaci/shared/lib/workload";
 
 // Ported from the reference app's Workspace overview: portfolio, status mix, workload
 // and upcoming milestones.
@@ -64,6 +66,16 @@ function OverviewPage() {
 		}))
 		.sort((a, b) => b.ts.length - a.ts.length);
 	const maxL = Math.max(...load.map((l) => l.ts.length), 1);
+	const capacity = pj.settings.capacity ?? DEFAULT_CAPACITY;
+	const weeks = weeklyLoad(
+		all,
+		load.map((l) => l.m.id),
+	);
+	const starts =
+		weeks
+			.values()
+			.next()
+			.value?.weeks.map((w) => w.start) ?? [];
 	const milestones = ov.projects
 		.flatMap((p) => p.milestones.map((m) => ({ ...m, p })))
 		.filter((m) => daysUntil(m.date) >= 0)
@@ -285,7 +297,7 @@ function OverviewPage() {
 							<h2>Workload</h2>
 							<div className="acts">
 								<span className="faint" style={{ fontSize: 11.5 }}>
-									Open tasks per person
+									Open tasks per person · {capacity}h a week each
 								</span>
 							</div>
 						</div>
@@ -343,6 +355,51 @@ function OverviewPage() {
 									</span>
 								</Link>
 							))}
+							{/* estimated hours due each week against the workspace's weekly capacity */}
+							<table
+								className="perm-t"
+								style={{ marginTop: 12, fontSize: 12 }}
+								aria-label="Estimated hours per week"
+							>
+								<thead>
+									<tr>
+										<th style={{ textAlign: "left" }}>Hours due</th>
+										{starts.map((d, i) => (
+											<th key={d.toISOString()} className="num">
+												{i ? fmtDay(d.toISOString()) : "This week"}
+											</th>
+										))}
+									</tr>
+								</thead>
+								<tbody>
+									{load.map(({ m }) => (
+										<tr key={m.id}>
+											<td className="trunc" style={{ maxWidth: 96 }}>
+												{m.name.split(" ")[0]}
+											</td>
+											{weeks.get(m.id)?.weeks.map((w) => {
+												const over = w.hours > capacity;
+												return (
+													<td
+														key={w.start.toISOString()}
+														className={cn("num", !w.tasks && "faint")}
+														style={
+															over
+																? { color: "var(--q-red)", fontWeight: 600 }
+																: undefined
+														}
+														title={`${w.tasks} ${w.tasks === 1 ? "task" : "tasks"}, ${w.hours}h estimated${over ? ", over capacity" : ""}`}
+													>
+														{w.tasks
+															? `${Math.round(w.hours * 10) / 10}h`
+															: "–"}
+													</td>
+												);
+											})}
+										</tr>
+									))}
+								</tbody>
+							</table>
 						</div>
 					</section>
 

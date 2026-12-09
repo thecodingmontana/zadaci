@@ -7,6 +7,7 @@ import { can } from "@zadaci/shared/lib/permissions";
 import { TASK_STATUSES } from "@zadaci/shared/lib/tasks";
 import { daysUntil, fmtDay, relDay } from "@zadaci/shared/lib/time";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
+import { DEFAULT_CAPACITY, weeklyLoad } from "@zadaci/shared/lib/workload";
 import { Icon, iconOf } from "@/icons";
 import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
@@ -94,6 +95,16 @@ export default function Overview() {
 		}))
 		.sort((a, b) => b.ts.length - a.ts.length);
 	const maxL = Math.max(...load.map((l) => l.ts.length), 1);
+	const capacity = p?.settings.capacity ?? DEFAULT_CAPACITY;
+	const weeks = weeklyLoad(
+		all,
+		load.map((l) => l.m.id),
+	);
+	const starts =
+		weeks
+			.values()
+			.next()
+			.value?.weeks.map((w) => w.start) ?? [];
 	const milestones = (o?.projects ?? [])
 		.flatMap((pr) => pr.milestones.map((m) => ({ ...m, p: pr })))
 		.filter((m) => daysUntil(m.date) >= 0)
@@ -374,7 +385,10 @@ export default function Overview() {
 				</View>
 			</Panel>
 
-			<Panel title="Workload" note="Open tasks per person">
+			<Panel
+				title="Workload"
+				note={`Open tasks per person · ${capacity}h a week each`}
+			>
 				{loading ? (
 					<SkeletonRows rows={3} />
 				) : (
@@ -415,6 +429,48 @@ export default function Overview() {
 								>
 									{ts.length}
 								</Text>
+							</View>
+						))}
+						{/* estimated hours due each week against the workspace's weekly capacity */}
+						<View className="mt-3 flex-row py-1.5">
+							<Text
+								className="w-20 font-medium text-xs"
+								style={{ color: q.text3 }}
+							>
+								Hours due
+							</Text>
+							{starts.map((d, i) => (
+								<Text
+									key={d.toISOString()}
+									className="flex-1 text-right font-medium text-xs"
+									style={{ color: q.text3 }}
+								>
+									{i ? fmtDay(d.toISOString()) : "This week"}
+								</Text>
+							))}
+						</View>
+						{load.map(({ m }) => (
+							<View key={m.id} className="h-7 flex-row items-center">
+								<Text
+									numberOfLines={1}
+									className="w-20 font-normal text-sm text-foreground"
+								>
+									{m.name.split(" ")[0]}
+								</Text>
+								{weeks.get(m.id)?.weeks.map((w) => {
+									const over = w.hours > capacity;
+									return (
+										<Text
+											key={w.start.toISOString()}
+											className={`flex-1 text-right text-sm ${over ? "font-semibold" : "font-normal"}`}
+											style={{
+												color: over ? q.red : w.tasks ? q.text2 : q.text3,
+											}}
+										>
+											{w.tasks ? `${Math.round(w.hours * 10) / 10}h` : "–"}
+										</Text>
+									);
+								})}
 							</View>
 						))}
 					</View>
