@@ -4,6 +4,33 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Build expo-notifications from source so the timer countdown patch is used",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Pull to refresh shows a ring that fills as you pull, and says Refreshing",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title: "The Alerts badge clears when notifications are read",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Chat pictures show uncropped and open full screen; pinned mentions stand out",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
 		title: "Intake forms, a public link per project whose answers become tasks",
