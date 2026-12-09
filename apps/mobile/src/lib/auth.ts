@@ -46,6 +46,13 @@ export async function signOut(): Promise<string | null> {
 		return "Couldn't reach Zadaci. Check your connection and try again.";
 	}
 	forgetWorkspace();
+	// what this account saved on the phone goes too (only on signing out: a session that hasn't
+	// loaded yet, offline, also reads as signed out and must keep it)
+	void import("./db")
+		.then((m) => m.keepDataOf(null))
+		.then(() => import("./persist"))
+		.then((m) => m.forgetSavedData())
+		.catch(() => {});
 	// the next account mustn't see this one's focus session or running-timer notification
 	void import("./focus").then((m) => m.forgetFocus()).catch(() => {});
 	void import("./timer").then((m) => m.showTimer("", null)).catch(() => {});

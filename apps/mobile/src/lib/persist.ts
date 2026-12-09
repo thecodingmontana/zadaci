@@ -1,11 +1,16 @@
 import { persistedCollectionOptions } from "@tanstack/expo-db-sqlite-persistence";
 import { createExpoSQLitePersistence } from "@tanstack/expo-db-sqlite-persistence";
-import { openDatabaseSync } from "expo-sqlite";
+import {
+	deleteDatabaseAsync,
+	openDatabaseSync,
+	type SQLiteDatabase,
+} from "expo-sqlite";
 
 const stores = new Map<
 	string,
 	ReturnType<typeof createExpoSQLitePersistence>
 >();
+const files = new Map<string, SQLiteDatabase>();
 
 /**
  * Keeps a collection's rows on the phone, one database per account, so the app opens with the
@@ -14,9 +19,9 @@ const stores = new Map<
 function store(owner: string) {
 	let persistence = stores.get(owner);
 	if (!persistence) {
-		persistence = createExpoSQLitePersistence({
-			database: openDatabaseSync(`data-${owner}.db`),
-		});
+		const database = openDatabaseSync(`data-${owner}.db`);
+		files.set(owner, database);
+		persistence = createExpoSQLitePersistence({ database });
 		stores.set(owner, persistence);
 	}
 	return persistence;
@@ -49,4 +54,14 @@ export function persistLocal<O extends object>(
 		persistence: store(owner),
 		schemaVersion: 1,
 	}) as unknown as O;
+}
+
+/** Signing out: the accounts' saved data leaves the phone (call once their collections stopped). */
+export async function forgetSavedData() {
+	for (const [owner, database] of files) {
+		files.delete(owner);
+		stores.delete(owner);
+		await database.closeAsync().catch(() => {});
+		await deleteDatabaseAsync(`data-${owner}.db`).catch(() => {});
+	}
 }
