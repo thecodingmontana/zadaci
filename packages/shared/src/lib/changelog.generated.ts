@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"The picked accent colours the whole app, logo, buttons, notes and widget",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
 		title:
