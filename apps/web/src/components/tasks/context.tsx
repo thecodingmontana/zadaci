@@ -83,12 +83,25 @@ const WORKSPACE_ID: TypedDocumentNode<
 	}
 `;
 
-/** Takes a task out of every cached task list (works inside optimistic updates, unlike evict). */
+/** Takes a task out of every cached task list (works inside optimistic updates, unlike evict),
+ * and a subtask off its parent's list in the open drawer. */
 export function dropTaskFromLists(
 	cache: ApolloCache,
 	slug: string,
 	taskId: string,
+	parentId?: string | null,
 ) {
+	if (parentId)
+		cache.modify({
+			id: cache.identify({ __typename: "Task", id: parentId }),
+			fields: {
+				subtasks(existing, { readField }) {
+					return ((existing ?? []) as readonly Reference[]).filter(
+						(r) => readField("id", r) !== taskId,
+					);
+				},
+			},
+		});
 	const ws = cache.readQuery({
 		query: WORKSPACE_ID,
 		variables: { slug },
