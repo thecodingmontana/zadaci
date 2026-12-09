@@ -21,11 +21,11 @@ import { unwrap } from "@zadaci/shared/lib/session";
 import { AppLogo } from "@/app-logo";
 import { Icon, type IconName, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
+import { connectGitHub } from "@/lib/github";
 import { authClient, signOut } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
 import { addPasskey } from "@/lib/passkey";
 import { useQuery } from "@/lib/query";
-import { openOnWebsite } from "@/lib/website";
 import { noOutline, useQ } from "@/workspace/task-bits";
 import { ConfirmModal } from "./confirm";
 import { SBlock, SettingsHeader } from "./ui";
@@ -742,12 +742,11 @@ function GitHubAccountRow() {
 					<Button.Label>Disconnect</Button.Label>
 				</Button>
 			) : (
-				// shortcut: GitHub's sign-in runs on the website (its redirect comes back there)
 				<Button
 					size="sm"
-					onPress={() => openOnWebsite("/settings?sec=sessions")}
+					onPress={() => void connectGitHub().then(() => gh.reload())}
 				>
-					<Icon name="solar:arrow-right-up-linear" size={14} color={onAccent} />
+					<Icon name="simple-icons:github" size={14} color={onAccent} />
 					<Button.Label>Connect GitHub</Button.Label>
 				</Button>
 			)}

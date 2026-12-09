@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { docToMarkdown, fileName, parseBookmarkExport, toCsv } from "./export";
+import {
+	docToMarkdown,
+	fileName,
+	parseBookmarkExport,
+	tasksCsv,
+	toCsv,
+} from "./export";
 
 test("CSV quotes what needs quoting and defuses spreadsheet formulas", () => {
 	assert.equal(
@@ -94,4 +100,34 @@ test("a browser bookmark export gives links with their folder (not the browser's
 		{ url: "https://figma.com", title: "Figma", folder: "Design" },
 		{ url: "https://c.com", title: "https://c.com", folder: null },
 	]);
+});
+
+test("tasksCsv names statuses, people and labels, and leaves archived tasks out", () => {
+	const base = {
+		priority: "high",
+		assigneeId: "m1",
+		startDate: null,
+		dueDate: "2026-12-10",
+		labels: ["bug", "custom"],
+		estimate: 3,
+		recur: null,
+		createdAt: "2026-12-01T10:00:00Z",
+		completedAt: null,
+		archivedAt: null,
+	};
+	const { csv, count } = tasksCsv(
+		[
+			{ ...base, key: "ZAD-1", name: "Fix, sign-in", status: "in_progress" },
+			{ ...base, key: "ZAD-2", name: "Old", status: "todo", archivedAt: "x" },
+		],
+		[{ id: "m1", name: "Grace" }],
+		[{ id: "bug", name: "Bug" }],
+	);
+	assert.equal(count, 1);
+	const [head, row] = csv.split("\r\n");
+	assert.ok(head?.startsWith("Key,Title,Status"));
+	assert.equal(
+		row,
+		'ZAD-1,"Fix, sign-in",In Progress,High,Grace,,2026-12-10,"Bug, custom",3,,2026-12-01,',
+	);
 });

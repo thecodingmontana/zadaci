@@ -2,10 +2,11 @@ import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { type ProjectSummary } from "@zadaci/shared/graphql/operations";
+import { type ProjectSummary, SHELL } from "@zadaci/shared/graphql/operations";
 import { can } from "@zadaci/shared/lib/permissions";
 import { PSTAT } from "@zadaci/shared/lib/projects";
 import { Icon } from "@/icons";
+import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
 import { SkeletonCards } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
@@ -20,6 +21,8 @@ const SORTS = [
 	["name", "Name"],
 	["due", "Due date"],
 	["progress", "Progress"],
+	// the website sidebar's order (a project's ⋯ → Move up or down)
+	["manual", "List order"],
 ] as const;
 type Sort = (typeof SORTS)[number][0];
 
@@ -32,6 +35,9 @@ export default function Projects() {
 	const [status, setStatus] = useState("all");
 	const [sort, setSort] = useState<Sort>("recent");
 	const ws = pj.data?.workspace;
+	const order = (
+		useQuery(SHELL, slug ? { slug } : null).data?.workspace?.projects ?? []
+	).map((p) => p.id);
 	const statsOf = (id: string) =>
 		ws?.projectStats.find((s) => s.projectId === id);
 	const progressOf = (id: string) => {
@@ -43,6 +49,10 @@ export default function Projects() {
 		name: (p) => p.title.toLowerCase(),
 		due: (p) => p.dueDate ?? "9999",
 		progress: (p) => -progressOf(p.id),
+		manual: (p) => {
+			const i = order.indexOf(p.id);
+			return i < 0 ? order.length : i;
+		},
 	};
 	const by = sorter[sort];
 	const qq = query.trim().toLowerCase();
