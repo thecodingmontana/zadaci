@@ -18,6 +18,8 @@ export type WorkspaceSummary = {
 		permOverrides?: Record<string, string[]>;
 		/** streaks on Home (playful Zadaci) */
 		streaks?: boolean;
+		/** badges on member pages (playful Zadaci) */
+		badges?: boolean;
 	};
 };
 
@@ -332,6 +334,7 @@ export type SettingsData = {
 					permPublic: boolean;
 					showDoneBoard: boolean;
 					streaks: boolean;
+					badges: boolean;
 					permOverrides?: Record<string, string[]>;
 				};
 				projectCount: number;
@@ -2233,5 +2236,39 @@ export const SEND_FEEDBACK: TypedDocumentNode<
 			page: $page
 			browser: $browser
 		)
+	}
+`;
+
+export type EarnedBadge = { id: string; earnedAt: string };
+
+/** Checks for newly earned badges and returns all of yours (null while badges are off). */
+export const MY_BADGES: TypedDocumentNode<
+	{ workspace: { id: string; myBadges: EarnedBadge[] | null } | null },
+	{ slug: string; tz: string }
+> = gql`
+	query MyBadges($slug: String!, $tz: String!) {
+		workspace(slug: $slug) {
+			id
+			myBadges(tz: $tz) {
+				id
+				earnedAt
+			}
+		}
+	}
+`;
+
+/** A member's badges, for their member page (null while badges are off). */
+export const MEMBER_BADGES: TypedDocumentNode<
+	{ workspace: { id: string; memberBadges: EarnedBadge[] | null } | null },
+	{ slug: string; memberId: string }
+> = gql`
+	query MemberBadges($slug: String!, $memberId: ID!) {
+		workspace(slug: $slug) {
+			id
+			memberBadges(memberId: $memberId) {
+				id
+				earnedAt
+			}
+		}
 	}
 `;

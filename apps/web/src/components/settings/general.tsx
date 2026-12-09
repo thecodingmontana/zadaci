@@ -305,6 +305,30 @@ export function WorkspaceSection({ slug, workspace, title }: SectionProps) {
 						disabled={!canAdmin}
 					/>
 				</SRow>
+				<SRow
+					t="Badges"
+					d="Badges on member pages for real work: a 7-day streak, 100 pomodoros, Inbox zero, Bug squasher and more, with a note when you earn one."
+				>
+					<Toggle
+						checked={Boolean(workspace.settings.badges)}
+						onChange={(badges) =>
+							toast
+								.promise(
+									updateWorkspace({
+										variables: { slug, input: { settings: { badges } } },
+									}),
+									{
+										loading: "Saving…",
+										success: badges ? "Badges are on" : "Badges are off",
+										error: "Couldn't save that",
+									},
+								)
+								.catch(() => {})
+						}
+						label="Badges"
+						disabled={!canAdmin}
+					/>
+				</SRow>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>

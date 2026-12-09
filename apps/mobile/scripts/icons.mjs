@@ -142,6 +142,14 @@ const ICONS = {
 	// your streak on Home (workspace/streak.tsx)
 	"solar:flame-bold": "solar:flame-bold",
 	"solar:snowflake-linear": "solar:snowflake-linear",
+	// badges (lib/badges)
+	"solar:stopwatch-bold": "solar:stopwatch-bold",
+	"solar:inbox-bold": "solar:inbox-bold",
+	"solar:bug-bold": "solar:bug-bold",
+	"solar:sun-bold": "solar:sun-bold",
+	"solar:moon-bold": "solar:moon-bold",
+	"solar:rocket-bold": "solar:rocket-bold",
+	"solar:hand-heart-bold": "solar:hand-heart-bold",
 };
 
 // and every icon the website draws anywhere (its components, pages and the shared lists of

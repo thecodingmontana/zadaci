@@ -20,6 +20,7 @@ import {
 	useProjectStatus,
 } from "@/workspace/parts";
 import { Page, PageHead } from "@/workspace/shell";
+import { BadgeWatch } from "@/workspace/badges";
 import { StreakBadge } from "@/workspace/streak";
 import { Av, PrIcon, StatusIcon, useQ } from "@/workspace/task-bits";
 import { TaskLine } from "@/workspace/task-line";
@@ -207,7 +208,12 @@ export default function Home() {
 		>
 			<PageHead
 				title={title}
-				badge={<StreakBadge slug={slug} />}
+				badge={
+					<>
+						<StreakBadge slug={slug} />
+						<BadgeWatch slug={slug} />
+					</>
+				}
 				sub={`${date} · Here's what's happening across your workspace.`}
 			>
 				{canCreateTask && (

@@ -1936,6 +1936,29 @@ a.focus-task:hover {
 .streak-ice {
 	color: var(--q-blue);
 }
+/* member page badges (playful Zadaci) */
+.badges {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: -6px 0 18px;
+	font-size: var(--q-fs-sm);
+}
+.badges .earned {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 28px;
+	padding: 0 11px 0 9px;
+	border-radius: 999px;
+	font-weight: 500;
+	color: var(--q-text);
+	background: color-mix(in srgb, var(--q-accent) 8%, var(--q-surface));
+	border: 1px solid color-mix(in srgb, var(--q-accent) 24%, var(--q-border));
+}
+.badges .earned > [class*="icon-"] {
+	color: var(--q-accent);
+}
 
 /* the chat's message box is at the bottom edge: stay above its Send button */
 body:has(.page.flush.chat) :is(.focus-fab, .focus-mini, .focus-card) {

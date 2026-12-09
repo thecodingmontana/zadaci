@@ -341,6 +341,27 @@ export function WorkspaceSection({
 					}
 					disabled={!canAdmin}
 				/>
+				<SToggle
+					t="Badges"
+					d="Badges on member pages for real work: a 7-day streak, 100 pomodoros, Inbox zero, Bug squasher and more, with a note when you earn one."
+					value={Boolean(workspace.settings.badges)}
+					onChange={(badges) =>
+						toast
+							.promise(
+								graphql(UPDATE_WORKSPACE, {
+									slug,
+									input: { settings: { badges } },
+								}).then(() => reload()),
+								{
+									loading: "Saving…",
+									success: badges ? "Badges are on" : "Badges are off",
+									error: "Couldn't save that",
+								},
+							)
+							.catch(() => {})
+					}
+					disabled={!canAdmin}
+				/>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>

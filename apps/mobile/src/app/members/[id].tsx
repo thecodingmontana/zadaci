@@ -17,6 +17,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { Icon, iconOf } from "@/icons";
 import { useQuery } from "@/lib/query";
+import { MemberBadges } from "@/workspace/badges";
 import { useWorkspace } from "@/lib/workspaces";
 import { ActivityLine } from "@/project/activity";
 import { MemberActions } from "@/settings/workspace-group";
@@ -224,6 +225,8 @@ export default function Member() {
 							/>
 						)}
 					</View>
+
+					<MemberBadges slug={slug} memberId={id} />
 
 					<View className="overflow-hidden rounded-2xl border border-border bg-surface">
 						<View className="flex-row border-b border-border">
