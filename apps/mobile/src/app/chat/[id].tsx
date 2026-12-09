@@ -19,7 +19,7 @@ import {
 } from "@zadaci/shared/graphql/chat-operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { groupedWith, titleOf } from "@zadaci/shared/lib/chat";
-import { chatData, messageData, PAGE, react } from "@/chat/data";
+import { chatData, messageData, PAGE, pickedFiles, react } from "@/chat/data";
 import { EmojiPicker } from "@/chat/emoji";
 import { useChatRoom } from "@/chat/live";
 import {
@@ -30,6 +30,7 @@ import {
 	MessageMenu,
 	MessageRow,
 	newDay,
+	type Picked,
 } from "@/chat/parts";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
@@ -152,7 +153,7 @@ export default function Conversation() {
 			.catch(() => {});
 	}, [count, slug, id, thread, chats]);
 
-	const send = (body: string, mentionIds: string[]) => {
+	const send = (body: string, mentionIds: string[], files: Picked[] = []) => {
 		if (!c || !me) return;
 		if (editing) {
 			const m = editing;
@@ -183,18 +184,35 @@ export default function Conversation() {
 			replyCount: 0,
 			lastReplyAt: null,
 			pinned: false,
-			attachments: [],
+			// shown from the phone at once; uploaded as it's sent (chat/data.ts)
+			attachments: files.map((f) => {
+				pickedFiles.set(f.uri, f);
+				return {
+					url: f.uri,
+					name: f.name,
+					size: f.size ?? 0,
+					type: f.mimeType ?? "application/octet-stream",
+					seconds: null,
+				};
+			}),
 			shares: [],
 			mentions: mentionIds,
 			mentionsMe: false,
 		});
 		// it's taken back out; offer it again rather than lose what was written
-		tx.when("settled").catch((e?: Error) =>
-			toast.error("Couldn't send your message", {
-				desc: e?.message,
-				action: { label: "Try again", onClick: () => send(body, mentionIds) },
-			}),
-		);
+		tx.when("settled")
+			.catch((e?: Error) =>
+				toast.error("Couldn't send your message", {
+					desc: e?.message,
+					action: {
+						label: "Try again",
+						onClick: () => send(body, mentionIds, files),
+					},
+				}),
+			)
+			.finally(() => {
+				for (const f of files) pickedFiles.delete(f.uri);
+			});
 	};
 
 	const loadOlder = async () => {
@@ -248,6 +266,18 @@ export default function Conversation() {
 						</Text>
 					)}
 				</View>
+				{channel && !thread && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Details"
+						onPress={() =>
+							router.push({ pathname: "/chat/details", params: { id } })
+						}
+						className="size-9 items-center justify-center rounded-lg"
+					>
+						<Icon name="solar:info-circle-linear" size={20} color={q.text2} />
+					</Pressable>
+				)}
 			</View>
 
 			{pinned && (
