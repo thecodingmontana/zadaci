@@ -1,3 +1,5 @@
+import { applyQuick, parseQuick } from "@zadaci/shared/lib/quick-add";
+import { localDay } from "@zadaci/shared/lib/streak";
 import * as DocumentPicker from "expo-document-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner, Switch, useThemeColor } from "heroui-native";
@@ -113,6 +115,11 @@ export default function NewTask() {
 		setForm((f) => ({ ...f, [k]: v }));
 	const projectId = form.projectId || writable[0]?.id || "";
 	const p = writable.find((x) => x.id === projectId);
+	const quick = {
+		today: localDay(Intl.DateTimeFormat().resolvedOptions().timeZone),
+		projects: writable,
+		members,
+	};
 	const people = form.assigneeIds.flatMap(
 		(id) => members.find((m) => m.id === id) ?? [],
 	);
@@ -149,31 +156,34 @@ export default function NewTask() {
 	}
 
 	async function submit() {
-		const title = form.title.trim();
+		// a token typed last (no space after it yet) counts too
+		const typed = parseQuick(`${form.title} `, quick);
+		const f = applyQuick({ ...form, projectId }, typed.set);
+		const title = typed.title.trim();
 		if (!title) return setErr("Give the task a name");
-		if (!projectId || !slug)
+		if (!f.projectId || !slug)
 			return setErr("You can't add tasks to any project yet");
 		setBusy(true);
 		const id = toast.pending(`Adding “${title}”…`);
 		let task: TaskItem;
 		try {
 			const start =
-				form.startDate && form.dueDate && form.startDate > form.dueDate
-					? form.dueDate
+				form.startDate && f.dueDate && form.startDate > f.dueDate
+					? f.dueDate
 					: form.startDate;
 			task = (
 				await graphql(CREATE_TASK, {
 					slug,
 					input: {
-						projectId,
+						projectId: f.projectId,
 						title,
 						description: form.description.trim()
 							? descriptionHtml(form.description.trim())
 							: null,
 						status: form.status,
-						assigneeIds: form.assigneeIds,
-						priority: form.priority,
-						dueDate: form.dueDate,
+						assigneeIds: f.assigneeIds,
+						priority: f.priority,
+						dueDate: f.dueDate,
 						startDate: start,
 						labels: form.labels,
 						recur: form.recur,
@@ -192,7 +202,12 @@ export default function NewTask() {
 		for (const name of form.subtasks)
 			await graphql(CREATE_TASK, {
 				slug,
-				input: { projectId, parentId: task.id, title: name, status: "todo" },
+				input: {
+					projectId: f.projectId,
+					parentId: task.id,
+					title: name,
+					status: "todo",
+				},
 			}).catch((e: Error) =>
 				toast.error("Couldn't add the task", { desc: e.message }),
 			);
@@ -255,11 +270,15 @@ export default function NewTask() {
 				<View className="gap-1">
 					<TextInput
 						accessibilityLabel="Task name"
-						placeholder="Task name"
+						placeholder="Task name, e.g. Ship it tomorrow #project @name"
 						placeholderTextColor={q.text3}
 						value={form.title}
 						onChangeText={(v) => {
-							set("title", v);
+							// finished tokens move into the chips below as you type
+							const typed = parseQuick(v, quick);
+							setForm((f) =>
+								applyQuick({ ...f, title: typed.title }, typed.set),
+							);
 							if (err) setErr("");
 						}}
 						maxLength={500}

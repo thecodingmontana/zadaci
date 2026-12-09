@@ -1,3 +1,5 @@
+import { applyQuick, parseQuick } from "@zadaci/shared/lib/quick-add";
+import { localDay } from "@zadaci/shared/lib/streak";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
 	createContext,
@@ -152,29 +154,36 @@ function TaskModal({
 		setForm((f) => ({ ...f, [k]: v }));
 	const p = project(form.projectId);
 	const people = form.assigneeIds.flatMap((id) => member(id) ?? []);
+	const quick = {
+		today: localDay(Intl.DateTimeFormat().resolvedOptions().timeZone),
+		projects: writable,
+		members,
+	};
 
 	async function submit(event?: FormEvent) {
 		event?.preventDefault();
-		const title = form.title.trim();
+		// a token typed last (no space after it yet) counts too
+		const typed = parseQuick(`${form.title} `, quick);
+		const f = applyQuick(form, typed.set);
+		const title = typed.title.trim();
 		if (!title) return setErr("Give the task a name");
-		if (!form.projectId)
-			return setErr("You can't add tasks to any project yet");
+		if (!f.projectId) return setErr("You can't add tasks to any project yet");
 		setBusy(true);
 		try {
 			const start =
-				form.startDate && form.dueDate && form.startDate > form.dueDate
-					? form.dueDate
+				form.startDate && f.dueDate && form.startDate > f.dueDate
+					? f.dueDate
 					: form.startDate;
 			const task: TaskItem | undefined = await create({
-				projectId: form.projectId,
+				projectId: f.projectId,
 				title,
 				description: form.description.trim()
 					? descriptionHtml(form.description.trim())
 					: null,
 				status: form.status,
-				assigneeIds: form.assigneeIds,
-				priority: form.priority,
-				dueDate: form.dueDate,
+				assigneeIds: f.assigneeIds,
+				priority: f.priority,
+				dueDate: f.dueDate,
 				startDate: start,
 				labels: form.labels,
 				recur: form.recur,
@@ -182,7 +191,7 @@ function TaskModal({
 			if (!task) return;
 			for (const name of form.subtasks)
 				await create({
-					projectId: form.projectId,
+					projectId: f.projectId,
 					parentId: task.id,
 					title: name,
 					status: "todo",
@@ -201,7 +210,7 @@ function TaskModal({
 			if (more)
 				setForm({
 					...initial(),
-					projectId: form.projectId,
+					projectId: f.projectId,
 					status: form.status,
 				});
 			else onClose();
@@ -279,10 +288,14 @@ function TaskModal({
 					<input
 						className={cn("input input-lg", err && "is-error")}
 						id="f-title"
-						placeholder="Task name"
+						placeholder="Task name, e.g. Ship it tomorrow #project @name !high"
 						value={form.title}
 						onChange={(e) => {
-							set("title", e.target.value);
+							// finished tokens move into the chips below as you type
+							const typed = parseQuick(e.target.value, quick);
+							setForm((f) =>
+								applyQuick({ ...f, title: typed.title }, typed.set),
+							);
 							if (err) setErr("");
 						}}
 						style={{ fontSize: 15, fontWeight: 500 }}
