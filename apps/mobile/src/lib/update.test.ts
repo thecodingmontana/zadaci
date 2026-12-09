@@ -23,6 +23,7 @@ const STUBS: Record<string, string> = {
       get exists() { return f().files.has(this.uri) }
       get size() { return f().files.get(this.uri) ?? 0 }
       delete() { f().files.delete(this.uri) }
+      async bytes() { return new Uint8Array(f().files.get(this.uri) ?? 0) }
       static createDownloadTask(url, file) { return task(file.uri) }
     }
     export const DownloadTask = { fromSavable: (s) => task(s.fileUri) }
@@ -36,6 +37,9 @@ const STUBS: Record<string, string> = {
       return { downloadAsync: run, resumeAsync: run, pause() {}, cancel() {}, release() {} }
     }`),
 	"expo-application": stub('export const nativeBuildVersion = "1"'),
+	"expo-crypto": stub(
+		"export const CryptoDigestAlgorithm = {}; export const digest = async () => new ArrayBuffer(32)",
+	),
 	"expo-file-system/legacy": stub(
 		'export const getContentUriAsync = async () => ""',
 	),
@@ -67,7 +71,7 @@ registerHooks({
 		}
 	},
 });
-const { pauseDownload, startDownload, updateStore } =
+const { installUpdate, pauseDownload, startDownload, updateStore } =
 	await import("./update.ts");
 
 const update = {
@@ -76,6 +80,7 @@ const update = {
 	notes: [],
 	apk: "https://example.test/zadaci.apk",
 	size: 1000,
+	sha256: null,
 	date: null,
 	releases: 1,
 };
@@ -103,4 +108,22 @@ test("pausing while a dropped download waits to retry pauses at once, and resumi
 	await first;
 	assert.equal(updateStore.get().download.status, "ready");
 	assert.equal(g.__fake.started, 2, "no third download from the old run");
+});
+
+test("a whole-sized download whose hash doesn't match GitHub's never reaches the installer", async () => {
+	const file = "cache/zadaci-0.1.9.apk";
+	g.__fake.files.set(file, 1000);
+	// the stand-in hash of any file is 32 zero bytes
+	const damaged = { ...update, sha256: "ff".repeat(32) };
+	updateStore.set({ update: damaged, download: { status: "ready" } });
+	await installUpdate();
+	assert.equal(updateStore.get().download.status, "failed");
+	assert.equal(g.__fake.files.has(file), false, "the damaged file is deleted");
+
+	g.__fake.files.set(file, 1000);
+	const whole = { ...update, sha256: "00".repeat(32) };
+	updateStore.set({ update: whole, download: { status: "ready" } });
+	await installUpdate();
+	assert.equal(updateStore.get().download.status, "ready");
+	assert.equal(g.__fake.files.has(file), true);
 });
