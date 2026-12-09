@@ -16,14 +16,29 @@ import { type AiContext, run } from "./gql.server";
 // person (so permissions apply) and is logged in the activity feed as "via assistant".
 // Deleting, and changing more than 3 tasks at once, wait for the person to approve.
 
-/** Tag names to label ids; unknown names come back as an error the model can fix. */
-export function tagIds(names: string[] | undefined) {
+/** Tag names to label ids (built-in or the workspace's own); unknown names come back as an error the model can fix. */
+export async function tagIds(
+	ctx: AiContext,
+	names: string[] | undefined,
+): Promise<{ ids: string[] } | { error: string }> {
+	if (!names?.length) return { ids: [] };
+	const res = await run<{
+		workspace: { labels: { id: string; name: string }[] } | null;
+	}>(
+		ctx,
+		`query($slug: String!) { workspace(slug: $slug) { labels { id name } } }`,
+	);
+	const labels =
+		"error" in res ? LABELS : (res.data.workspace?.labels ?? LABELS);
 	const ids: string[] = [];
-	for (const name of names ?? []) {
-		const hit = LABELS.find(
+	for (const name of names) {
+		const hit = labels.find(
 			(l) => l.name.toLowerCase() === name.trim().toLowerCase(),
 		);
-		if (!hit) return { error: `Unknown tag "${name}". Tags are: ${TAG_LIST}` };
+		if (!hit)
+			return {
+				error: `Unknown tag "${name}". Tags are: ${labels.map((l) => l.name).join(", ")}`,
+			};
 		ids.push(hit.id);
 	}
 	return { ids };
@@ -130,7 +145,7 @@ export const createTask = toolDefinition({
 			.describe("assign it to the user (default true)"),
 	}),
 }).server<AiContext>(async (input, { context }) => {
-	const tags = tagIds(input.tags);
+	const tags = await tagIds(context, input.tags);
 	if ("error" in tags) return { error: tags.error };
 	const me = input.assignToMe === false ? null : await myMemberId(context);
 	const res = await run<{
@@ -172,9 +187,9 @@ export const updateTask = toolDefinition({
 }).server<AiContext>(async (input, { context }) => {
 	if (input.title && input.taskIds.length > 1)
 		return { error: "Rename one task at a time" };
-	const add = tagIds(input.addTags);
+	const add = await tagIds(context, input.addTags);
 	if ("error" in add) return { error: add.error };
-	const remove = tagIds(input.removeTags);
+	const remove = await tagIds(context, input.removeTags);
 	if ("error" in remove) return { error: remove.error };
 	return patchTasks(
 		context,
@@ -198,14 +213,14 @@ export const addTag = toolDefinition({
 		tag: z.string().min(1).max(40).describe(`one of: ${TAG_LIST}`),
 	}),
 }).server<AiContext>(async ({ taskIds, tag }, { context }) => {
-	const ids = tagIds([tag]);
+	const ids = await tagIds(context, [tag]);
 	if ("error" in ids) return { error: ids.error };
 	return patchTasks(context, taskIds, {}, ids.ids);
 });
 
 export const bulkUpdateTasks = bulkUpdateTasksTool.server<AiContext>(
 	async (input, { context }) => {
-		const add = tagIds(input.addTags);
+		const add = await tagIds(context, input.addTags);
 		if ("error" in add) return { error: add.error };
 		return patchTasks(
 			context,

@@ -5,7 +5,6 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import {
 	isClosed,
-	LABELS,
 	PRIORITIES,
 	priority,
 	TASK_STATUSES,
@@ -22,6 +21,7 @@ import {
 	type SortField,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
+import { useLabels } from "@/lib/labels";
 import { Icon, type IconName } from "@/icons";
 import { useWorkspace } from "@/lib/workspaces";
 import { projectColor, SkeletonCards } from "@/workspace/parts";
@@ -58,11 +58,14 @@ const SORTS: [SortField, string][] = [
 	["created", "Created"],
 	["updated", "Last updated"],
 ];
-const FIELDS: [FilterField, string, { id: string; name: string }[]][] = [
+const FIELDS: [
+	FilterField,
+	string,
+	readonly { id: string; name: string; c?: string }[],
+][] = [
 	["status", "Status", TASK_STATUSES.map((s) => ({ id: s.id, name: s.name }))],
 	["priority", "Priority", PRIORITIES.map((p) => ({ id: p.id, name: p.name }))],
 	["due", "Due date", DUE_BUCKETS.map((b) => ({ id: b.id, name: b.name }))],
-	["labels", "Labels", LABELS.map((l) => ({ id: l.id, name: l.name }))],
 ];
 
 export default function MyTasks() {
@@ -73,6 +76,7 @@ export default function MyTasks() {
 		"calendar",
 	]);
 	const q = useQ();
+	const labels = useLabels();
 	const onAccent = useThemeColor("accent-foreground");
 	const accent = useThemeColor("accent");
 	const [view, setViewState] = useState<ViewState>({
@@ -274,7 +278,10 @@ export default function MyTasks() {
 						}
 						content={() => (
 							<View className="gap-2.5 p-2">
-								{FIELDS.map(([f, name, opts]) => (
+								{[
+									...FIELDS,
+									["labels", "Labels", labels] as (typeof FIELDS)[number],
+								].map(([f, name, opts]) => (
 									<View key={f} className="gap-1.5">
 										<Text className="font-semibold text-xs uppercase tracking-[0.8px] text-muted">
 											{name}
@@ -303,7 +310,7 @@ export default function MyTasks() {
 														{f === "labels" && (
 															<View
 																className="size-1.5 rounded-full"
-																style={{ backgroundColor: labelColor(q, o.id) }}
+																style={{ backgroundColor: labelColor(q, o.c) }}
 															/>
 														)}
 														<Text className="font-normal text-sm text-foreground">

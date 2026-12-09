@@ -9,7 +9,7 @@ import {
 	startOfWeek,
 } from "date-fns";
 import { Popover } from "radix-ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import { StatusIcon } from "#/components/q/status-icon";
@@ -87,13 +87,26 @@ export function PickList({
 	onPick,
 	search,
 	empty = "No matches",
+	onCreate,
 }: {
 	items: PickItem[];
 	onPick: (id: string) => void;
 	search?: string;
 	empty?: string;
+	/** a "New …" row under the list: makes one named what's typed */
+	onCreate?: { label: string; make: (name: string) => void };
 }) {
 	const [q, setQ] = useState("");
+	const input = useRef<HTMLInputElement>(null);
+	const exact = items.some(
+		(it) => it.name.toLowerCase() === q.trim().toLowerCase(),
+	);
+	const create = () => {
+		if (!onCreate) return;
+		if (!q.trim()) return input.current?.focus();
+		onCreate.make(q.trim());
+		setQ("");
+	};
 	const list = items.filter(
 		(it) => !q || it.name.toLowerCase().includes(q.toLowerCase()),
 	);
@@ -103,12 +116,15 @@ export function PickList({
 			{search && (
 				<div className="pin">
 					<input
+						ref={input}
 						placeholder={search}
 						aria-label={search}
 						value={q}
 						onChange={(e) => setQ(e.target.value)}
 						onKeyDown={(e) => {
-							if (e.key === "Enter" && list[0]) onPick(list[0].id);
+							if (e.key !== "Enter") return;
+							if (list[0]) onPick(list[0].id);
+							else create();
 						}}
 						// the picker opens to type straight away
 						autoFocus
@@ -143,10 +159,21 @@ export function PickList({
 							)}
 						</button>
 					))
-				) : (
+				) : onCreate ? null : (
 					<div className="mi faint" style={{ cursor: "default" }} aria-disabled>
 						{empty}
 					</div>
+				)}
+				{onCreate && !exact && (
+					<button type="button" className="mi" role="menuitem" onClick={create}>
+						<span
+							className="icon-[hugeicons--plus-sign] size-3.5"
+							aria-hidden="true"
+						/>
+						<span className="trunc">
+							{q.trim() ? `${onCreate.label} “${q.trim()}”` : onCreate.label}
+						</span>
+					</button>
 				)}
 			</div>
 		</div>
@@ -372,16 +399,23 @@ export function MultiPick({
 	children,
 	search,
 	width = 240,
+	onCreate,
 }: {
 	items: PickItem[];
 	onToggle: (id: string) => void;
 	children: ReactNode;
 	search?: string;
 	width?: number;
+	onCreate?: { label: string; make: (name: string) => void };
 }) {
 	return (
 		<PickPopover trigger={children} width={width}>
-			<PickList items={items} search={search} onPick={onToggle} />
+			<PickList
+				items={items}
+				search={search}
+				onPick={onToggle}
+				onCreate={onCreate}
+			/>
 		</PickPopover>
 	);
 }

@@ -20,7 +20,6 @@ import {
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import {
 	descriptionHtml,
-	LABELS,
 	PRIORITIES,
 	priority,
 	RECURS,
@@ -28,6 +27,7 @@ import {
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
 import { toast } from "@zadaci/shared/lib/toast";
+import { useLabelPick, useLabels } from "@/lib/labels";
 import { assigneeLabel } from "@/tasks/cells";
 import { Icon, iconOf } from "@/icons";
 import { noOutline } from "@/workspace/task-bits";
@@ -70,6 +70,7 @@ export default function NewTask() {
 	const slug = useWorkspace();
 	const { ws } = useTasks(slug);
 	const q = useQ();
+	const labels = useLabels();
 	const muted = useThemeColor("muted");
 	const onAccent = useThemeColor("accent-foreground");
 	const danger = useThemeColor("danger");
@@ -113,6 +114,7 @@ export default function NewTask() {
 	const accent = useThemeColor("accent");
 	const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
 		setForm((f) => ({ ...f, [k]: v }));
+	const labelPick = useLabelPick(form.labels, (ids) => set("labels", ids));
 	const projectId = form.projectId || writable[0]?.id || "";
 	const p = writable.find((x) => x.id === projectId);
 	const quick = {
@@ -475,9 +477,14 @@ export default function NewTask() {
 									<View key={id} className="flex-row items-center gap-1">
 										<View
 											className="size-1.5 rounded-full"
-											style={{ backgroundColor: labelColor(q, id) }}
+											style={{
+												backgroundColor: labelColor(
+													q,
+													labels.find((l) => l.id === id)?.c,
+												),
+											}}
 										/>
-										<PillText>{LABELS.find((l) => l.id === id)?.name}</PillText>
+										<PillText>{labels.find((l) => l.id === id)?.name}</PillText>
 									</View>
 								))
 							) : (
@@ -487,25 +494,7 @@ export default function NewTask() {
 								</>
 							)
 						}
-						items={LABELS.map((l) => ({
-							id: l.id,
-							name: l.name,
-							icon: (
-								<View
-									className="size-2 rounded-full"
-									style={{ backgroundColor: labelColor(q, l.id) }}
-								/>
-							),
-							on: form.labels.includes(l.id),
-						}))}
-						onPick={(id) =>
-							set(
-								"labels",
-								form.labels.includes(id)
-									? form.labels.filter((l) => l !== id)
-									: [...form.labels, id],
-							)
-						}
+						{...labelPick}
 					/>
 					<PickPill
 						label="Repeat"

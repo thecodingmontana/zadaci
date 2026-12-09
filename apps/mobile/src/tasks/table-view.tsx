@@ -3,7 +3,7 @@ import { useThemeColor } from "heroui-native";
 import { type ReactNode, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
-import { ESTIMATES, LABELS } from "@zadaci/shared/lib/tasks";
+import { ESTIMATES } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import {
 	type Group,
@@ -11,11 +11,11 @@ import {
 	type SortField,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
+import { useLabelPick } from "@/lib/labels";
 import { Icon } from "@/icons";
 import { projectColor } from "@/workspace/parts";
 import {
 	DateContent,
-	labelColor,
 	noOutline,
 	PickPill,
 	StatusIcon,
@@ -312,6 +312,7 @@ function Cell({
 	const q = useQ();
 	const assignees = useAssigneeItems(t.assigneeIds);
 	const editable = canEdit(t.projectId);
+	const labelPick = useLabelPick(t.labels, (labels) => update(t, { labels }));
 	const [renaming, setRenaming] = useState(false);
 	const [title, setTitle] = useState(t.name);
 	switch (col) {
@@ -448,23 +449,7 @@ function Cell({
 					picker={{
 						search: "Filter labels…",
 						multi: true,
-						items: LABELS.map((l) => ({
-							id: l.id,
-							name: l.name,
-							icon: (
-								<View
-									className="size-2 rounded-full"
-									style={{ backgroundColor: labelColor(q, l.id) }}
-								/>
-							),
-							on: t.labels.includes(l.id),
-						})),
-						onPick: (id) =>
-							update(t, {
-								labels: t.labels.includes(id)
-									? t.labels.filter((l) => l !== id)
-									: [...t.labels, id],
-							}),
+						...labelPick,
 					}}
 				>
 					{t.labels.length ? (

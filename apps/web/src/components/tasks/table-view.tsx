@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import { LabelPick } from "./label-pick";
 import { type ReactNode, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
@@ -12,7 +13,7 @@ import {
 } from "#/components/q/menu";
 import { StatusIcon } from "#/components/q/status-icon";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
-import { ESTIMATES, LABELS } from "@zadaci/shared/lib/tasks";
+import { ESTIMATES } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { cn } from "@zadaci/shared/lib/utils";
 import {
@@ -27,7 +28,6 @@ import { useTaskView } from "./context";
 import {
 	AssigneesPick,
 	DatePick,
-	MultiPick,
 	PickList,
 	PickPopover,
 	PriorityPick,
@@ -509,29 +509,12 @@ function Cell({
 				<PickCell
 					editable={editable}
 					picker={(tr) => (
-						<MultiPick
-							search="Filter labels…"
-							onToggle={(id) =>
-								update(t, {
-									labels: t.labels.includes(id)
-										? t.labels.filter((l) => l !== id)
-										: [...t.labels, id],
-								})
-							}
-							items={LABELS.map((l) => ({
-								id: l.id,
-								name: l.name,
-								icon: (
-									<span
-										className="pdot"
-										style={{ "--c": l.c } as React.CSSProperties}
-									/>
-								),
-								on: t.labels.includes(l.id),
-							}))}
+						<LabelPick
+							selected={t.labels}
+							onChange={(labels) => update(t, { labels })}
 						>
 							{tr}
-						</MultiPick>
+						</LabelPick>
 					)}
 				>
 					{t.labels.length

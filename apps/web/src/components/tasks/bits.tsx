@@ -1,10 +1,6 @@
 import { StatusIcon } from "#/components/q/status-icon";
-import {
-	isClosed,
-	label as labelOf,
-	priority,
-	taskStatus,
-} from "@zadaci/shared/lib/tasks";
+import { isClosed, priority, taskStatus } from "@zadaci/shared/lib/tasks";
+import { useLabel } from "#/lib/labels";
 import { daysUntil, relDay } from "@zadaci/shared/lib/time";
 import { cn } from "@zadaci/shared/lib/utils";
 
@@ -80,7 +76,7 @@ export const PrPill = ({ p }: { p: string }) => (
 );
 
 export function Lbl({ id }: { id: string }) {
-	const l = labelOf(id);
+	const l = useLabel(id);
 	if (!l) return null;
 	return (
 		<span className="lbl" style={{ "--c": l.c } as React.CSSProperties}>

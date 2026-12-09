@@ -18,7 +18,6 @@ import Animated, {
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import {
 	isClosed,
-	LABELS,
 	PRIORITIES,
 	priority,
 	TASK_STATUSES,
@@ -30,6 +29,7 @@ import {
 	planDrop,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
+import { useLabels } from "@/lib/labels";
 import { Icon } from "@/icons";
 import * as SecureStore from "@/lib/storage";
 import { projectColor } from "@/workspace/parts";
@@ -510,6 +510,7 @@ function Card({
 }) {
 	const { update, openTask, canEdit, project, member, members } = useTaskView();
 	const q = useQ();
+	const labels = useLabels();
 	const accent = useThemeColor("accent");
 	const editable = canEdit(t.projectId) && !lifted;
 	const done = t.status === "completed";
@@ -539,7 +540,7 @@ function Card({
 			{!!t.labels.length && (
 				<View className="flex-row flex-wrap gap-1">
 					{t.labels.map((id) => {
-						const l = LABELS.find((x) => x.id === id);
+						const l = labels.find((x) => x.id === id);
 						if (!l) return null;
 						return (
 							<View
@@ -548,7 +549,7 @@ function Card({
 							>
 								<View
 									className="size-1.5 rounded-full"
-									style={{ backgroundColor: labelColor(q, id) }}
+									style={{ backgroundColor: labelColor(q, l.c) }}
 								/>
 								<Text
 									className="font-normal text-[11px]"

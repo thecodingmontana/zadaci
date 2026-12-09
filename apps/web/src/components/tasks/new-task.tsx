@@ -1,4 +1,5 @@
 import { applyQuick, parseQuick } from "@zadaci/shared/lib/quick-add";
+import { LabelPick } from "./label-pick";
 import { localDay } from "@zadaci/shared/lib/streak";
 import { useApolloClient, useQuery } from "@apollo/client/react";
 import {
@@ -14,7 +15,7 @@ import { useModKey } from "#/components/shell/command-menu";
 import { SHELL, TASKS, type TaskItem } from "@zadaci/shared/graphql/operations";
 import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { hasRight } from "@zadaci/shared/lib/permissions";
-import { descriptionHtml, LABELS, RECURS } from "@zadaci/shared/lib/tasks";
+import { descriptionHtml, RECURS } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
@@ -24,7 +25,6 @@ import { TASK_REFETCH, TaskViewProvider, useTaskView } from "./context";
 import {
 	AssigneesPick,
 	DatePick,
-	MultiPick,
 	PickList,
 	PickPopover,
 	PriorityPick,
@@ -398,27 +398,9 @@ function TaskModal({
 							!form.startDate,
 						)}
 					</DatePick>
-					<MultiPick
-						search="Filter labels…"
-						onToggle={(id) =>
-							set(
-								"labels",
-								form.labels.includes(id)
-									? form.labels.filter((l) => l !== id)
-									: [...form.labels, id],
-							)
-						}
-						items={LABELS.map((l) => ({
-							id: l.id,
-							name: l.name,
-							icon: (
-								<span
-									className="pdot"
-									style={{ "--c": l.c } as React.CSSProperties}
-								/>
-							),
-							on: form.labels.includes(l.id),
-						}))}
+					<LabelPick
+						selected={form.labels}
+						onChange={(labels) => set("labels", labels)}
 					>
 						{chip(
 							"Labels",
@@ -435,7 +417,7 @@ function TaskModal({
 							),
 							!form.labels.length,
 						)}
-					</MultiPick>
+					</LabelPick>
 					<PickPopover
 						width={200}
 						trigger={chip(

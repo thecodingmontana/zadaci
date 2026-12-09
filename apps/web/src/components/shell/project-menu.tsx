@@ -29,7 +29,8 @@ import {
 import { openChatDock } from "#/lib/chat-dock";
 import { download, fileName, toCsv } from "@zadaci/shared/lib/export";
 import { hasRight, type Permission } from "@zadaci/shared/lib/permissions";
-import { LABELS, PRIORITIES, taskStatus } from "@zadaci/shared/lib/tasks";
+import { PRIORITIES, taskStatus } from "@zadaci/shared/lib/tasks";
+import { useLabels } from "#/lib/labels";
 import { copy, toast } from "#/lib/toast";
 
 // The project "…" menu, ported from the reference app's project context menu.
@@ -78,6 +79,7 @@ export function ProjectMenu({
 	const [remove] = useMutation(DELETE_PROJECT, refetch);
 	const vars = { slug, projectId: project.id };
 	const client = useApolloClient();
+	const labels = useLabels();
 	const exportCsv = async () => {
 		const { data } = await client.query({
 			query: TASKS,
@@ -98,7 +100,7 @@ export function ProjectMenu({
 				t.startDate ?? "",
 				t.dueDate ?? "",
 				t.labels
-					.map((l) => LABELS.find((x) => x.id === l)?.name ?? l)
+					.map((l) => labels.find((x) => x.id === l)?.name ?? l)
 					.join(", "),
 				t.estimate ?? "",
 				t.recur ?? "",

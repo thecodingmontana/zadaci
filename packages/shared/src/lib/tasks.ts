@@ -42,6 +42,22 @@ export const LABELS = [
 export const LABEL_IDS = LABELS.map((l) => l.id) as string[];
 export const label = (id: string) => LABELS.find((l) => l.id === id);
 
+/** A label as the app shows it: a built-in one above, or the workspace's own. */
+export type Label = { id: string; name: string; c: string };
+/** The colours a workspace's own labels take (the built-ins' palette), by name. */
+export const LABEL_COLORS = [
+	"violet",
+	"blue",
+	"teal",
+	"amber",
+	"rose",
+	"red",
+	"green",
+	"orange",
+] as const;
+export const labelColor = (name: string | null) =>
+	`var(--q-${(LABEL_COLORS as readonly string[]).includes(name ?? "") ? name : "blue"})`;
+
 /** Repeat options and how many days each moves the next due date (reference RECUR_DAYS). */
 export const RECUR_DAYS: Record<string, number> = {
 	Daily: 1,

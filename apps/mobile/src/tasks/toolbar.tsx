@@ -9,7 +9,7 @@ import {
 	View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { LABELS, PRIORITIES, TASK_STATUSES } from "@zadaci/shared/lib/tasks";
+import { PRIORITIES, TASK_STATUSES } from "@zadaci/shared/lib/tasks";
 import {
 	AGE_BUCKETS,
 	DEFAULT_VIEW,
@@ -20,6 +20,7 @@ import {
 	type SortField,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
+import { useLabels } from "@/lib/labels";
 import { Icon, type IconName } from "@/icons";
 import * as SecureStore from "@/lib/storage";
 import { projectColor } from "@/workspace/parts";
@@ -110,6 +111,7 @@ type Option = { id: string; name: string; icon?: ReactNode };
 function useFieldOptions(): (f: FilterField) => Option[] {
 	const { members, projects } = useTaskView();
 	const q = useQ();
+	const labels = useLabels();
 	const dot = (c: string) => (
 		<View className="size-2 rounded-full" style={{ backgroundColor: c }} />
 	);
@@ -146,10 +148,10 @@ function useFieldOptions(): (f: FilterField) => Option[] {
 				icon: dot(projectColor(p.color)),
 			}));
 		if (f === "labels")
-			return LABELS.map((l) => ({
+			return labels.map((l) => ({
 				id: l.id,
 				name: l.name,
-				icon: dot(labelColor(q, l.id)),
+				icon: dot(labelColor(q, l.c)),
 			}));
 		if (f === "due")
 			return DUE_BUCKETS.map((b) => ({ id: b.id, name: b.name }));

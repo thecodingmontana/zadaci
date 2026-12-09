@@ -17,7 +17,6 @@ const trim = (text: string | null | undefined, max = 280) =>
 	!text ? "" : text.length > max ? `${text.slice(0, max)}…` : text;
 
 const STATUS_IDS = TASK_STATUSES.map((s) => s.id) as [string, ...string[]];
-const LABEL_NAMES = LABELS.map((l) => l.name.toLowerCase());
 
 export type TaskRow = {
 	id: string;
@@ -42,10 +41,11 @@ async function workspaceTasks(ctx: AiContext) {
 			tasks: TaskRow[];
 			members: { id: string; name: string; isMe: boolean }[];
 			projects: { id: string; title: string }[];
+			labels: { id: string; name: string }[];
 		} | null;
 	}>(
 		ctx,
-		`query($slug: String!) { workspace(slug: $slug) { tasks { ${TASK_FIELDS} } members { id name isMe } projects { id title } } }`,
+		`query($slug: String!) { workspace(slug: $slug) { tasks { ${TASK_FIELDS} } members { id name isMe } projects { id title } labels { id name } } }`,
 	);
 }
 
@@ -54,6 +54,8 @@ export function taskView(
 	t: TaskRow,
 	people: Map<string, string>,
 	projects: Map<string, string>,
+	// the workspace's labels by id; built-ins only when not given
+	labels = new Map<string, string>(LABELS.map((l) => [l.id, l.name])),
 ) {
 	return {
 		id: t.id,
@@ -63,7 +65,7 @@ export function taskView(
 		priority: PRIORITIES.find((p) => p.id === t.priority)?.name ?? "None",
 		due: t.dueDate,
 		assignees: t.assigneeIds.map((id) => people.get(id) ?? "someone"),
-		tags: t.labels.map((l) => LABELS.find((x) => x.id === l)?.name ?? l),
+		tags: t.labels.map((l) => labels.get(l) ?? l),
 		project: projects.get(t.projectId) ?? "",
 	};
 }
@@ -169,11 +171,11 @@ export const listTasks = toolDefinition({
 	const day = new Date(`${context.today}T00:00:00`);
 	const tag = input.tag?.toLowerCase();
 	const tagId = tag
-		? LABELS.find((l) => l.name.toLowerCase() === tag)?.id
+		? ws.labels.find((l) => l.name.toLowerCase() === tag)?.id
 		: undefined;
 	if (tag && !tagId)
 		return {
-			error: `Unknown tag "${input.tag}". Tags are: ${LABEL_NAMES.join(", ")}`,
+			error: `Unknown tag "${input.tag}". Tags are: ${ws.labels.map((l) => l.name).join(", ")}`,
 		};
 	const rows = ws.tasks.filter((t) => {
 		if (!input.includeDone && t.status === "completed") return false;
@@ -187,7 +189,16 @@ export const listTasks = toolDefinition({
 	const limit = input.limit ?? 15;
 	return {
 		total: rows.length,
-		tasks: rows.slice(0, limit).map((t) => taskView(t, people, projects)),
+		tasks: rows
+			.slice(0, limit)
+			.map((t) =>
+				taskView(
+					t,
+					people,
+					projects,
+					new Map(ws.labels.map((l) => [l.id, l.name])),
+				),
+			),
 		...(rows.length > limit && { note: `Showing ${limit} of ${rows.length}` }),
 	};
 });
@@ -238,12 +249,13 @@ export const getItem = toolDefinition({
 					| null;
 				members: { id: string; name: string }[];
 				projects: { id: string; title: string }[];
+				labels: { id: string; name: string }[];
 			} | null;
 		}>(
 			context,
 			`query($slug: String!, $id: ID!) { workspace(slug: $slug) {
 				task(id: $id) { ${TASK_FIELDS} description subtasks { name status } comments { text author { name } } }
-				members { id name } projects { id title } } }`,
+				members { id name } projects { id title } labels { id name } } }`,
 			{ id },
 		);
 		if ("error" in res) return { error: res.error };
@@ -256,6 +268,7 @@ export const getItem = toolDefinition({
 				t,
 				new Map(ws.members.map((m) => [m.id, m.name])),
 				new Map(ws.projects.map((p) => [p.id, p.title])),
+				new Map(ws.labels.map((l) => [l.id, l.name])),
 			),
 			description: trim(t.description?.replace(/<[^>]+>/g, " "), 800),
 			subtasks: t.subtasks

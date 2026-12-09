@@ -186,3 +186,38 @@ export function useEdit<Result, Variables>(
 		[owner, id],
 	);
 }
+
+// when each shared query was last asked, so many rows asking it make one request
+const askedAt = new Map<string, number>();
+
+/**
+ * A query that parts drawn many times read (a list's rows, each picker): the saved answer, asked
+ * of the server at most once a minute however many are on screen. `variables` null waits.
+ */
+export function useSharedQuery<Result, Variables>(
+	operation: Operation<Result, Variables>,
+	variables: Variables | null,
+) {
+	const owner = useOwner();
+	const id = keyOf(operation as Operation<unknown, unknown>, variables);
+	const c = owner && variables !== null ? answersOf(owner) : null;
+	const live = useLiveQuery({
+		query: (q) =>
+			c ? q.from({ a: c }).where(({ a }) => eq(a.id, id)) : undefined,
+	});
+	const reload = useCallback(async () => {
+		if (!owner || variables === null) return;
+		askedAt.set(`${owner}\n${id}`, Date.now());
+		const fresh = await graphql(operation, variables).catch(() => null);
+		if (fresh) await save(owner, id, fresh);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the operation and variables
+	}, [owner, id]);
+	useEffect(() => {
+		if (Date.now() - (askedAt.get(`${owner}\n${id}`) ?? 0) > 60_000)
+			void reload();
+	}, [owner, id, reload]);
+	return {
+		data: (live.data?.[0]?.data ?? undefined) as Result | undefined,
+		reload,
+	};
+}

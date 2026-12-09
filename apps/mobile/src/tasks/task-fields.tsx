@@ -14,7 +14,6 @@ import {
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import {
 	ESTIMATES,
-	LABELS,
 	PRIORITIES,
 	priority,
 	RECURS,
@@ -26,6 +25,7 @@ import { showTimer } from "@/lib/timer";
 import { toast } from "@zadaci/shared/lib/toast";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { assigneeLabel } from "./cells";
+import { useLabelPick, useLabels } from "@/lib/labels";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { taskData } from "@/lib/db";
@@ -100,6 +100,8 @@ function Row({
 export function TaskFields(ctx: TaskCtx) {
 	const { t, editable, members, projects, save } = ctx;
 	const q = useQ();
+	const labels = useLabels();
+	const labelPick = useLabelPick(t.labels, (ids) => save(t, { labels: ids }));
 	const people = t.assigneeIds.flatMap(
 		(id) => members.find((m) => m.id === id) ?? [],
 	);
@@ -287,9 +289,14 @@ export function TaskFields(ctx: TaskCtx) {
 							<View key={id} className="flex-row items-center gap-1">
 								<View
 									className="size-1.5 rounded-full"
-									style={{ backgroundColor: labelColor(q, id) }}
+									style={{
+										backgroundColor: labelColor(
+											q,
+											labels.find((l) => l.id === id)?.c,
+										),
+									}}
 								/>
-								<PillText>{LABELS.find((l) => l.id === id)?.name}</PillText>
+								<PillText>{labels.find((l) => l.id === id)?.name}</PillText>
 							</View>
 						))
 					) : (
@@ -301,23 +308,7 @@ export function TaskFields(ctx: TaskCtx) {
 					{
 						search: "Filter labels…",
 						multi: true,
-						items: LABELS.map((l) => ({
-							id: l.id,
-							name: l.name,
-							icon: (
-								<View
-									className="size-2 rounded-full"
-									style={{ backgroundColor: labelColor(q, l.id) }}
-								/>
-							),
-							on: t.labels.includes(l.id),
-						})),
-						onPick: (id) =>
-							save(t, {
-								labels: t.labels.includes(id)
-									? t.labels.filter((l) => l !== id)
-									: [...t.labels, id],
-							}),
+						...labelPick,
 					},
 				)}
 			</Row>
