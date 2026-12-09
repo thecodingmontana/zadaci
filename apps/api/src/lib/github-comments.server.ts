@@ -1,5 +1,5 @@
 import { createError } from "evlog";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { afterRequest } from "./email.server";
 import { github } from "./github-connect.server";
@@ -130,67 +130,82 @@ export async function applyCommentEvent({
 	const repo = repository?.full_name;
 	if (!comment || !issue || !repo || issue.pull_request) return { changed: 0 };
 	if (OURS.test(comment.body ?? "")) return { changed: 0 }; // one we posted, coming back
-	const [twin] = await db
-		.select()
-		.from(t.task_github_comment)
-		.where(
-			and(sameRepo(repo), eq(t.task_github_comment.github_id, comment.id)),
+	// one delivery per comment at a time: GitHub retries can overlap, and each would add it
+	return db.transaction(async (tx) => {
+		await tx.execute(
+			sql`select pg_advisory_xact_lock(hashtext(${`ghc:${repo.toLowerCase()}:${comment.id}`}))`,
 		);
-	if (action === "edited" || action === "deleted") {
-		if (!twin) return { changed: 0 };
-		await db
-			.update(t.comment)
-			.set(
-				action === "deleted"
-					? { deleted_at: new Date() }
-					: { content: fromGitHub(comment), updated_at: new Date() },
-			)
-			.where(eq(t.comment.id, twin.comment_id));
-		return { changed: 1 };
-	}
-	if (action !== "created" || twin) return { changed: 0 };
-	// the task (in a project linked through the app) whose issue this is
-	const mapped = await db
-		.select({
-			taskId: t.task_github_issue.task_id,
-			projectId: t.task.project_id,
-		})
-		.from(t.task_github_issue)
-		.innerJoin(t.task, eq(t.task.id, t.task_github_issue.task_id))
-		.where(
-			and(
-				sql`lower(${t.task_github_issue.repo}) = lower(${repo})`,
-				eq(t.task_github_issue.number, issue.number),
-			),
-		);
-	let changed = 0;
-	for (const { taskId, projectId } of mapped) {
-		const link = await linkOf(projectId);
-		const ctx = link && (await actingAs(link));
-		if (!ctx) continue;
-		const made = await quiet.run(true, async () =>
-			(await gql()).run<{ addComment: { id: string } }>(
-				ctx,
-				`mutation($slug: String!, $t: ID!, $text: String!) { addComment(slug: $slug, taskId: $t, text: $text) { id } }`,
-				{ t: taskId, text: fromGitHub(comment) },
-			),
-		);
-		if (!("data" in made)) {
-			await recordError(
-				"github",
-				`${repo}#${issue.number} comment: ${made.error}`,
+		// its twin task comment, once it has come in
+		const twins = await tx
+			.select({ commentId: t.comment.id, taskId: t.comment.entity_id })
+			.from(t.task_github_comment)
+			.innerJoin(t.comment, eq(t.comment.id, t.task_github_comment.comment_id))
+			.where(
+				and(sameRepo(repo), eq(t.task_github_comment.github_id, comment.id)),
 			);
-			continue;
+		if (action === "edited" || action === "deleted") {
+			if (!twins.length) return { changed: 0 };
+			await tx
+				.update(t.comment)
+				.set(
+					action === "deleted"
+						? { deleted_at: new Date() }
+						: { content: fromGitHub(comment), updated_at: new Date() },
+				)
+				.where(
+					inArray(
+						t.comment.id,
+						twins.map((w) => w.commentId),
+					),
+				);
+			return { changed: twins.length };
 		}
-		await db
-			.insert(t.task_github_comment)
-			.values({
-				comment_id: made.data.addComment.id,
-				repo,
-				github_id: comment.id,
+		if (action !== "created") return { changed: 0 };
+		// the live tasks (in projects linked through the app) whose issue this is
+		const mapped = await tx
+			.select({
+				taskId: t.task_github_issue.task_id,
+				projectId: t.task.project_id,
 			})
-			.onConflictDoNothing();
-		changed++;
-	}
-	return { changed };
+			.from(t.task_github_issue)
+			.innerJoin(t.task, eq(t.task.id, t.task_github_issue.task_id))
+			.where(
+				and(
+					sql`lower(${t.task_github_issue.repo}) = lower(${repo})`,
+					eq(t.task_github_issue.number, issue.number),
+					isNull(t.task.deleted_at),
+				),
+			);
+		let changed = 0;
+		for (const { taskId, projectId } of mapped) {
+			if (twins.some((w) => w.taskId === taskId)) continue; // a retry: already there
+			const link = await linkOf(projectId);
+			const ctx = link && (await actingAs(link));
+			if (!ctx) continue;
+			const made = await quiet.run(true, async () =>
+				(await gql()).run<{ addComment: { id: string } }>(
+					ctx,
+					`mutation($slug: String!, $t: ID!, $text: String!) { addComment(slug: $slug, taskId: $t, text: $text) { id } }`,
+					{ t: taskId, text: fromGitHub(comment) },
+				),
+			);
+			if (!("data" in made)) {
+				await recordError(
+					"github",
+					`${repo}#${issue.number} comment: ${made.error}`,
+				);
+				continue;
+			}
+			await tx
+				.insert(t.task_github_comment)
+				.values({
+					comment_id: made.data.addComment.id,
+					repo,
+					github_id: comment.id,
+				})
+				.onConflictDoNothing();
+			changed++;
+		}
+		return { changed };
+	});
 }
