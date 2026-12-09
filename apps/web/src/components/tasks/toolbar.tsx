@@ -11,7 +11,8 @@ import {
 	MenuTrigger,
 } from "#/components/q/menu";
 import { StatusIcon } from "#/components/q/status-icon";
-import { LABELS, PRIORITIES, TASK_STATUSES } from "@zadaci/shared/lib/tasks";
+import { PRIORITIES, TASK_STATUSES } from "@zadaci/shared/lib/tasks";
+import { useLabels } from "#/lib/labels";
 import {
 	AGE_BUCKETS,
 	DEFAULT_VIEW,
@@ -80,6 +81,7 @@ type Option = { id: string; name: string; icon?: ReactNode };
 /** Options for a filter field (reference FIELDS[f].opts). */
 function useFieldOptions(): (f: FilterField) => Option[] {
 	const { members, projects } = useTaskView();
+	const labels = useLabels();
 	return (f) => {
 		if (f === "status")
 			return TASK_STATUSES.map((s) => ({
@@ -123,7 +125,7 @@ function useFieldOptions(): (f: FilterField) => Option[] {
 				),
 			}));
 		if (f === "labels")
-			return LABELS.map((l) => ({
+			return labels.map((l) => ({
 				id: l.id,
 				name: l.name,
 				icon: (

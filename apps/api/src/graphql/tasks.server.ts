@@ -24,7 +24,6 @@ import type { ProjectRight } from "@zadaci/shared/lib/permissions";
 import { fromDay, toDay } from "@zadaci/shared/lib/projects";
 import {
 	ESTIMATES,
-	LABEL_IDS,
 	PRIORITIES,
 	priority as priorityOf,
 	nextDue,
@@ -35,6 +34,7 @@ import {
 } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { logActivity, notify } from "./activity.server";
+import { checkLabels } from "./labels.server";
 import { projectAudience, requireProject } from "./projects.server";
 import {
 	badInput,
@@ -156,10 +156,8 @@ const fields = {
 	assigneeIds: z.array(z.string()).max(20, "Up to 20 people").nullish(),
 	dueDate: DAY.nullish(),
 	startDate: DAY.nullish(),
-	labels: z
-		.array(z.enum(LABEL_IDS as [string, ...string[]]))
-		.max(8)
-		.nullish(),
+	// built-in or the workspace's own (checkLabels)
+	labels: z.array(z.string().max(16)).max(8).nullish(),
 	estimate: z.enum(ESTIMATES as [string, ...string[]]).nullish(),
 	recur: z.enum(RECURS as [string, ...string[]]).nullish(),
 };
@@ -606,6 +604,7 @@ async function applyPatch(actor: Actor, task: TaskRow, patch: Patch) {
 		]);
 	}
 	if (patch.labels && patch.labels.join() !== task.labels.join()) {
+		await checkLabels(actor.workspace.id, patch.labels);
 		set.labels = [...new Set(patch.labels)];
 		logs.push(["updated labels on"]);
 	}
@@ -923,6 +922,7 @@ type NewTask = z.infer<typeof taskInput> & { sortOrder?: number };
 
 /** Inserts a task with the next key number, its assignee, and the "created" line. */
 async function insertTask(actor: Actor, input: NewTask) {
+	await checkLabels(actor.workspace.id, input.labels);
 	const task = await db.transaction(async (tx) => {
 		const number = await nextNumber(tx, input.projectId);
 		const [last] = await tx

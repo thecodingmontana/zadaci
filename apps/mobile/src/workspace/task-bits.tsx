@@ -14,7 +14,7 @@ import {
 import Svg, { Circle, Path, Rect, SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
 import { avatarColor } from "@zadaci/shared/lib/preferences";
-import { LABELS, priority } from "@zadaci/shared/lib/tasks";
+import { priority } from "@zadaci/shared/lib/tasks";
 import { Icon, type IconName } from "@/icons";
 
 // a text box draws its own border; the browser's focus ring (web preview only) would double it
@@ -81,11 +81,9 @@ export function useQ() {
 	return Q[theme === "dark" ? "dark" : "light"];
 }
 
-/** A label's colour: the website's LABELS name theirs as var(--q-…). */
-export const labelColor = (q: ReturnType<typeof useQ>, id: string) => {
-	const c = LABELS.find((l) => l.id === id)?.c ?? "";
-	return q[c.slice("var(--q-".length, -1) as keyof typeof q] ?? q.gray;
-};
+/** A label's colour (its `c`): the website names them as var(--q-…). */
+export const labelColor = (q: ReturnType<typeof useQ>, c = "") =>
+	q[c.slice("var(--q-".length, -1) as keyof typeof q] ?? q.gray;
 
 const KIND: Record<
 	string,
@@ -318,6 +316,7 @@ export function PickPill({
 	multi,
 	width = 240,
 	content,
+	onCreate,
 }: {
 	label: string;
 	pill: ReactNode;
@@ -332,6 +331,8 @@ export function PickPill({
 	width?: number;
 	/** something other than a list (the calendar); gets a way to close */
 	content?: (close: () => void) => ReactNode;
+	/** a "New …" row under the list, making one from what was typed (the website's New label) */
+	onCreate?: { label: string; make: (name: string) => void };
 }) {
 	const anchor = useRef<ComponentRef<typeof Pressable>>(null);
 	const [at, setAt] = useState<{ x: number; y: number; h: number } | null>(
@@ -351,6 +352,15 @@ export function PickPill({
 	const list = (items ?? []).filter(
 		(it) => !q || it.name.toLowerCase().includes(q.toLowerCase()),
 	);
+	const typed = q.trim();
+	const canCreate =
+		!!onCreate &&
+		!(items ?? []).some((it) => it.name.toLowerCase() === typed.toLowerCase());
+	const create = () => {
+		onCreate?.make(typed);
+		setQ("");
+		if (!multi) close();
+	};
 	const w = Math.min(width, screenW - 16);
 	const left = at ? Math.max(8, Math.min(at.x, screenW - w - 8)) : 0;
 	// under the pill, or above it when the screen ends first (the website's collision flip)
@@ -422,7 +432,7 @@ export function PickPill({
 												if (first) {
 													onPick?.(first.id);
 													if (!multi) close();
-												}
+												} else if (canCreate && typed) create();
 											}}
 										/>
 									</View>
@@ -479,10 +489,29 @@ export function PickPill({
 												</Pressable>
 											</View>
 										))
-									) : (
+									) : onCreate ? null : (
 										<Text className="px-2 py-2 font-normal text-sm text-muted">
 											No matches
 										</Text>
+									)}
+									{canCreate && (
+										<Pressable
+											accessibilityRole="button"
+											disabled={!typed}
+											onPress={create}
+											style={typed ? undefined : { opacity: 0.5 }}
+											className="min-h-9 flex-row items-center gap-2.5 rounded-lg px-2 py-1.5"
+										>
+											<Icon name="plus" size={14} color={qc.text2} />
+											<Text
+												numberOfLines={1}
+												className="min-w-0 flex-1 font-normal text-base text-foreground"
+											>
+												{typed
+													? `${onCreate.label} "${typed}"`
+													: onCreate.label}
+											</Text>
+										</Pressable>
 									)}
 								</ScrollView>
 							</>

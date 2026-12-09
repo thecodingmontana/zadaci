@@ -2,8 +2,6 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import {
-	LABELS,
-	label,
 	PRIORITIES,
 	priority,
 	TASK_STATUSES,
@@ -12,6 +10,7 @@ import {
 import { relDay } from "@zadaci/shared/lib/time";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
 import { Icon } from "@/icons";
+import { useLabel, useLabelPick } from "@/lib/labels";
 import { projectColor } from "@/workspace/parts";
 import {
 	Av,
@@ -53,7 +52,7 @@ export const PrPill = ({ p }: { p: string }) => (
 /** A label: its colour dot and name. */
 export function Lbl({ id }: { id: string }) {
 	const q = useQ();
-	const l = label(id);
+	const l = useLabel(id);
 	if (!l) return null;
 	return (
 		<View
@@ -62,7 +61,7 @@ export function Lbl({ id }: { id: string }) {
 		>
 			<View
 				className="size-1.5 rounded-full"
-				style={{ backgroundColor: labelColor(q, id) }}
+				style={{ backgroundColor: labelColor(q, l.c) }}
 			/>
 			<Text className="font-normal text-xs text-foreground">{l.name}</Text>
 		</View>
@@ -260,6 +259,7 @@ export function CellLabels({ t, wrap }: { t: TaskItem; wrap?: boolean }) {
 	const { update, canEdit } = useTaskView();
 	const q = useQ();
 	const shown = wrap ? t.labels : t.labels.slice(0, 2);
+	const labelPick = useLabelPick(t.labels, (labels) => update(t, { labels }));
 	const body = t.labels.length ? (
 		<View className={`flex-row items-center gap-1 ${wrap ? "flex-wrap" : ""}`}>
 			{shown.map((id) => (
@@ -287,24 +287,7 @@ export function CellLabels({ t, wrap }: { t: TaskItem; wrap?: boolean }) {
 			search="Filter labels…"
 			multi
 			pill={body}
-			items={LABELS.map((l) => ({
-				id: l.id,
-				name: l.name,
-				icon: (
-					<View
-						className="size-2 rounded-full"
-						style={{ backgroundColor: labelColor(q, l.id) }}
-					/>
-				),
-				on: t.labels.includes(l.id),
-			}))}
-			onPick={(id) =>
-				update(t, {
-					labels: t.labels.includes(id)
-						? t.labels.filter((l) => l !== id)
-						: [...t.labels, id],
-				})
-			}
+			{...labelPick}
 		/>
 	);
 }

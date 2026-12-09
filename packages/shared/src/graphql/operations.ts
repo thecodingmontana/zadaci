@@ -474,6 +474,36 @@ export const UNREGISTER_APP_PUSH: TypedDocumentNode<
 	}
 `;
 
+/** The workspace's labels: the built-ins, then its own. */
+export const LABELS_QUERY: TypedDocumentNode<
+	{ workspace: { id: string; labels: import("../lib/tasks").Label[] } | null },
+	{ slug: string }
+> = gql`
+	query Labels($slug: String!) {
+		workspace(slug: $slug) {
+			id
+			labels {
+				id
+				name
+				c
+			}
+		}
+	}
+`;
+
+export const CREATE_LABEL: TypedDocumentNode<
+	{ createLabel: import("../lib/tasks").Label },
+	{ slug: string; name: string }
+> = gql`
+	mutation CreateLabel($slug: String!, $name: String!) {
+		createLabel(slug: $slug, name: $name) {
+			id
+			name
+			c
+		}
+	}
+`;
+
 /** The account's saved theme and accent (in its preferences), for every device to follow. */
 export const APPEARANCE: TypedDocumentNode<
 	{

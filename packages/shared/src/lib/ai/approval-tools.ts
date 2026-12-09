@@ -10,7 +10,8 @@ import { LABELS, PRIORITIES, TASK_STATUSES } from "../tasks";
 // (no code that runs them), so the chat screen can share them to show typed approval cards;
 // the server attaches what they do in write-tools.server.ts.
 
-export const TAG_LIST = LABELS.map((l) => l.name).join(", ");
+// the built-in names; a workspace can add its own, which the tools accept too
+export const TAG_LIST = `${LABELS.map((l) => l.name).join(", ")}, or one the workspace added`;
 export const DAY = z
 	.string()
 	.regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD")

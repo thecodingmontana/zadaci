@@ -31,6 +31,7 @@ import { shareResolvers, shareTypeDefs } from "./share.server";
 import { sharingResolvers, sharingTypeDefs } from "./sharing.server";
 import { taskExtrasResolvers, taskExtrasTypeDefs } from "./task-extras.server";
 import { tasksResolvers, tasksTypeDefs } from "./tasks.server";
+import { labelsResolvers, labelsTypeDefs } from "./labels.server";
 import { teamsResolvers, teamsTypeDefs } from "./teams.server";
 import { unsplashResolvers, unsplashTypeDefs } from "./unsplash.server";
 import { env } from "../env";
@@ -54,6 +55,7 @@ export const schema = createSchema<GraphQLContext>({
 		sharingTypeDefs,
 		projectDetailsTypeDefs,
 		tasksTypeDefs,
+		labelsTypeDefs,
 		taskExtrasTypeDefs,
 		notesTypeDefs,
 		unsplashTypeDefs,
@@ -76,6 +78,7 @@ export const schema = createSchema<GraphQLContext>({
 		sharingResolvers,
 		projectDetailsResolvers,
 		tasksResolvers,
+		labelsResolvers,
 		taskExtrasResolvers,
 		notesResolvers,
 		unsplashResolvers,

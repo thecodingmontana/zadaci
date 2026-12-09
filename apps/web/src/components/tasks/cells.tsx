@@ -1,7 +1,8 @@
 import { projectColor } from "#/components/projects/bits";
+import { LabelPick } from "./label-pick";
 import { AvStack } from "#/components/q/av";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
-import { LABELS, priority, taskStatus } from "@zadaci/shared/lib/tasks";
+import { priority, taskStatus } from "@zadaci/shared/lib/tasks";
 import { relDay } from "@zadaci/shared/lib/time";
 import { cn } from "@zadaci/shared/lib/utils";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
@@ -10,7 +11,6 @@ import { useTaskView } from "./context";
 import {
 	AssigneesPick,
 	DatePick,
-	MultiPick,
 	PriorityPick,
 	ProjectPick,
 	StatusPick,
@@ -225,31 +225,11 @@ export function CellLabels({ t, wrap }: { t: TaskItem; wrap?: boolean }) {
 			</span>
 		);
 	return (
-		<MultiPick
-			search="Filter labels…"
-			onToggle={(id) =>
-				update(t, {
-					labels: t.labels.includes(id)
-						? t.labels.filter((l) => l !== id)
-						: [...t.labels, id],
-				})
-			}
-			items={LABELS.map((l) => ({
-				id: l.id,
-				name: l.name,
-				icon: (
-					<span
-						className="pdot"
-						style={{ "--c": l.c } as React.CSSProperties}
-					/>
-				),
-				on: t.labels.includes(l.id),
-			}))}
-		>
+		<LabelPick selected={t.labels} onChange={(labels) => update(t, { labels })}>
 			<Pill label="Labels" className={cls} style={style}>
 				{body}
 			</Pill>
-		</MultiPick>
+		</LabelPick>
 	);
 }
 
