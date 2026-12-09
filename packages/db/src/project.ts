@@ -322,6 +322,8 @@ export const time_entry = pgTable(
 			.notNull()
 			.defaultNow(),
 		ended_at: timestamp("ended_at", { mode: "date", withTimezone: true }),
+		// a focus session (Pomodoro) ends here on its own, even if nobody presses Stop
+		focus_until: timestamp("focus_until", { mode: "date", withTimezone: true }),
 	},
 	(table) => [
 		index("time_entry_task_idx").on(table.task_id),

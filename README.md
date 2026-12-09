@@ -16,6 +16,7 @@ A collaborative project and task manager for teams: plan work in the view that f
 - **Workspaces:** roles (Owner, Admin, Member, Guest), invites, invite links, teams, and a page for each member and team.
 - **Projects:** board, list, table, calendar, timeline, files and activity views; saved views, milestones, leads, private or workspace-wide sharing.
 - **Tasks:** subtasks, assignees, priorities, labels, dates, estimates, dependencies, repeats, comments with @mentions and reactions, attachments, time tracking and bulk edits.
+- **Focus and stopwatch:** a floating widget on every page: Pomodoro sessions (25/5/15, adjustable) or a stopwatch on any of your tasks, logged as time on the task, with today's focus total; the phone counts it in its notification bar.
 - **Across the workspace:** My Tasks, all tasks, calendar and timeline, overview, activity feed, Favorites, and an Archive to restore deleted work.
 - **Notes:** Notion-style pages with a Tiptap editor, blocks, embeds, covers, comments and live task cards.
 - **Chat:** channels, DMs, threads, project and task chats, pins, files, voice notes, live presence.

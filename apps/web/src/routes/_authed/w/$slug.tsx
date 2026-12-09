@@ -1,3 +1,4 @@
+import { FocusWidget } from "#/components/shell/focus-widget";
 import { useMutation, useQuery, useSuspenseQuery } from "@apollo/client/react";
 import {
 	createFileRoute,
@@ -186,6 +187,7 @@ function ShellLayout() {
 							<div className="content" id="main-content" tabIndex={-1}>
 								<Outlet />
 							</div>
+							<FocusWidget slug={slug} />
 							{drawerTask.shown && (
 								<Suspense fallback={null}>
 									<TaskDrawer

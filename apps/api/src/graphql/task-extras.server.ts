@@ -1,5 +1,15 @@
 import { waitUntil } from "@vercel/functions";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNotNull,
+	isNull,
+	sql,
+} from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
@@ -33,11 +43,20 @@ type Q = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // a timer left running counts for 12 hours at most
 const MAX_TIMER = sql`interval '12 hours'`;
+const e = tables.time_entry;
+// a focus session ends at focus_until on its own (least() skips the null of a plain stopwatch)
+const ENDED = sql`least(coalesce(${e.ended_at}, now()), ${e.focus_until})`;
+const SECONDS = sql<number>`coalesce(sum(extract(epoch from ${ENDED} - ${e.started_at})), 0)::int`;
+// running: not stopped, and not a focus session whose time is up
+const LIVE = and(
+	isNull(e.ended_at),
+	sql`(${e.focus_until} is null or ${e.focus_until} > now())`,
+);
 const stopRunning = (q: Q, memberId: string) =>
 	q
 		.update(tables.time_entry)
 		.set({
-			ended_at: sql`least(now(), ${tables.time_entry.started_at} + ${MAX_TIMER})`,
+			ended_at: sql`least(now(), ${e.started_at} + ${MAX_TIMER}, ${e.focus_until})`,
 		})
 		.where(
 			and(
@@ -53,12 +72,12 @@ const stopRunning = (q: Q, memberId: string) =>
  * shows what the server has.
  */
 async function pushTimer(userId: string, slug: string, memberId: string) {
-	const e = tables.time_entry;
 	const [last] = await db
 		.select({
 			taskId: e.task_id,
 			startedAt: e.started_at,
 			endedAt: e.ended_at,
+			focusUntil: e.focus_until,
 			name: tables.task.name,
 			projectId: tables.task.project_id,
 		})
@@ -68,11 +87,10 @@ async function pushTimer(userId: string, slug: string, memberId: string) {
 		.orderBy(desc(e.started_at))
 		.limit(1);
 	if (!last) return;
-	const running = !last.endedAt;
+	const focus = last.focusUntil?.getTime();
+	const running = !last.endedAt && (!focus || focus > Date.now());
 	const [total] = await db
-		.select({
-			s: sql<number>`coalesce(sum(extract(epoch from coalesce(${e.ended_at}, now()) - ${e.started_at})), 0)::int`,
-		})
+		.select({ s: SECONDS })
 		.from(e)
 		.where(eq(e.task_id, last.taskId));
 	const site = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
@@ -82,7 +100,9 @@ async function pushTimer(userId: string, slug: string, memberId: string) {
 			appOnly: true,
 			title: last.name,
 			body: running
-				? "Timer running"
+				? focus
+					? "Focusing"
+					: "Timer running"
 				: `Stopped · ${fmtDuration(total?.s ?? 0)} logged`,
 			url: `${site}/w/${slug}/p/${last.projectId}?task=${last.taskId}`,
 			tag: "zadaci-timer",
@@ -94,7 +114,10 @@ async function pushTimer(userId: string, slug: string, memberId: string) {
 				taskId: last.taskId,
 				projectId: last.projectId,
 				// the app's chronometer counts from here (patches/expo-notifications)
-				...(running && { timerFrom: String(last.startedAt.getTime()) }),
+				...(running &&
+					(focus
+						? { timerTo: String(focus) }
+						: { timerFrom: String(last.startedAt.getTime()) })),
 			},
 		},
 	]);
@@ -159,11 +182,20 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		taskName: String!
 		projectId: ID!
 		startedAt: String!
+		"when a focus session (Pomodoro) ends on its own; null for a stopwatch"
+		focusUntil: String
+	}
+
+	type FocusTotal {
+		seconds: Int!
+		sessions: Int!
 	}
 
 	extend type Workspace {
 		"the viewer's running timer in this workspace, if any"
 		myTimer: RunningTimer
+		"the viewer's focus sessions started since a moment (their local midnight, for today)"
+		myFocus(since: String!): FocusTotal!
 	}
 
 	extend type Project {
@@ -173,7 +205,7 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 
 	extend type Mutation {
 		"starts the viewer's timer on a task (stopping any other one of theirs)"
-		startTimer(slug: String!, taskId: ID!): Boolean!
+		startTimer(slug: String!, taskId: ID!, focusMinutes: Int): Boolean!
 		"stops the viewer's running timer"
 		stopTimer(slug: String!): Boolean!
 		addComment(slug: String!, taskId: ID!, text: String!): TaskComment!
@@ -489,9 +521,7 @@ export const taskExtrasResolvers = {
 		// shortcut: one query per task; only the task drawer asks for these, batch them before lists do
 		timeSpent: async (t: TaskRow) => {
 			const [row] = await db
-				.select({
-					s: sql<number>`coalesce(sum(extract(epoch from coalesce(${tables.time_entry.ended_at}, now()) - ${tables.time_entry.started_at})), 0)::int`,
-				})
+				.select({ s: SECONDS })
 				.from(tables.time_entry)
 				.where(eq(tables.time_entry.task_id, t.id));
 			return row?.s ?? 0;
@@ -507,7 +537,7 @@ export const taskExtrasResolvers = {
 				.where(
 					and(
 						eq(tables.time_entry.task_id, t.id),
-						isNull(tables.time_entry.ended_at),
+						LIVE,
 						eq(tables.workspace_members.user_id, requireUser(ctx).id),
 					),
 				);
@@ -581,24 +611,52 @@ export const taskExtrasResolvers = {
 					taskName: tables.task.name,
 					projectId: tables.task.project_id,
 					startedAt: tables.time_entry.started_at,
+					focusUntil: e.focus_until,
 				})
 				.from(tables.time_entry)
 				.innerJoin(tables.task, eq(tables.task.id, tables.time_entry.task_id))
+				.where(and(eq(tables.time_entry.member_id, w.memberId), LIVE));
+			return row
+				? {
+						...row,
+						startedAt: row.startedAt.toISOString(),
+						focusUntil: row.focusUntil?.toISOString() ?? null,
+					}
+				: null;
+		},
+		myFocus: async (w: { memberId?: string }, args: { since: string }) => {
+			const since = new Date(args.since);
+			if (!w.memberId || Number.isNaN(since.getTime()))
+				return { seconds: 0, sessions: 0 };
+			const [row] = await db
+				.select({
+					seconds: SECONDS,
+					// a session counts once it ran its full length; stopping early still logs the time
+					sessions: sql<number>`(count(*) filter (where ${ENDED} >= ${e.focus_until}))::int`,
+				})
+				.from(e)
 				.where(
 					and(
-						eq(tables.time_entry.member_id, w.memberId),
-						isNull(tables.time_entry.ended_at),
+						eq(e.member_id, w.memberId),
+						isNotNull(e.focus_until),
+						gte(e.started_at, since),
 					),
 				);
-			return row ? { ...row, startedAt: row.startedAt.toISOString() } : null;
+			return row ?? { seconds: 0, sessions: 0 };
 		},
 	},
 	Mutation: {
 		startTimer: async (
 			_: unknown,
-			args: { slug: string; taskId: string },
+			args: { slug: string; taskId: string; focusMinutes?: number | null },
 			ctx: GraphQLContext,
 		) => {
+			const minutes = args.focusMinutes;
+			if (
+				minutes != null &&
+				!(Number.isInteger(minutes) && minutes >= 1 && minutes <= 180)
+			)
+				badInput("A focus session is 1 to 180 minutes");
 			const { workspace, task } = await requireTask(
 				ctx,
 				args.slug,
@@ -611,7 +669,13 @@ export const taskExtrasResolvers = {
 				// a start at the same moment (another tab, an agent) already got the one running timer
 				await tx
 					.insert(tables.time_entry)
-					.values({ task_id: task.id, member_id: member })
+					.values({
+						task_id: task.id,
+						member_id: member,
+						focus_until: minutes
+							? sql`now() + make_interval(mins => ${minutes})`
+							: null,
+					})
 					.onConflictDoNothing();
 			});
 			waitUntil(pushTimer(requireUser(ctx).id, args.slug, member));

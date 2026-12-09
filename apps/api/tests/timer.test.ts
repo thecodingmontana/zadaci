@@ -118,3 +118,69 @@ test("myTimer is the viewer's own running timer, with its task, and none once st
 		"stopped",
 	);
 });
+
+test("a focus session ends on its own at focusUntil and counts toward today's focus", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const [a] = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { tasks { id } } }`,
+			{
+				s: slug,
+			},
+		)
+	).data?.workspace.tasks;
+	const FOCUS = `mutation($s: String!, $t: ID!, $m: Int) { startTimer(slug: $s, taskId: $t, focusMinutes: $m) }`;
+	const MINE = `query($s: String!, $since: String!) { workspace(slug: $s) { myTimer { focusUntil } myFocus(since: $since) { seconds sessions } } }`;
+	const since = new Date(Date.now() - 3600_000).toISOString();
+
+	assert.ok(
+		(await gql(owner, FOCUS, { s: slug, t: a.id, m: 0 })).errors,
+		"0 minutes",
+	);
+	await gql(owner, FOCUS, { s: slug, t: a.id, m: 25 });
+	const running = (await gql(owner, MINE, { s: slug, since })).data?.workspace;
+	assert.ok(running.myTimer.focusUntil, "a focus session says when it ends");
+	assert.equal(
+		running.myFocus.sessions,
+		0,
+		"not a session until it runs its length",
+	);
+
+	// pretend it started an hour ago: it ended after its 25 minutes, with nobody pressing Stop
+	await db
+		.update(tables.time_entry)
+		.set({
+			started_at: new Date(Date.now() - 3600_000 + 1000),
+			focus_until: new Date(Date.now() - 3600_000 + 1000 + 25 * 60_000),
+		})
+		.where(eq(tables.time_entry.task_id, a.id));
+	const done = (await gql(owner, MINE, { s: slug, since })).data?.workspace;
+	assert.equal(done.myTimer, null, "no longer running");
+	assert.deepEqual(done.myFocus, { seconds: 25 * 60, sessions: 1 });
+	assert.equal(
+		(await gql(owner, TIME, { s: slug, id: a.id })).data?.workspace.task
+			.timeSpent,
+		25 * 60,
+	);
+
+	// a stopwatch afterwards closes the old session at its end, not now
+	await gql(owner, START, { s: slug, t: a.id });
+	const [closed] = await db
+		.select()
+		.from(tables.time_entry)
+		.where(
+			and(
+				eq(tables.time_entry.task_id, a.id),
+				isNull(tables.time_entry.ended_at),
+			),
+		);
+	assert.equal(closed?.focus_until, null, "the stopwatch is the one running");
+	assert.equal(
+		(await gql(owner, MINE, { s: slug, since })).data?.workspace.myFocus
+			.sessions,
+		1,
+		"the stopwatch isn't a focus session",
+	);
+});
