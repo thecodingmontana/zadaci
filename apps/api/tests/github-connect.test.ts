@@ -267,3 +267,49 @@ test("github connect: connect your account once, then linking a repo adds, updat
 	);
 	assert.equal((await gql(owner, ACCOUNT)).data?.githubAccount, null);
 });
+
+test("the app connects GitHub through its own sign-in, and only its own person can finish", async () => {
+	const me = await makeUser("gh-app-me");
+	const other = await makeUser("gh-app-other");
+	const url = (await gql(me, `mutation { githubAppConnectUrl }`)).data
+		?.githubAppConnectUrl as string;
+	const state = new URL(url).searchParams.get("state") ?? "";
+	assert.ok(state);
+
+	// GitHub sends the browser back: no Zadaci session there, so the code goes on to the app
+	const res = await get(
+		githubCallback,
+		null,
+		`/api/github/callback?code=good&state=${encodeURIComponent(state)}`,
+	);
+	const to = location(res);
+	assert.equal(to.protocol, "zadaci:");
+	assert.equal(to.searchParams.get("code"), "good");
+
+	const FINISH = `mutation($c: String!, $s: String!) { finishGitHubConnect(code: $c, state: $s) }`;
+	// someone else's session can't use it
+	assert.equal(
+		(await gql(other, FINISH, { c: "good", s: state })).data
+			?.finishGitHubConnect,
+		"failed",
+	);
+	assert.equal(
+		(await gql(me, FINISH, { c: "good", s: state })).data?.finishGitHubConnect,
+		"account",
+	);
+	const [row] = await db
+		.select()
+		.from(tables.github_account)
+		.where(eq(tables.github_account.user_id, me.id));
+	assert.equal(row?.login, "octo");
+
+	// a cancelled approval says so
+	const none = location(
+		await get(
+			githubCallback,
+			null,
+			`/api/github/callback?state=${encodeURIComponent(state)}`,
+		),
+	);
+	assert.equal(none.searchParams.get("github"), "cancelled");
+});

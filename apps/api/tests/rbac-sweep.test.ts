@@ -33,6 +33,9 @@ const ACCOUNT_LEVEL = new Set([
 	"githubAppInstallUrl",
 	"githubAccount",
 	"disconnectGitHubAccount",
+	// connecting your own GitHub account from the app
+	"githubAppConnectUrl",
+	"finishGitHubConnect",
 	"unsplashPicked",
 	"updatePreferences",
 	"pushPublicKey",
