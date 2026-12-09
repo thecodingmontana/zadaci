@@ -14,16 +14,18 @@ A collaborative project and task manager for teams: plan work in the view that f
 ## Features
 
 - **Workspaces:** roles (Owner, Admin, Member, Guest), invites, invite links, teams, and a page for each member and team.
-- **Projects:** board, list, table, calendar, timeline, files and activity views; saved views, milestones, leads, private or workspace-wide sharing.
-- **Tasks:** subtasks, assignees, priorities, labels, dates, estimates, dependencies, repeats, comments with @mentions and reactions, attachments, time tracking and bulk edits.
+- **Projects:** board, list, table, calendar, timeline, files and activity views; saved views, milestones, leads, private or workspace-wide sharing; your own project templates; workload by week (estimated hours per person against their capacity).
+- **Tasks:** subtasks, assignees, priorities, labels, dates, estimates, dependencies, repeats, comments with @mentions and reactions, attachments, time tracking and bulk edits. Quick add fills the fields from what you type (dates, `#project`, `@person`, `!priority`).
 - **Focus and stopwatch:** a floating widget on every page: Pomodoro sessions (25/5/15, adjustable) or a stopwatch on any of your tasks, logged as time on the task, with today's focus total; the app has the same as a Focus screen with a mini clock above the tabs, and counts it in the notification bar.
 - **Across the workspace:** My Tasks, all tasks, calendar and timeline, overview, activity feed, Favorites, and an Archive to restore deleted work.
 - **Notes:** Notion-style pages with a Tiptap editor, blocks, embeds, covers, comments and live task cards.
-- **Chat:** channels, DMs, threads, project and task chats, pins, files, voice notes, live presence.
+- **Chat:** channels, DMs, threads, project and task chats, pins, files, voice notes, live presence; a per-channel switch to be notified about every message.
+- **Getting work in:** intake forms (a public link per project whose answers become tasks), email to task (a private address per person and project), and a private calendar feed (`.ics`) of your open tasks.
+- **Motivation (switched on in workspace settings):** streaks with a weekly freeze, badges, XP and levels, coins for extra accent colours, team quests with a weekly goal, and a Monday recap.
 - **Bookmarks:** links with previews, filed in shared or private collections.
 - **Command menu** (`Ctrl/⌘ K`): every page and setting, quick create, Zad, and integrations.
 - **Zad assistant:** acts with your permissions; free models or your own Claude, OpenAI, Gemini or OpenRouter key.
-- **AI agents (MCP):** connect Claude, Claude Code, Cursor, Codex or VS Code at `https://zadaci.vercel.app/api/mcp`.
+- **AI agents (MCP):** connect Claude, Claude Code, Cursor, Codex or VS Code at `https://zadaci.vercel.app/api/mcp`, and they can plan and track work in Zadaci with your permissions.
 - **GitHub:** two-way task ↔ issue sync, comments, pull requests linked by task key, and a GitHub Projects board.
 - **Live and offline:** changes appear for everyone without reloading (Supabase Realtime); offline edits wait and send when you're back.
 - **Notifications:** inbox, due reminders, a morning email digest at your hour, and push on web and Android.
@@ -35,7 +37,7 @@ A collaborative project and task manager for teams: plan work in the view that f
 
 ### Android app
 
-A native app (Expo) with the website's look and features: home, My Tasks, projects, task pages, chat, notes, bookmarks, search, Zad and settings. Data is cached on the phone, so screens open at once and work offline. Notification actions let you reply, mark a task done or mark a notification read.
+A native app (Expo) with the website's look and features: home, My Tasks, projects, task pages, chat, notes, bookmarks, favorites, search, Focus, Zad and settings. Data is cached on the phone, so screens open at once and work offline. Notification actions let you reply, mark a task done or mark a notification read. It also has a home-screen widget with today's tasks and the running timer, takes links and text shared from other apps (a link becomes a bookmark, text a task), and its icon follows your accent colour.
 
 <p>
   <img src="apps/web/public/app/home-light.webp" width="180" alt="Home" />
@@ -92,9 +94,13 @@ Every app validates its settings on start ([t3-env](https://env.t3.gg)); schemas
 | `OPENROUTER_API_KEY`, `AI_KEYS_SECRET` | no | The assistant, and encryption for people's own AI keys |
 | `AI_MODEL`, `AI_MODEL_PREFERRED`, `AI_ROTATION_PROBE`, `AI_DAILY_LIMIT`, `APP_URL` | no | Assistant model choice and limits |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_SLUG`, `GITHUB_APP_WEBHOOK_SECRET` | no | GitHub connection and the Zadaci GitHub App |
+| `GITHUB_SYNC_BUDGET_MS`, `GITHUB_SYNC_PAUSE_MS` | no | How long the hourly GitHub repair may run, and its pause between calls |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | no | Web push (`pnpm dlx web-push generate-vapid-keys`) |
+| `FIREBASE_SERVICE_ACCOUNT` | no | Push to the Android app (Firebase service account JSON) |
+| `INBOUND_EMAIL_DOMAIN`, `RESEND_WEBHOOK_SECRET` | no | Email to task (Resend receiving domain and its webhook signing secret) |
 | `UNSPLASH_ACCESS_KEY` | no | Unsplash in image pickers |
 | `CRON_SECRET` | no | Protects `/api/cron/daily` |
+| `API_PORT` | no | Local API port (default `3001`) |
 
 The Android workflow uses the repository secrets `GOOGLE_SERVICES_JSON`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` and, optionally, `SENTRY_AUTH_TOKEN`.
 
@@ -107,6 +113,8 @@ The Android workflow uses the repository secrets `GOOGLE_SERVICES_JSON`, `ANDROI
 | `pnpm test` | All tests (the API needs a database whose name contains `test`) |
 | `pnpm knip` / `pnpm boundaries` / `pnpm audit` | Unused code, import boundaries, vulnerable dependencies |
 | `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:studio` | Migrations and Drizzle Studio |
+| `pnpm db:reset` | Empty the database and apply every migration again (local only) |
+| `pnpm logs:map` | Check that API and website entry points log with evlog |
 | `pnpm changelog` | Rebuild the changelog from `feat`, `fix` and `perf` commits |
 | `pnpm images` | Make the AVIF and half-width copies of the landing screenshots |
 | `pnpm email` | Preview email templates on :3002 |
@@ -129,6 +137,7 @@ packages/
 - **Website** (Vercel, `apps/web`): rewrites `/api/*` to the API.
 - **Android:** GitHub Actions builds and releases the APK.
 - **Hourly job:** GitHub Actions calls `/api/cron/daily` for reminders, digests and GitHub repair.
+- **Keep-alive:** a daily GitHub Action pings the database so the free Supabase project isn't paused.
 
 ## Performance
 
@@ -146,6 +155,8 @@ The landing page is measured cold on a throttled phone (1.6 Mbps, 150 ms, 4× CP
 - Fonts are self-hosted, Latin-only subsets; the main font is preloaded.
 
 
+## Changelog
+
 What shipped and when lives at [/changelog](https://zadaci.vercel.app/changelog) and on the app's **What's new** page. Both read `packages/shared/src/lib/changelog.generated.ts`; run `pnpm changelog` after shipping to update it.
 
 ## Known gaps
@@ -161,7 +172,7 @@ What shipped and when lives at [/changelog](https://zadaci.vercel.app/changelog)
 
 ## Contributing
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues privately as described in [SECURITY.md](SECURITY.md).
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Working with an AI coding agent? Connect it to Zadaci's MCP server and let it track its work as tasks in your own workspace; [CLAUDE.md](CLAUDE.md) holds the rules agents follow in this repo. Report security issues privately as described in [SECURITY.md](SECURITY.md).
 
 ## Support
 
