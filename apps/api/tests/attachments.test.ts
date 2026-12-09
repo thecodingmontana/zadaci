@@ -25,6 +25,8 @@ test("a file over its size limit is refused and deleted from Cloudinary, even if
 	const realFetch = globalThis.fetch;
 	globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 		const url = String(input);
+		if (init?.method === "HEAD" && url.endsWith(".zzz"))
+			return new Response(null, { status: 404 });
 		if (init?.method === "HEAD")
 			return new Response(null, {
 				headers: {
@@ -70,6 +72,21 @@ test("a file over its size limit is refused and deleted from Cloudinary, even if
 			m: "image/png",
 		});
 		assert.ok(ok.data?.addAttachment?.id, JSON.stringify(ok.errors));
+
+		// a made-up url pointing at that file can't be measured: refused, and nothing is deleted
+		deleted.length = 0;
+		const forged = await gql(owner, ADD, {
+			s: slug,
+			t: task.id,
+			u: smallUrl.replace(/\.png$/, ".zzz"),
+			n: "x.png",
+		});
+		assert.match(forged.errors?.[0]?.message ?? "", /Couldn't check that file/);
+		assert.deepEqual(
+			deleted,
+			[],
+			"a file it couldn't measure is never deleted",
+		);
 	} finally {
 		globalThis.fetch = realFetch;
 	}
