@@ -1,3 +1,5 @@
+import { fmtDuration } from "./time";
+
 // Badges (playful Zadaci, ZAD-147): earned from real work and kept once earned.
 
 export const BADGES = [
@@ -78,4 +80,31 @@ export function newBadgesToast(earned: string[], seen: string[]) {
 				title: `${fresh.length} badges earned`,
 				desc: fresh.map((b) => b!.name).join(", "),
 			};
+}
+
+/** "Your week" in lines (the Home card and the Monday email); empty when nothing happened. */
+export function weekLines(w: {
+	tasksDone: number;
+	focusSeconds: number;
+	focusSessions: number;
+	streakDays: number | null;
+	badges: string[] | null;
+}) {
+	const lines: string[] = [];
+	if (w.tasksDone)
+		lines.push(
+			`${w.tasksDone} ${w.tasksDone === 1 ? "task" : "tasks"} finished`,
+		);
+	if (w.focusSeconds >= 60)
+		lines.push(
+			`${fmtDuration(w.focusSeconds)} of focus${w.focusSessions ? ` in ${w.focusSessions} ${w.focusSessions === 1 ? "session" : "sessions"}` : ""}`,
+		);
+	if (!lines.length) return lines;
+	if (w.streakDays) lines.push(`A ${w.streakDays}-day streak`);
+	const names = (w.badges ?? []).map((id) => badge(id)?.name).filter(Boolean);
+	if (names.length)
+		lines.push(
+			`${names.length === 1 ? "New badge" : "New badges"}: ${names.join(", ")}`,
+		);
+	return lines;
 }

@@ -287,3 +287,50 @@ test("badges: off until turned on, then earned from real work and kept", async (
 		mine.myBadges.map((b: { id: string }) => b.id),
 	);
 });
+
+test("myWeek counts the last seven days up to local midnight", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const WEEK = `query($s: String!) { workspace(slug: $s) { myWeek(tz: "UTC") { tasksDone focusSeconds focusSessions streakDays badges } } }`;
+	const [w] = await db
+		.select()
+		.from(tables.workspace)
+		.where(eq(tables.workspace.slug, slug));
+	const ws = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { memberId tasks { id } } }`,
+			{ s: slug },
+		)
+	).data?.workspace;
+	const day = 86_400_000;
+	const midnight = new Date(
+		new Date().toISOString().slice(0, 10) + "T00:00:00Z",
+	).getTime();
+	await db.insert(tables.activity).values(
+		[2, 3, 9].map((n) => ({
+			workspace_id: w!.id,
+			actor_id: owner.id,
+			kind: "task",
+			verb: "completed",
+			created_at: new Date(midnight - n * day + 3600_000),
+		})),
+	);
+	await db.insert(tables.time_entry).values({
+		task_id: ws.tasks[0].id,
+		member_id: ws.memberId,
+		started_at: new Date(midnight - day),
+		focus_until: new Date(midnight - day + 25 * 60_000),
+		ended_at: new Date(midnight - day + 30 * 60_000),
+	});
+	assert.deepEqual(
+		(await gql(owner, WEEK, { s: slug })).data?.workspace.myWeek,
+		{
+			tasksDone: 2,
+			focusSeconds: 1500,
+			focusSessions: 1,
+			streakDays: null,
+			badges: null,
+		},
+	);
+});

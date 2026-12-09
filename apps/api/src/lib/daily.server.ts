@@ -5,6 +5,7 @@ import { db, tables } from "@zadaci/db";
 import { sendEmail } from "./email.server";
 import { recordError } from "./ops.server";
 import { PREF_DEFAULTS } from "@zadaci/shared/lib/preferences";
+import { weekLines } from "@zadaci/shared/lib/badges";
 import { fromDay } from "@zadaci/shared/lib/projects";
 import { sendPushes } from "./push.server";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
@@ -53,7 +54,7 @@ export async function runDaily(now = new Date()) {
 			prefs: tables.user.preferences,
 		})
 		.from(tables.user);
-	const result = { people: 0, reminders: 0, digests: 0 };
+	const result = { people: 0, reminders: 0, digests: 0, weekly: 0 };
 	for (const person of people) {
 		const prefs = person.prefs as {
 			tz?: string;
@@ -110,8 +111,70 @@ export async function runDaily(now = new Date()) {
 				);
 			}
 		}
+		if (clock.monday && notif.email_weekly) {
+			try {
+				if (await sendWeekly(person, prefs?.tz || prefs?.autoTz || "UTC"))
+					result.weekly++;
+			} catch (error) {
+				await recordError(
+					"cron",
+					`weekly recap failed for a person: ${String(error)}`,
+				);
+			}
+		}
 	}
 	return result;
+}
+
+// Monday's recap of the person's last week, one block per workspace where something happened
+async function sendWeekly(person: Person, tz: string) {
+	// loaded here: the GraphQL modules import this one, and a top-level import would be a cycle
+	const { weekRecap } = await import("../graphql/task-extras.server");
+	const rows = await db
+		.select({
+			id: tables.workspace.id,
+			name: tables.workspace.name,
+			slug: tables.workspace.slug,
+			settings: tables.workspace.settings,
+			memberId: tables.workspace_members.id,
+		})
+		.from(tables.workspace_members)
+		.innerJoin(
+			tables.workspace,
+			eq(tables.workspace.id, tables.workspace_members.workspace_id),
+		)
+		.where(
+			and(
+				eq(tables.workspace_members.user_id, person.id),
+				isNull(tables.workspace_members.deleted_at),
+				isNull(tables.workspace.deleted_at),
+			),
+		);
+	const appUrl = (env.BETTER_AUTH_URL ?? SITE_URL).replace(/\/$/, "");
+	const workspaces = (
+		await Promise.all(
+			rows.map(async (w) => ({
+				name: w.name,
+				link: `${appUrl}/w/${w.slug}`,
+				lines: weekLines(await weekRecap(w, person.id, w.memberId, tz)),
+			})),
+		)
+	).filter((w) => w.lines.length);
+	if (!workspaces.length) return false;
+	const settingsLink = `${appUrl}/w/${rows[0]!.slug}/settings?sec=notif-email`;
+	const sent = await sendEmail(
+		person.email,
+		`Your week in Zadaci: ${workspaces[0]!.lines[0]}`,
+		createElement((await import("../emails/weekly-recap")).default, {
+			workspaces,
+			settingsLink,
+			baseUrl: SITE_URL,
+		}),
+		settingsLink,
+	);
+	if (!sent && env.RESEND_API_KEY)
+		throw new Error("the email service didn't send it");
+	return sent;
 }
 
 // which reminder a due date gets, by its distance from today in days: -1 means it went overdue yesterday

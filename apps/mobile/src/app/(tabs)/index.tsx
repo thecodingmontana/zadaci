@@ -22,6 +22,7 @@ import {
 import { Page, PageHead } from "@/workspace/shell";
 import { BadgeWatch } from "@/workspace/badges";
 import { StreakBadge } from "@/workspace/streak";
+import { WeekCard } from "@/workspace/week-card";
 import { Av, PrIcon, StatusIcon, useQ } from "@/workspace/task-bits";
 import { TaskLine } from "@/workspace/task-line";
 import { useTasks } from "@/workspace/tasks";
@@ -225,6 +226,7 @@ export default function Home() {
 					</View>
 				)}
 			</PageHead>
+			<WeekCard slug={slug} />
 			{loading && failed && (
 				<Text className="font-normal text-sm text-danger">{failed}</Text>
 			)}

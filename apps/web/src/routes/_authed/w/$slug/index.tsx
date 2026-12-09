@@ -1,5 +1,6 @@
 import { BadgeWatch } from "#/components/badges";
 import { StreakChip } from "#/components/streak";
+import { WeekCard } from "#/components/week-card";
 import { useSuspenseQuery } from "@apollo/client/react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
@@ -197,6 +198,7 @@ function Home({ slug, tasks }: { slug: string; tasks: TaskItem[] }) {
 					)}
 				</div>
 			</div>
+			<WeekCard slug={slug} />
 
 			<div className="stats" style={{ marginBottom: 16 }}>
 				<Link to="/w/$slug/projects" params={{ slug }} className="stat">

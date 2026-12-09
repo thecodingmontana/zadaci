@@ -142,7 +142,8 @@ const ICONS = {
 	// your streak on Home (workspace/streak.tsx)
 	"solar:flame-bold": "solar:flame-bold",
 	"solar:snowflake-linear": "solar:snowflake-linear",
-	// badges (lib/badges)
+	// badges (lib/badges) and the Monday "Your week" card
+	"solar:cup-star-bold": "solar:cup-star-bold",
 	"solar:stopwatch-bold": "solar:stopwatch-bold",
 	"solar:inbox-bold": "solar:inbox-bold",
 	"solar:bug-bold": "solar:bug-bold",
