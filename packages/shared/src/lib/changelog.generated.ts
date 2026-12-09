@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Check for updates through our API, which GitHub doesn't refuse with 403",
+	},
+	{
+		date: "2026-12-09",
 		kind: "faster",
 		area: "app",
 		title:
