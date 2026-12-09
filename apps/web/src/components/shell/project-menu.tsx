@@ -1,4 +1,4 @@
-import { useApolloClient, useMutation } from "@apollo/client/react";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { GitHubModal } from "#/components/projects/github-modal";
@@ -246,34 +246,7 @@ export function ProjectMenu({
 							Copy address for emailing tasks
 						</MenuItem>
 					)}
-					{canEdit && (
-						<MenuItem
-							icon="icon-[solar--clipboard-list-linear]"
-							onSelect={async () => {
-								// the link if it's on; otherwise turn it on (answers become tasks made as you)
-								const { data } = await client
-									.query({
-										query: INTAKE_FORM,
-										variables: vars,
-										fetchPolicy: "network-only",
-									})
-									.catch(() => ({ data: undefined }));
-								const url =
-									data?.workspace?.project?.intakeForm ??
-									(await client
-										.mutate({
-											mutation: SET_INTAKE_FORM,
-											variables: { ...vars, on: true },
-										})
-										.then((r) => r.data?.setIntakeForm)
-										.catch(() => null));
-								if (url) copy(url, "form link");
-								else toast.error("Couldn't turn the form on");
-							}}
-						>
-							Copy intake form link
-						</MenuItem>
-					)}
+					{canEdit && <IntakeItems slug={slug} projectId={project.id} />}
 					<MenuItem
 						icon="icon-[solar--file-download-linear]"
 						onSelect={run(exportCsv, {
@@ -414,6 +387,54 @@ export function ProjectMenu({
 					navigate({ to: "/w/$slug", params: { slug } });
 				}}
 			/>
+		</>
+	);
+}
+
+/** The intake form's menu items (mounted only while the menu is open): copy its link, turning it on
+ * first if it's off (answers become tasks made as you), and turn it off, which retires the link. */
+function IntakeItems({ slug, projectId }: { slug: string; projectId: string }) {
+	const vars = { slug, projectId };
+	const { data } = useQuery(INTAKE_FORM, {
+		variables: vars,
+		fetchPolicy: "cache-and-network",
+	});
+	const url = data?.workspace?.project?.intakeForm ?? null;
+	const [setForm] = useMutation(SET_INTAKE_FORM, {
+		refetchQueries: [{ query: INTAKE_FORM, variables: vars }],
+	});
+	return (
+		<>
+			<MenuItem
+				icon="icon-[solar--clipboard-list-linear]"
+				onSelect={async () => {
+					const link =
+						url ??
+						(await setForm({ variables: { ...vars, on: true } })
+							.then((r) => r.data?.setIntakeForm)
+							.catch(() => null));
+					if (link) copy(link, "form link");
+					else toast.error("Couldn't turn the form on");
+				}}
+			>
+				Copy intake form link
+			</MenuItem>
+			{url && (
+				<MenuItem
+					icon="icon-[solar--clipboard-remove-linear]"
+					onSelect={() =>
+						void setForm({ variables: { ...vars, on: false } })
+							.then(() =>
+								toast.success(
+									"Intake form turned off; its link no longer works",
+								),
+							)
+							.catch(() => toast.error("Couldn't turn the form off"))
+					}
+				>
+					Turn off intake form
+				</MenuItem>
+			)}
 		</>
 	);
 }
