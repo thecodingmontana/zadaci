@@ -1,0 +1,153 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a1a8758d-41be-4c84-8ef6-bf30a1e78716",
+  "prevIds": [
+    "3b2b7205-5f26-4387-b05e-4d76c57035c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_inbound_email"
+      ],
+      "writes": [
+        "s|tbl|public.app_inbound_email",
+        "n|tbl|public.app_inbound_email",
+        "e|tbl|public.app_inbound_email",
+        "n|rel|public.app_inbound_email",
+        "n|type|public.app_inbound_email",
+        "n|rel|public.app_inbound_email_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_tag",
+        "tag_workspace_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.tag_workspace_name_idx",
+        "n|idx|public.tag_workspace_name_idx",
+        "e|idx|public.tag_workspace_name_idx",
+        "n|rel|public.tag_workspace_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_tag",
+        "n|sch|public",
+        "n|col|public.app_tag.workspace_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_inbound_email",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_inbound_email",
+        "name": "email_id",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_inbound_email",
+        "name": "token",
+        "type": "varchar(24)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_inbound_email",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_tag",
+        "name": "tag_workspace_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"deleted_at\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_inbound_email",
+        "name": "app_inbound_email_pkey",
+        "columns": [
+          "email_id",
+          "token"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}
