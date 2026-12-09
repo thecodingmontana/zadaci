@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "app",
+		title: "Record and play voice notes in chat",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "app",
 		title: "Send files and photos in chat, and a conversation's details",
 	},
 	{
