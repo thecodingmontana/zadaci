@@ -37,8 +37,18 @@ const teamInput = z.object({
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function checkName(workspaceId: string, name: string, exceptId?: string) {
-	const [taken] = await db
+/** Refuses a name another team has; run in the transaction that saves it. */
+async function checkName(
+	tx: Tx,
+	workspaceId: string,
+	name: string,
+	exceptId?: string,
+) {
+	// one team save per workspace at a time, so two admins can't both take a name
+	await tx.execute(
+		sql`select pg_advisory_xact_lock(hashtext(${`teams:${workspaceId}`}))`,
+	);
+	const [taken] = await tx
 		.select({ id: tables.team.id })
 		.from(tables.team)
 		.where(
@@ -127,8 +137,8 @@ export const teamsResolvers = {
 				"manageTeams",
 			);
 			const input = parse(teamInput, args.input);
-			await checkName(workspace.id, input.name);
 			const team = await db.transaction(async (tx) => {
+				await checkName(tx, workspace.id, input.name);
 				const [team] = await tx
 					.insert(tables.team)
 					.values({
@@ -165,8 +175,8 @@ export const teamsResolvers = {
 			);
 			const team = await requireTeam(workspace.id, args.id);
 			const input = parse(teamInput, args.input);
-			await checkName(workspace.id, input.name, team.id);
 			return db.transaction(async (tx) => {
+				await checkName(tx, workspace.id, input.name, team.id);
 				const [updated] = await tx
 					.update(tables.team)
 					.set({

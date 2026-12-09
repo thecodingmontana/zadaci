@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
 import {
@@ -34,9 +34,14 @@ export const labelsTypeDefs = /* GraphQL */ `
 	}
 `;
 
-const customLabels = async (workspaceId: string): Promise<Label[]> =>
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const customLabels = async (
+	workspaceId: string,
+	q: typeof db | Tx = db,
+): Promise<Label[]> =>
 	(
-		await db
+		await q
 			.select({
 				id: tables.tag.id,
 				name: tables.tag.name,
@@ -102,28 +107,29 @@ export const labelsResolvers = {
 				args.slug,
 				"workspaceContent",
 			);
-			const all = await workspaceLabels(workspace.id);
-			const same = all.find((l) => l.name.toLowerCase() === name.toLowerCase());
-			if (same) return same;
-			if (all.length >= LABELS.length + 50)
-				badInput("A workspace can have up to 50 labels of its own");
-			// no colour picked: the next in the palette after the last label made
-			const pick =
-				color ??
-				LABEL_COLORS[(all.length - LABELS.length) % LABEL_COLORS.length];
-			// shortcut: two adds at once at 49 labels can both pass the cap; harmless, lock if it matters
-			const [row] = await db
-				.insert(tables.tag)
-				.values({ workspace_id: workspace.id, name, color: pick })
-				.onConflictDoNothing()
-				.returning({ id: tables.tag.id });
-			if (row) return { id: row.id, name, c: labelColor(pick) };
-			// someone added the same name a moment ago (the unique index kept one): that's it
-			const made = (await workspaceLabels(workspace.id)).find(
-				(l) => l.name.toLowerCase() === name.toLowerCase(),
-			);
-			if (!made) badInput("Couldn't add the label");
-			return made;
+			return db.transaction(async (tx) => {
+				// one new label per workspace at a time, so the name check and the cap both hold
+				await tx.execute(
+					sql`select pg_advisory_xact_lock(hashtext(${`labels:${workspace.id}`}))`,
+				);
+				const all = [...LABELS, ...(await customLabels(workspace.id, tx))];
+				const same = all.find(
+					(l) => l.name.toLowerCase() === name.toLowerCase(),
+				);
+				if (same) return same;
+				if (all.length >= LABELS.length + 50)
+					badInput("A workspace can have up to 50 labels of its own");
+				// no colour picked: the next in the palette after the last label made
+				const pick =
+					color ??
+					LABEL_COLORS[(all.length - LABELS.length) % LABEL_COLORS.length];
+				const [row] = await tx
+					.insert(tables.tag)
+					.values({ workspace_id: workspace.id, name, color: pick })
+					.returning({ id: tables.tag.id });
+				if (!row) badInput("Couldn't add the label");
+				return { id: row.id, name, c: labelColor(pick) };
+			});
 		},
 	},
 };
