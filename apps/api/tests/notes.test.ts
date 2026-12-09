@@ -428,6 +428,16 @@ test("audit: pages of a deleted project are hidden, and copying needs edit right
 		"BAD_USER_INPUT",
 	);
 	assert.equal((await list(member, slug)).length, 0);
+	const found = await gql(
+		member,
+		`query($s: String!) { search(slug: $s, q: "Specs") { notes { id } } }`,
+		{ s: slug },
+	);
+	assert.deepEqual(
+		found.data?.search.notes,
+		[],
+		"search doesn't show it either",
+	);
 });
 
 test("mentioning someone in a page tells them once, and only if they can see the page", async () => {

@@ -354,6 +354,8 @@ export function projectScope(
 			.where(
 				and(
 					eq(tables.project.workspace_id, w.id),
+					// a deleted project's pages, tasks and files are out of sight (search too)
+					isNull(tables.project.deleted_at),
 					or(
 						can(w.role, "viewAllProjects", w.settings)
 							? eq(tables.project.access, "workspace")
