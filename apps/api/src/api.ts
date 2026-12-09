@@ -19,6 +19,7 @@ import { handlers as githubRepo } from "./routes/api/github-repo";
 import { handlers as graphql } from "./routes/api/graphql";
 import { handlers as mcp } from "./routes/api/mcp";
 import { handlers as uploadImage } from "./routes/api/upload/image";
+import { handlers as releases } from "./routes/api/releases";
 import { handlers as version } from "./routes/api/version";
 import { handlers as inboundEmailRoute } from "./routes/api/inbound-email";
 import { handlers as calendarFeed } from "./routes/api/calendar";
@@ -57,6 +58,7 @@ const ROUTES: [string, Handlers][] = [
 	["/api/github/:projectId", githubWebhook],
 	["/api/inbound-email", inboundEmailRoute],
 	["/api/intake/:token", intake],
+	["/api/releases", releases],
 	["/api/version", version],
 	["/.well-known/oauth-authorization-server", authServer],
 	["/.well-known/oauth-authorization-server/*", authServerSuffixed],

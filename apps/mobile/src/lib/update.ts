@@ -5,15 +5,16 @@ import * as IntentLauncher from "expo-intent-launcher";
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
 import { downloadNotice } from "../../modules/update-service";
+import { SITE_URL } from "./config";
 import { type Update, updateFrom } from "./releases";
 import * as SecureStore from "./storage";
 import { timeLeft } from "./time-left";
 
 export type { Update } from "./releases";
 
-// recent releases, enough to cover any version someone skipped
-const RELEASES =
-	"https://api.github.com/repos/thecodingmontana/zadaci/releases?per_page=30";
+// recent releases, enough to cover any version someone skipped, through our API: GitHub
+// refuses (403) phones on a busy carrier address after 60 checks an hour
+const RELEASES = `${SITE_URL}/api/releases`;
 const LATER_KEY = "zadaci.update-later";
 
 /**
@@ -30,7 +31,7 @@ export async function checkForUpdate(): Promise<Update | null> {
 		cache: "no-store",
 	});
 	// a failed check keeps whatever update is already known
-	if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+	if (!res.ok) throw new Error(`The update server answered ${res.status}`);
 	return updateFrom(await res.json(), installed);
 }
 
@@ -130,7 +131,7 @@ function syncNotice(update: Update, download: Download) {
 	else downloadNotice.progress(title, text, percent);
 }
 
-// at most this often: GitHub allows 60 unauthenticated checks an hour
+// at most this often: no need to ask more, the list changes a few times a day
 const MIN_CHECK_GAP_MS = 60_000;
 let lastCheck = 0;
 
