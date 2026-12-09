@@ -77,6 +77,8 @@ export default function NewTask() {
 	);
 	// opened from "New task" or a group's "Add task": who it's for, and the group's date or status
 	const prefill = useLocalSearchParams<{
+		/** text shared into Zadaci from another app (app/share.tsx) */
+		title?: string;
 		projectId?: string;
 		status?: string;
 		assigneeId?: string;
@@ -86,7 +88,7 @@ export default function NewTask() {
 		projectId = prefill.projectId ?? "",
 		status = prefill.status ?? "todo",
 	) => ({
-		title: "",
+		title: prefill.title ?? "",
 		description: "",
 		projectId,
 		status,
