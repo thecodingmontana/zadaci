@@ -14,6 +14,8 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
+import { staleTasks } from "@/lib/db";
+import { useOwner } from "@/lib/use-data";
 import { ConfirmModal } from "@/settings/confirm";
 import { Sheet } from "@/workspace/sheet";
 import { useQ } from "@/workspace/task-bits";
@@ -44,6 +46,15 @@ export function TaskMenu({
 	const q = useQ();
 	const [deleting, setDeleting] = useState(false);
 	const done = t.status === "completed";
+	const owner = useOwner();
+	// an Undo that fails says so, and one that works puts the task back in its lists at once
+	const undo = (send: () => Promise<unknown>, what: string) =>
+		void send()
+			.then(() => (owner ? staleTasks(owner, slug, [t.projectId]) : undefined))
+			.then(() => toast.success(`Restored “${t.name}”`))
+			.catch((error: Error) =>
+				toast.error(`Couldn't ${what} the task`, { desc: error.message }),
+			);
 	const run = (job: () => void) => () => {
 		onClose();
 		job();
@@ -95,11 +106,11 @@ export function TaskMenu({
 					action: {
 						label: "Undo",
 						onClick: () =>
-							void graphql(ARCHIVE_TASK, {
-								slug,
-								id: t.id,
-								archived: false,
-							}).catch(() => {}),
+							undo(
+								() =>
+									graphql(ARCHIVE_TASK, { slug, id: t.id, archived: false }),
+								"unarchive",
+							),
 					},
 				});
 				// an archived task leaves every list: back to where it was opened from
@@ -124,7 +135,10 @@ export function TaskMenu({
 				action: {
 					label: "Undo",
 					onClick: () =>
-						void graphql(RESTORE_TASKS, { slug, ids: [t.id] }).catch(() => {}),
+						undo(
+							() => graphql(RESTORE_TASKS, { slug, ids: [t.id] }),
+							"restore",
+						),
 				},
 			});
 			if (router.canGoBack()) router.back();
