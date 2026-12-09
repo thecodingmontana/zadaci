@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "new",
+		area: "app",
+		title: "Project menu, full task menu on rows and cards, chat page",
+	},
+	{
+		date: "2026-12-09",
 		kind: "fixed",
 		area: "app",
 		title:
