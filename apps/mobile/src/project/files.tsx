@@ -31,6 +31,7 @@ import {
 import { hasRight, type ProjectRight } from "@zadaci/shared/lib/permissions";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
+import { ImageViewer } from "@/image-viewer";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useEdit, useQuery } from "@/lib/query";
@@ -466,6 +467,8 @@ function FilePreview({
 }) {
 	const q = useQ();
 	const k = f ? FILE_TYPES[fileKind(f.name)] : null;
+	// the url shown full screen, so another file opening later starts closed
+	const [viewing, setViewing] = useState<string | null>(null);
 	return (
 		<Modal
 			transparent
@@ -494,9 +497,13 @@ function FilePreview({
 							</Text>
 						</View>
 						<Pressable
-							accessibilityRole="link"
+							accessibilityRole={
+								fileKind(f.name) === "img" ? "imagebutton" : "link"
+							}
 							accessibilityLabel={`Open ${f.name}`}
-							onPress={() => open(f)}
+							onPress={() =>
+								fileKind(f.name) === "img" ? setViewing(f.url) : open(f)
+							}
 							className="overflow-hidden rounded-xl border border-border"
 							style={{ aspectRatio: 16 / 9, backgroundColor: q.surface2 }}
 						>
@@ -541,6 +548,11 @@ function FilePreview({
 					</View>
 				)}
 			</View>
+			<ImageViewer
+				url={viewing && viewing === f?.url ? viewing : null}
+				name={f?.name ?? ""}
+				onClose={() => setViewing(null)}
+			/>
 		</Modal>
 	);
 }
