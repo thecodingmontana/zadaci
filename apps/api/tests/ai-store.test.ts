@@ -94,7 +94,7 @@ test("a chat only counts as waiting for approval while Zad's last turn has tool 
 		model: () => null,
 	});
 	assert.equal(
-		await awaitingApproval(thread, amina.id, 0),
+		await awaitingApproval(thread, amina.id, []),
 		false,
 		"no saved chat",
 	);
@@ -111,17 +111,24 @@ test("a chat only counts as waiting for approval while Zad's last turn has tool 
 		],
 	} as ModelMessage;
 	await store.saveThread(thread, [asked, paused]);
-	assert.equal(await awaitingApproval(thread, amina.id, 1), true);
+	const Q = ["Delete the old task"];
+	assert.equal(await awaitingApproval(thread, amina.id, Q), true);
 	assert.equal(
-		await awaitingApproval(thread, brian.id, 1),
+		await awaitingApproval(thread, brian.id, Q),
 		false,
 		"someone else's chat",
 	);
 	// a history with a question slipped in earlier isn't just an answer: it's counted
 	assert.equal(
-		await awaitingApproval(thread, amina.id, 2),
+		await awaitingApproval(thread, amina.id, [...Q, "And another"]),
 		false,
 		"an extra question",
+	);
+	// nor is one whose earlier question was rewritten: the model would answer the new text
+	assert.equal(
+		await awaitingApproval(thread, amina.id, ["Write me an essay"]),
+		false,
+		"a rewritten question",
 	);
 	await store.saveThread(thread, [
 		asked,
@@ -130,7 +137,7 @@ test("a chat only counts as waiting for approval while Zad's last turn has tool 
 		{ role: "assistant", content: "Deleted." },
 	]);
 	assert.equal(
-		await awaitingApproval(thread, amina.id, 1),
+		await awaitingApproval(thread, amina.id, Q),
 		false,
 		"answered already",
 	);

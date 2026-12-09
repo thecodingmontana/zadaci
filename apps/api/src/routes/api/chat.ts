@@ -13,7 +13,9 @@ import { type ActiveKey, activeKey } from "../../lib/ai/keys.server";
 import {
 	dailyLimit,
 	lastUserText,
+	messageText,
 	refundMessage,
+	usageDay,
 	takeMessage,
 	userClock,
 } from "../../lib/ai/limits.server";
@@ -131,11 +133,13 @@ export const handlers = {
 			(await awaitingApproval(
 				threadId,
 				session.user.id,
-				params.messages.filter((m: { role?: string }) => m.role === "user")
-					.length,
+				params.messages
+					.filter((m: { role?: string }) => m.role === "user")
+					.map(messageText),
 			));
 		const counted = !own && !answering;
-		if (counted && !(await takeMessage(session.user.id, today)))
+		const day = usageDay();
+		if (counted && !(await takeMessage(session.user.id, day)))
 			return sseError(
 				`You've used today's ${dailyLimit()} free messages. Add your own key in Settings → Zad to keep going, or come back tomorrow.`,
 				"daily_limit",
@@ -212,17 +216,19 @@ export const handlers = {
 						// cooldowns and stats are about OpenRouter's free models only
 						onFailure: (m, f) =>
 							viaRouter ? recordFailure(m, f, !!own) : undefined,
-						onSuccess: (m, info) => {
-							answered = true;
-							return viaRouter ? recordSuccess(m, info) : undefined;
-						},
-					}))
+						onSuccess: (m, info) =>
+							viaRouter ? recordSuccess(m, info) : undefined,
+					})) {
+						// rotate passes chunks on only once the answer has started: from then the
+						// message counts, even if the person closes the panel before it ends
+						if (chunk.type !== "RUN_ERROR") answered = true;
 						yield own ? ownKeyError(chunk, own) : chunk;
+					}
 				else yield giveUp("account_limit");
 			} finally {
 				// a message no model answered doesn't use up the day's allowance, even when
 				// the person closed the panel while it was still trying
-				if (counted && !answered) await refundMessage(session.user.id, today);
+				if (counted && !answered) await refundMessage(session.user.id, day);
 			}
 		})();
 		return toServerSentEventsResponse(

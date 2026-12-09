@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { checkKey, keyHint, sealKey } from "../lib/ai/keys.server";
-import { dailyLimit, usedToday, userClock } from "../lib/ai/limits.server";
+import { dailyLimit, usageDay, usedToday } from "../lib/ai/limits.server";
 import { modelFor, providerOf } from "@zadaci/shared/lib/ai/providers";
 import { takeAllowance } from "../lib/rate-limit.server";
 import {
@@ -71,13 +71,12 @@ async function status(userId: string) {
 		})
 		.from(tables.ai_user_key)
 		.where(eq(tables.ai_user_key.user_id, userId));
-	const { today } = await userClock(userId);
 	return {
 		keys: keys.map((k) => {
 			const provider = providerOf(k.provider);
 			return { ...k, model: provider ? modelFor(provider, k.model) : k.model };
 		}),
-		used: await usedToday(userId, today),
+		used: await usedToday(userId, usageDay()),
 		limit: dailyLimit(),
 	};
 }

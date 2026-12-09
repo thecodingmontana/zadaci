@@ -22,6 +22,9 @@ export async function userClock(userId: string) {
 	return { timeZone, today: localClock(timeZone, new Date()).day };
 }
 
+/** The day a message counts on: UTC, so changing your time zone can't start a fresh day. */
+export const usageDay = (now = new Date()) => now.toISOString().slice(0, 10);
+
 /** Messages used today on the shared key. */
 export async function usedToday(userId: string, day: string) {
 	const [row] = await db
@@ -59,18 +62,13 @@ export async function refundMessage(userId: string, day: string) {
 		);
 }
 
-/** The text of the newest message, whatever shape the browser sent it in. */
-export function lastUserText(messages: unknown[]) {
-	const last = messages.at(-1) as
-		| {
-				role?: string;
-				content?: unknown;
-				parts?: { type: string; content?: unknown }[];
-		  }
+/** A message's text, whatever shape it comes in (the browser's parts, or a saved model message). */
+export function messageText(m: unknown) {
+	const msg = m as
+		| { content?: unknown; parts?: { type: string; content?: unknown }[] }
 		| undefined;
-	if (last?.role !== "user") return null;
-	if (typeof last.content === "string") return last.content;
-	const parts = last.parts ?? (Array.isArray(last.content) ? last.content : []);
+	if (typeof msg?.content === "string") return msg.content;
+	const parts = msg?.parts ?? (Array.isArray(msg?.content) ? msg.content : []);
 	return parts
 		.map((p: { type?: string; content?: unknown; text?: unknown }) =>
 			typeof p.content === "string"
@@ -80,4 +78,11 @@ export function lastUserText(messages: unknown[]) {
 					: "",
 		)
 		.join("");
+}
+
+/** The text of the newest message, whatever shape the browser sent it in. */
+export function lastUserText(messages: unknown[]) {
+	const last = messages.at(-1) as { role?: string } | undefined;
+	if (last?.role !== "user") return null;
+	return messageText(last);
 }
