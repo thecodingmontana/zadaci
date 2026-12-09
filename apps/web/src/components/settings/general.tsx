@@ -17,6 +17,7 @@ import {
 	setAppearance,
 	useAppearance,
 } from "#/lib/appearance";
+import { CAPACITIES, DEFAULT_CAPACITY } from "@zadaci/shared/lib/workload";
 import { can } from "@zadaci/shared/lib/permissions";
 import { SHOP_ACCENTS, type ShopItem } from "@zadaci/shared/lib/xp";
 import {
@@ -383,6 +384,34 @@ export function WorkspaceSection({ slug, workspace, title }: SectionProps) {
 								.catch(() => {})
 						}
 						label="Team quest"
+						disabled={!canAdmin}
+					/>
+				</SRow>
+				<SRow
+					t="Weekly capacity"
+					d="Hours a person can take on each week. Workload on Overview flags anyone whose estimates go over it."
+				>
+					<Select
+						value={String(workspace.settings.capacity ?? DEFAULT_CAPACITY)}
+						options={CAPACITIES.map((h) => [String(h), `${h} hours`] as const)}
+						onChange={(v) =>
+							toast
+								.promise(
+									updateWorkspace({
+										variables: {
+											slug,
+											input: { settings: { capacity: Number(v) } },
+										},
+									}),
+									{
+										loading: "Saving…",
+										success: `Capacity: ${v} hours a week`,
+										error: "Couldn't save that",
+									},
+								)
+								.catch(() => {})
+						}
+						label="Weekly capacity"
 						disabled={!canAdmin}
 					/>
 				</SRow>

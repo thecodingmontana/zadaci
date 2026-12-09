@@ -342,6 +342,7 @@ export type SettingsData = {
 					badges: boolean;
 					xp: boolean;
 					quest: number;
+					capacity?: number;
 					permOverrides?: Record<string, string[]>;
 				};
 				projectCount: number;
@@ -1182,6 +1183,7 @@ export const PROJECTS: TypedDocumentNode<
 			settings: {
 				permCreate: boolean;
 				permGuests: boolean;
+				capacity?: number;
 				permOverrides?: Record<string, string[]>;
 			};
 			projects: ProjectSummary[];

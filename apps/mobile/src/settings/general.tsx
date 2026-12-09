@@ -14,6 +14,7 @@ import {
 	UPDATE_WORKSPACE,
 	WORKSPACES,
 } from "@zadaci/shared/graphql/operations";
+import { CAPACITIES, DEFAULT_CAPACITY } from "@zadaci/shared/lib/workload";
 import { can } from "@zadaci/shared/lib/permissions";
 import { SHOP_ACCENTS, type ShopItem } from "@zadaci/shared/lib/xp";
 import {
@@ -430,6 +431,39 @@ export function WorkspaceSection({
 									([k]) => k === String(workspace.settings.quest ?? 0),
 								)?.[1]
 							}
+						</Text>
+					)}
+				</SRow>
+				<SRow
+					t="Weekly capacity"
+					d="Hours a person can take on each week. Workload on Overview flags anyone whose estimates go over it."
+				>
+					{canAdmin ? (
+						<Select
+							value={String(workspace.settings.capacity ?? DEFAULT_CAPACITY)}
+							options={CAPACITIES.map(
+								(h) => [String(h), `${h} hours`] as const,
+							)}
+							label="Weekly capacity"
+							onChange={(v) =>
+								toast
+									.promise(
+										graphql(UPDATE_WORKSPACE, {
+											slug,
+											input: { settings: { capacity: Number(v) } },
+										}).then(() => reload()),
+										{
+											loading: "Saving…",
+											success: `Capacity: ${v} hours a week`,
+											error: "Couldn't save that",
+										},
+									)
+									.catch(() => {})
+							}
+						/>
+					) : (
+						<Text className="text-sm text-muted">
+							{workspace.settings.capacity ?? DEFAULT_CAPACITY} hours
 						</Text>
 					)}
 				</SRow>

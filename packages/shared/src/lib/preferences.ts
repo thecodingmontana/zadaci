@@ -160,6 +160,8 @@ export const workspaceSettingsPatch = z
 		xp: z.boolean(),
 		// playful Zadaci: the team's weekly goal of tasks to close, 0 = off
 		quest: z.number().int().min(0).max(1000),
+		// Workload on Overview: hours a person can take on each week
+		capacity: z.number().int().min(1).max(168),
 		// custom role permissions: permission key -> roles allowed (see lib/permissions)
 		permOverrides: z
 			.record(
@@ -180,6 +182,7 @@ export const WS_SETTINGS_DEFAULTS = {
 	badges: false,
 	xp: false,
 	quest: 0,
+	capacity: 40,
 	permOverrides: {} as Record<string, string[]>,
 };
 
