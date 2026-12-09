@@ -1,14 +1,22 @@
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
+import { useThemeColor } from "heroui-native";
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
 	ARCHIVE_TASK,
 	DELETE_TASKS,
 	DUPLICATE_TASK,
 	RESTORE_TASKS,
+	type ProjectSummary,
+	type SettingsMember,
+	type TaskItem,
+	type TaskPatch,
 	TOGGLE_TASK_FAVORITE,
 } from "@zadaci/shared/graphql/operations";
+import { hasRight } from "@zadaci/shared/lib/permissions";
+import { PRIORITIES, TASK_STATUSES } from "@zadaci/shared/lib/tasks";
 import { slugify } from "@zadaci/shared/lib/onboarding";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
@@ -18,8 +26,10 @@ import { staleTasks } from "@/lib/db";
 import { useOwner } from "@/lib/use-data";
 import { ConfirmModal } from "@/settings/confirm";
 import { Sheet } from "@/workspace/sheet";
-import { useQ } from "@/workspace/task-bits";
-import type { TaskCtx } from "./task-fields";
+import { openChatFor } from "@/chat/open-for";
+import { projectColor } from "@/workspace/parts";
+import { Av, PrIcon, StatusIcon, useQ } from "@/workspace/task-bits";
+import { useTaskView } from "./context";
 
 /** The task's link on the website, as the website's "Copy link". */
 export const taskLink = (slug: string, t: { id: string; projectId: string }) =>
@@ -32,18 +42,45 @@ const copy = (text: string, what: string) =>
 	);
 
 /**
- * The task "…" menu (website task-menu.tsx), as a bottom sheet. Status, assignees, priority and
- * project are the rows on the page itself, so the menu keeps the rest.
+ * The task "…" menu (website task-menu.tsx), as a bottom sheet: on the task page, and on every
+ * row and card of the task views. Status, assignees, priority and project open a list of their
+ * own, as the website's submenus.
  */
 export function TaskMenu({
 	slug,
 	t,
 	editable,
+	members,
+	projects,
 	save,
 	change,
 	onClose,
-	onChat,
-}: TaskCtx & { onClose: () => void; onChat: () => void }) {
+	onGone = () => router.canGoBack() && router.back(),
+	onRename,
+	inModal,
+}: {
+	slug: string;
+	t: TaskItem;
+	editable: boolean;
+	members: SettingsMember[];
+	projects: ProjectSummary[];
+	save: (task: TaskItem, patch: TaskPatch) => Promise<void>;
+	/** sends a change; `edit` shows it at once where the caller can */
+	change: (
+		send: () => Promise<unknown>,
+		edit?: (t: TaskItem) => void,
+	) => Promise<void>;
+	onClose: () => void;
+	/** archived or deleted: the task page goes back, a list just loses the row */
+	onGone?: () => void;
+	/** a row's title can be renamed where it is */
+	onRename?: () => void;
+	/** opened from a row: over the whole screen, not just the view it's in */
+	inModal?: boolean;
+}) {
+	const [pick, setPick] = useState<
+		"status" | "assign" | "priority" | "project" | null
+	>(null);
 	const q = useQ();
 	const [deleting, setDeleting] = useState(false);
 	const done = t.status === "completed";
@@ -115,7 +152,7 @@ export function TaskMenu({
 					},
 				});
 				// an archived task leaves every list: back to where it was opened from
-				if (router.canGoBack()) router.back();
+				onGone();
 			})
 			.catch((error: Error) =>
 				toast.update(id, {
@@ -142,7 +179,7 @@ export function TaskMenu({
 						),
 				},
 			});
-			if (router.canGoBack()) router.back();
+			onGone();
 		} catch (error) {
 			toast.update(id, {
 				title: "Couldn't delete the task",
@@ -151,6 +188,64 @@ export function TaskMenu({
 			});
 		}
 	};
+
+	const set = (patch: TaskPatch) => run(() => void save(t, patch));
+	const options = (which: NonNullable<typeof pick>): Option[] =>
+		which === "status"
+			? TASK_STATUSES.map((x) => ({
+					key: x.id,
+					label: x.name,
+					lead: <StatusIcon status={x.id} />,
+					on: t.status === x.id,
+					onPress: set({ status: x.id }),
+				}))
+			: which === "priority"
+				? PRIORITIES.map((x) => ({
+						key: x.id,
+						label: x.name,
+						lead: <PrIcon p={x.id} />,
+						on: t.priority === x.id,
+						onPress: set({ priority: x.id }),
+					}))
+				: which === "assign"
+					? [
+							{
+								key: "none",
+								label: "Unassigned",
+								lead: <Av name="" empty />,
+								on: !t.assigneeIds.length,
+								onPress: set({ assigneeIds: [] }),
+							},
+							...members.map((m) => ({
+								key: m.id,
+								label: m.isMe ? `${m.name} (you)` : m.name,
+								lead: <Av name={m.name} image={m.image} />,
+								on: t.assigneeIds.includes(m.id),
+								// more than one person can have a task: each tap adds or takes off
+								onPress: set({
+									assigneeIds: t.assigneeIds.includes(m.id)
+										? t.assigneeIds.filter((id) => id !== m.id)
+										: [...t.assigneeIds, m.id],
+								}),
+							})),
+						]
+					: projects
+							.filter(
+								(p) => p.status !== "complete" && hasRight(p.myAccess, "edit"),
+							)
+							.map((p) => ({
+								key: p.id,
+								label: p.title,
+								lead: (
+									<View
+										className="size-2.5 rounded-full"
+										style={{ backgroundColor: projectColor(p.color) }}
+									/>
+								),
+								on: t.projectId === p.id,
+								onPress:
+									p.id === t.projectId ? onClose : set({ projectId: p.id }),
+							}));
 
 	const items: {
 		icon: IconName;
@@ -172,6 +267,44 @@ export function TaskMenu({
 					},
 				]
 			: []),
+		...(editable
+			? [
+					...(onRename
+						? [
+								{
+									icon: "solar:pen-linear" as IconName,
+									label: "Rename",
+									onPress: run(onRename),
+								},
+							]
+						: []),
+					{
+						icon: "solar:record-circle-linear" as IconName,
+						label: "Status…",
+						onPress: () => setPick("status"),
+						gap: true,
+					},
+					{
+						icon: "solar:user-linear" as IconName,
+						label: "Assign to…",
+						onPress: () => setPick("assign"),
+					},
+					{
+						icon: "solar:chart-2-linear" as IconName,
+						label: "Priority…",
+						onPress: () => setPick("priority"),
+					},
+					...(t.parentId
+						? []
+						: [
+								{
+									icon: "solar:folder-path-connect-linear" as IconName,
+									label: "Move to project…",
+									onPress: () => setPick("project"),
+								},
+							]),
+				]
+			: []),
 		{
 			icon: "solar:star-linear",
 			label: t.isFavorite ? "Remove from favorites" : "Add to favorites",
@@ -181,7 +314,9 @@ export function TaskMenu({
 		{
 			icon: "solar:chat-round-dots-linear",
 			label: "Open chat",
-			onPress: run(onChat),
+			onPress: run(() =>
+				openChatFor({ kind: "task", id: t.id, title: t.name }),
+			),
 		},
 		{
 			icon: "solar:link-linear",
@@ -225,34 +360,53 @@ export function TaskMenu({
 			: []),
 	];
 
+	const sheet = (
+		<Sheet title={t.key || "Task"} onClose={onClose}>
+			{pick ? (
+				<Picker
+					title={PICK_TITLE[pick]}
+					options={options(pick)}
+					onBack={() => setPick(null)}
+				/>
+			) : (
+				<View className="px-4 pb-2">
+					{items.map((it) => (
+						<Pressable
+							key={it.label}
+							accessibilityRole="button"
+							onPress={it.onPress}
+							className={`min-h-12 flex-row items-center gap-3 ${it.gap ? "mt-1 border-t border-border" : ""}`}
+						>
+							<Icon
+								name={it.icon}
+								size={18}
+								color={it.danger ? q.red : q.text2}
+							/>
+							<Text
+								className="font-normal text-base text-foreground"
+								style={it.danger ? { color: q.red } : undefined}
+							>
+								{it.label}
+							</Text>
+						</Pressable>
+					))}
+				</View>
+			)}
+		</Sheet>
+	);
+
 	return (
 		<>
-			{!deleting && (
-				<Sheet title={t.key || "Task"} onClose={onClose}>
-					<View className="px-4 pb-2">
-						{items.map((it) => (
-							<Pressable
-								key={it.label}
-								accessibilityRole="button"
-								onPress={it.onPress}
-								className={`min-h-12 flex-row items-center gap-3 ${it.gap ? "mt-1 border-t border-border" : ""}`}
-							>
-								<Icon
-									name={it.icon}
-									size={18}
-									color={it.danger ? q.red : q.text2}
-								/>
-								<Text
-									className="font-normal text-base text-foreground"
-									style={it.danger ? { color: q.red } : undefined}
-								>
-									{it.label}
-								</Text>
-							</Pressable>
-						))}
-					</View>
-				</Sheet>
-			)}
+			{!deleting &&
+				(inModal ? (
+					<Modal transparent animationType="none" onRequestClose={onClose}>
+						<GestureHandlerRootView style={{ flex: 1 }}>
+							{sheet}
+						</GestureHandlerRootView>
+					</Modal>
+				) : (
+					sheet
+				))}
 			<ConfirmModal
 				open={deleting}
 				onOpenChange={(open) => {
@@ -266,5 +420,95 @@ export function TaskMenu({
 				onConfirm={remove}
 			/>
 		</>
+	);
+}
+
+const PICK_TITLE = {
+	status: "Status",
+	assign: "Assign to",
+	priority: "Priority",
+	project: "Move to project",
+};
+
+type Option = {
+	key: string;
+	label: string;
+	lead: React.ReactNode;
+	on: boolean;
+	onPress: () => void;
+};
+
+/** One of the menu's lists (the website's submenus): a tick on the current one. */
+function Picker({
+	title,
+	options,
+	onBack,
+}: {
+	title: string;
+	options: Option[];
+	onBack: () => void;
+}) {
+	const q = useQ();
+	const accent = useThemeColor("accent");
+	return (
+		<View className="px-4 pb-2">
+			<Pressable
+				accessibilityRole="button"
+				accessibilityLabel="Back to the menu"
+				onPress={onBack}
+				className="min-h-11 flex-row items-center gap-2 border-b border-border"
+			>
+				<Icon name="chevronLeft" size={16} color={q.text2} />
+				<Text className="font-medium text-sm text-foreground">{title}</Text>
+			</Pressable>
+			<ScrollView style={{ maxHeight: 360 }}>
+				{options.map((o) => (
+					<Pressable
+						key={o.key}
+						accessibilityRole="menuitem"
+						accessibilityState={{ checked: o.on }}
+						onPress={o.onPress}
+						className="min-h-12 flex-row items-center gap-3"
+					>
+						<View className="w-5 items-center">{o.lead}</View>
+						<Text
+							numberOfLines={1}
+							className="flex-1 font-normal text-base text-foreground"
+						>
+							{o.label}
+						</Text>
+						{o.on && <Icon name="tick" size={16} color={accent} />}
+					</Pressable>
+				))}
+			</ScrollView>
+		</View>
+	);
+}
+
+/** A row's or card's menu in the task views (their … or a long press). */
+export function RowTaskMenu({
+	t,
+	onClose,
+	onRename,
+}: {
+	t: TaskItem;
+	onClose: () => void;
+	onRename?: () => void;
+}) {
+	const v = useTaskView();
+	return (
+		<TaskMenu
+			slug={v.slug}
+			t={t}
+			editable={v.canEdit(t.projectId)}
+			members={v.members}
+			projects={v.projects}
+			save={v.update}
+			change={(send) => send().then(() => v.reload())}
+			onGone={() => void v.reload()}
+			onClose={onClose}
+			onRename={onRename}
+			inModal
+		/>
 	);
 }

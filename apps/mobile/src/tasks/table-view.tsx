@@ -35,6 +35,7 @@ import {
 	useAssigneeItems,
 } from "./cells";
 import { useTaskView } from "./context";
+import { RowTaskMenu } from "./task-menu";
 import { Refresh } from "@/workspace/refresh";
 
 // The Table view (the website's tasks/table-view.tsx): a spreadsheet of tasks, scrolled sideways,
@@ -280,6 +281,7 @@ function Cell({
 	const editable = canEdit(t.projectId);
 	const labelPick = useLabelPick(t.labels, (labels) => update(t, { labels }));
 	const [renaming, setRenaming] = useState(false);
+	const [menu, setMenu] = useState(false);
 	const [title, setTitle] = useState(t.name);
 	switch (col) {
 		case "title":
@@ -300,13 +302,9 @@ function Cell({
 			) : (
 				<Pressable
 					accessibilityRole="link"
-					accessibilityHint={editable ? "Hold to rename" : undefined}
+					accessibilityHint="Hold for options"
 					onPress={() => openTask(t.id)}
-					onLongPress={() => {
-						if (!editable) return;
-						setTitle(t.name);
-						setRenaming(true);
-					}}
+					onLongPress={() => setMenu(true)}
 					className={CELL}
 				>
 					<StatusIcon status={t.status} size={13} />
@@ -322,6 +320,16 @@ function Cell({
 					>
 						{t.key}
 					</Text>
+					{menu && (
+						<RowTaskMenu
+							t={t}
+							onClose={() => setMenu(false)}
+							onRename={() => {
+								setTitle(t.name);
+								setRenaming(true);
+							}}
+						/>
+					)}
 				</Pressable>
 			);
 		case "status":

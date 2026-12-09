@@ -17,16 +17,16 @@ import {
 	PROJECT_PAGE,
 	TOGGLE_FAVORITE,
 } from "@zadaci/shared/graphql/operations";
-import { hasRight } from "@zadaci/shared/lib/permissions";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, iconOf, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
-import { useChatFor } from "@/chat/open-for";
+import { openChatFor } from "@/chat/open-for";
 import { useWorkspace } from "@/lib/workspaces";
 import { ProjectActivity } from "@/project/activity";
 import { ProjectEditSheet, ShareSheet } from "@/project/edit";
 import { FilesView } from "@/project/files";
+import { ProjectMenu } from "@/project/menu";
 import { type ProjectChange, ProjectOverview } from "@/project/overview";
 import { ProjectTasks, type TaskViewType } from "@/tasks/project-tasks";
 import { Empty, projectColor } from "@/workspace/parts";
@@ -53,13 +53,13 @@ export default function ProjectPage() {
 		tab?: string;
 	}>();
 	const slug = useWorkspace();
-	const chat = useChatFor(slug);
 	const insets = useSafeAreaInsets();
 	const q = useQ();
 	const accent = useThemeColor("accent");
 	const [tab, setTab] = useState(startTab ?? "board");
 	const [editing, setEditing] = useState(false);
 	const [sharing, setSharing] = useState(false);
+	const [menu, setMenu] = useState(false);
 	const page = useQuery(PROJECT_PAGE, slug ? { slug, projectId: id } : null);
 	const feed = useQuery(
 		ACTIVITY,
@@ -147,7 +147,6 @@ export default function ProjectPage() {
 			if (e.translationX < -60 || e.velocityX < -600) runOnJS(step)(1);
 			else if (e.translationX > 60 || e.velocityX > 600) runOnJS(step)(-1);
 		});
-	const canEdit = !!project && hasRight(project.myAccess, "edit");
 
 	return (
 		<View className="flex-1 bg-background" style={{ paddingTop: insets.top }}>
@@ -188,7 +187,7 @@ export default function ProjectPage() {
 							accessibilityRole="button"
 							accessibilityLabel="Chat about this project"
 							onPress={() =>
-								chat.open({
+								openChatFor({
 									kind: "project",
 									id: project.id,
 									title: project.title,
@@ -216,16 +215,14 @@ export default function ProjectPage() {
 								color={starred ? q.amber : q.text2}
 							/>
 						</Pressable>
-						{canEdit && (
-							<Pressable
-								accessibilityRole="button"
-								accessibilityLabel="Project settings"
-								onPress={() => setEditing(true)}
-								className="size-9 items-center justify-center"
-							>
-								<Icon name="solar:settings-linear" size={18} color={q.text2} />
-							</Pressable>
-						)}
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel="Project options"
+							onPress={() => setMenu(true)}
+							className="size-9 items-center justify-center"
+						>
+							<Icon name="solar:menu-dots-bold" size={18} color={q.text2} />
+						</Pressable>
 					</>
 				)}
 			</View>
@@ -350,6 +347,16 @@ export default function ProjectPage() {
 					}}
 				/>
 			)}
+			{project && menu && slug && (
+				<ProjectMenu
+					slug={slug}
+					role={workspace?.role ?? "guest"}
+					project={project}
+					onEdit={() => setEditing(true)}
+					onShare={() => setSharing(true)}
+					onClose={() => setMenu(false)}
+				/>
+			)}
 			{project && sharing && (
 				<ShareSheet
 					slug={slug ?? ""}
@@ -361,7 +368,6 @@ export default function ProjectPage() {
 					}}
 				/>
 			)}
-			{chat.modal}
 		</View>
 	);
 }

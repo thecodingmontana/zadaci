@@ -42,6 +42,7 @@ import {
 	useAssigneeItems,
 } from "./cells";
 import { useTaskView } from "./context";
+import { RowTaskMenu } from "./task-menu";
 import { Refresh } from "@/workspace/refresh";
 
 // The List view (the website's tasks/list-view.tsx) as it shows on a phone: groups that fold, and
@@ -258,6 +259,7 @@ function Row({
 	const accent = useThemeColor("accent");
 	const editable = canEdit(t.projectId);
 	const [editing, setEditing] = useState(false);
+	const [menu, setMenu] = useState(false);
 	const [title, setTitle] = useState(t.name);
 	const [expanded, setExpanded] = useState(false);
 	const done = t.status === "completed";
@@ -362,9 +364,9 @@ function Row({
 					) : (
 						<Pressable
 							accessibilityRole="link"
-							accessibilityHint={editable ? "Hold to rename" : undefined}
+							accessibilityHint="Hold for options"
 							onPress={() => openTask(t.id)}
-							onLongPress={() => editable && setEditing(true)}
+							onLongPress={() => setMenu(true)}
 							className="min-w-0 shrink"
 						>
 							<Text
@@ -393,6 +395,16 @@ function Row({
 				})}
 			</View>
 			{expanded && <SubRows parent={t} />}
+			{menu && (
+				<RowTaskMenu
+					t={t}
+					onClose={() => setMenu(false)}
+					onRename={() => {
+						setTitle(t.name);
+						setEditing(true);
+					}}
+				/>
+			)}
 		</View>
 	);
 }
