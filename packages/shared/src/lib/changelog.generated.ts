@@ -7,6 +7,13 @@ export const CHANGES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title:
+			"XP and levels on member pages, with anti-farming rules, switched on in workspace settings",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title:
 			"Android home-screen widget with today's tasks and the running timer",
 	},
 	{
