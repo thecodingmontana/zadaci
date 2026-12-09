@@ -12,7 +12,8 @@ import { copy } from "#/lib/toast";
 import {
 	type Item,
 	itemsOf,
-	READ_ONLY,
+	countChanges,
+	mergeTurns,
 	SUGGESTIONS,
 	withMentions,
 } from "@zadaci/shared/lib/ai/zad";
@@ -73,18 +74,7 @@ export function AssistantChat({
 	const [mention, setMention] = useState<string | null>(null);
 	// how long each answer worked, for "Worked for 7s" (answers loaded from history show none)
 	const timing = useRef(new Map<string, { start: number; seconds?: number }>());
-	// the agent's tool rounds come back as several assistant messages: one turn shows them as one answer
-	const turns: (typeof messages)[number][] = [];
-	for (const m of messages) {
-		const prev = turns.at(-1);
-		if (m.role === "assistant" && prev?.role === "assistant")
-			turns[turns.length - 1] = {
-				...prev,
-				parts: [...prev.parts, ...m.parts],
-				metadata: m.metadata ?? prev.metadata,
-			};
-		else turns.push(m);
-	}
+	const turns = mergeTurns(messages);
 	const answer = turns.at(-1);
 	if (answer?.role === "assistant") {
 		const t = timing.current.get(answer.id);
@@ -95,17 +85,7 @@ export function AssistantChat({
 
 	// each change Zad makes shows everywhere as it lands (sidebar, lists, open drawers), not only
 	// when the whole answer is done: count finished write steps and refresh what's on screen
-	const changes = messages.reduce(
-		(n, m) =>
-			n +
-			m.parts.filter(
-				(p) =>
-					p.type === "tool-call" &&
-					p.output !== undefined &&
-					!READ_ONLY.has(String(p.name)),
-			).length,
-		0,
-	);
+	const changes = countChanges(messages);
 	const seenChanges = useRef(changes);
 	useEffect(() => {
 		if (changes <= seenChanges.current) return;
