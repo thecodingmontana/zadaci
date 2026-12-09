@@ -5,6 +5,13 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
 		kind: "fixed",
+		area: "everywhere",
+		title:
+			"The update check asks GitHub without the OAuth login it refuses, and falls back to GitHub",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
 		area: "app",
 		title:
 			"Check for updates through our API, which GitHub doesn't refuse with 403",
@@ -345,16 +352,16 @@ export const CHANGES: Change[] = [
 	},
 	{
 		date: "2026-12-08",
+		kind: "new",
+		area: "website",
+		title: "Upload source maps to Sentry from the Vercel build",
+	},
+	{
+		date: "2026-12-08",
 		kind: "fixed",
 		area: "everywhere",
 		title:
 			"A second join with the same invite opens the workspace instead of failing",
-	},
-	{
-		date: "2026-12-08",
-		kind: "new",
-		area: "website",
-		title: "Upload source maps to Sentry from the Vercel build",
 	},
 	{
 		date: "2026-12-08",
