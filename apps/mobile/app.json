@@ -54,6 +54,25 @@
 					"android": { "enabled": true, "singleShareMimeTypes": ["text/plain"] }
 				}
 			],
+			[
+				"expo-widgets",
+				{
+					"enableAndroid": true,
+					"widgets": [
+						{
+							"name": "Today",
+							"displayName": "Today",
+							"description": "Your running timer and the tasks due today or overdue",
+							"ios": { "supportedFamilies": ["systemMedium"] },
+							"android": {
+								"targetCellWidth": 3,
+								"targetCellHeight": 2,
+								"initialLayout": "./src/widgets/today.tsx"
+							}
+						}
+					]
+				}
+			],
 			"./plugins/with-release-signing",
 			[
 				"@sentry/react-native/expo",
