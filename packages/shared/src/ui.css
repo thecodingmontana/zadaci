@@ -1897,6 +1897,46 @@ a.focus-task:hover {
 	color: var(--q-text-3);
 	text-align: center;
 }
+/* your streak beside Home's greeting (apps/web components/streak.tsx) */
+.home-hello {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.streak {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 10px 0 8px;
+	border-radius: 999px;
+	font-size: var(--q-fs-sm);
+	font-weight: 500;
+	letter-spacing: 0;
+	color: var(--q-text-2);
+	background: var(--q-surface-2);
+	border: 1px solid var(--q-border);
+}
+.streak .num {
+	font-weight: 600;
+	color: var(--q-text);
+}
+.streak > [class*="flame"] {
+	color: var(--q-text-3);
+}
+/* kept today: the flame lights */
+.streak.on {
+	background: color-mix(in srgb, var(--q-orange) 10%, var(--q-surface));
+	border-color: color-mix(in srgb, var(--q-orange) 30%, var(--q-border));
+}
+.streak.on > [class*="flame"] {
+	color: var(--q-orange);
+}
+.streak-ice {
+	color: var(--q-blue);
+}
+
 /* the chat's message box is at the bottom edge: stay above its Send button */
 body:has(.page.flush.chat) :is(.focus-fab, .focus-mini, .focus-card) {
 	bottom: 92px;

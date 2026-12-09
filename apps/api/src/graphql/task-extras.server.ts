@@ -17,6 +17,7 @@ import { isEmoji } from "../lib/emoji";
 import { isUploadUrl, MAX_BYTES } from "@zadaci/shared/lib/files";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { fmtDuration } from "@zadaci/shared/lib/time";
+import { isZone, localDay, streak } from "@zadaci/shared/lib/streak";
 import { env } from "../env";
 import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
@@ -186,6 +187,14 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		focusUntil: String
 	}
 
+	type Streak {
+		days: Int!
+		activeToday: Boolean!
+		"days off the week's freeze covered, newest first"
+		frozen: [String!]!
+		freezeLeft: Boolean!
+	}
+
 	type FocusTotal {
 		seconds: Int!
 		sessions: Int!
@@ -196,6 +205,8 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		myTimer: RunningTimer
 		"the viewer's focus sessions started since a moment (their local midnight, for today)"
 		myFocus(since: String!): FocusTotal!
+		"the viewer's streak, counted in their time zone; null unless the workspace turned streaks on"
+		myStreak(tz: String!): Streak
 	}
 
 	extend type Project {
@@ -623,6 +634,47 @@ export const taskExtrasResolvers = {
 						focusUntil: row.focusUntil?.toISOString() ?? null,
 					}
 				: null;
+		},
+		myStreak: async (
+			w: { id: string; memberId?: string; settings?: unknown },
+			args: { tz: string },
+			ctx: GraphQLContext,
+		) => {
+			const on = (w.settings as { streaks?: boolean } | null)?.streaks;
+			if (!on || !w.memberId) return null;
+			// a zone this server doesn't know counts in UTC (and never reaches the query)
+			const tz = isZone(args.tz) ? args.tz : "UTC";
+			const a = tables.activity;
+			const day = (col: typeof a.created_at | typeof e.started_at) =>
+				sql<string>`(${col} at time zone ${tz})::date::text`;
+			const [done, focused] = await Promise.all([
+				db
+					.selectDistinct({ d: day(a.created_at) })
+					.from(a)
+					.where(
+						and(
+							eq(a.workspace_id, w.id),
+							eq(a.actor_id, requireUser(ctx).id),
+							eq(a.verb, "completed"),
+							sql`${a.created_at} > now() - interval '400 days'`,
+						),
+					),
+				db
+					.selectDistinct({ d: day(e.started_at) })
+					.from(e)
+					.where(
+						and(
+							eq(e.member_id, w.memberId),
+							isNotNull(e.focus_until),
+							sql`${ENDED} >= ${e.focus_until}`,
+							sql`${e.started_at} > now() - interval '400 days'`,
+						),
+					),
+			]);
+			return streak(
+				[...done, ...focused].map((r) => r.d),
+				localDay(tz),
+			);
 		},
 		myFocus: async (w: { memberId?: string }, args: { since: string }) => {
 			const since = new Date(args.since);

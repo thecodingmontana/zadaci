@@ -16,6 +16,8 @@ export type WorkspaceSummary = {
 		permCreate: boolean;
 		permGuests: boolean;
 		permOverrides?: Record<string, string[]>;
+		/** streaks on Home (playful Zadaci) */
+		streaks?: boolean;
 	};
 };
 
@@ -329,6 +331,7 @@ export type SettingsData = {
 					permGuests: boolean;
 					permPublic: boolean;
 					showDoneBoard: boolean;
+					streaks: boolean;
 					permOverrides?: Record<string, string[]>;
 				};
 				projectCount: number;
@@ -2058,6 +2061,34 @@ export const MY_TIMER: TypedDocumentNode<
 				projectId
 				startedAt
 				focusUntil
+			}
+		}
+	}
+`;
+
+/** The viewer's streak (null while the workspace hasn't turned streaks on). */
+export const MY_STREAK: TypedDocumentNode<
+	{
+		workspace: {
+			id: string;
+			myStreak: {
+				days: number;
+				activeToday: boolean;
+				frozen: string[];
+				freezeLeft: boolean;
+			} | null;
+		} | null;
+	},
+	{ slug: string; tz: string }
+> = gql`
+	query MyStreak($slug: String!, $tz: String!) {
+		workspace(slug: $slug) {
+			id
+			myStreak(tz: $tz) {
+				days
+				activeToday
+				frozen
+				freezeLeft
 			}
 		}
 	}

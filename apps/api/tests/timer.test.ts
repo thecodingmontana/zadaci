@@ -184,3 +184,47 @@ test("a focus session ends on its own at focusUntil and counts toward today's fo
 		"the stopwatch isn't a focus session",
 	);
 });
+
+test("streaks: off until the workspace turns them on, then days with a finished task or focus session", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const STREAK = `query($s: String!, $tz: String!) { workspace(slug: $s) { myStreak(tz: $tz) { days activeToday freezeLeft } } }`;
+	assert.equal(
+		(await gql(owner, STREAK, { s: slug, tz: "Africa/Nairobi" })).data
+			?.workspace.myStreak,
+		null,
+		"off by default",
+	);
+	const [w] = await db
+		.select()
+		.from(tables.workspace)
+		.where(eq(tables.workspace.slug, slug));
+	await db
+		.update(tables.workspace)
+		.set({ settings: { ...(w?.settings ?? {}), streaks: true } })
+		.where(eq(tables.workspace.slug, slug));
+	const off = (await gql(owner, STREAK, { s: slug, tz: "Africa/Nairobi" })).data
+		?.workspace.myStreak;
+	assert.deepEqual(off, { days: 0, activeToday: false, freezeLeft: true });
+
+	const [a] = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { tasks { id } } }`,
+			{ s: slug },
+		)
+	).data?.workspace.tasks;
+	await gql(
+		owner,
+		`mutation($s: String!, $id: ID!) { updateTask(slug: $s, id: $id, patch: { status: "completed" }) { id } }`,
+		{ s: slug, id: a.id },
+	);
+	const on = (await gql(owner, STREAK, { s: slug, tz: "Not/AZone" })).data
+		?.workspace.myStreak;
+	assert.equal(
+		on.days,
+		1,
+		"finishing a task today counts (an unknown zone counts in UTC)",
+	);
+	assert.equal(on.activeToday, true);
+});

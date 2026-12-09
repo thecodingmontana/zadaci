@@ -139,6 +139,9 @@ const ICONS = {
 	"solar:skip-next-linear": "solar:skip-next-linear",
 	"solar:minus-linear": "solar:minus-linear",
 	"solar:add-linear": "solar:add-linear",
+	// your streak on Home (workspace/streak.tsx)
+	"solar:flame-bold": "solar:flame-bold",
+	"solar:snowflake-linear": "solar:snowflake-linear",
 };
 
 // and every icon the website draws anywhere (its components, pages and the shared lists of

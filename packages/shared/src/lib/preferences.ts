@@ -150,6 +150,8 @@ export const workspaceSettingsPatch = z
 		permGuests: z.boolean(),
 		permPublic: z.boolean(),
 		showDoneBoard: z.boolean(),
+		// playful Zadaci: streaks on Home (opt-in)
+		streaks: z.boolean(),
 		// custom role permissions: permission key -> roles allowed (see lib/permissions)
 		permOverrides: z
 			.record(
@@ -166,6 +168,7 @@ export const WS_SETTINGS_DEFAULTS = {
 	permGuests: true,
 	permPublic: false,
 	showDoneBoard: true,
+	streaks: false,
 	permOverrides: {} as Record<string, string[]>,
 };
 
