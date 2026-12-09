@@ -19,7 +19,8 @@ import {
 	TimelineView,
 	useTimelineState,
 } from "./timeline-view";
-import { PROJECT_FIELDS, useViewState, ViewToolbar } from "./toolbar";
+import { PROJECT_FIELDS } from "@zadaci/shared/lib/view-engine";
+import { useViewState, ViewToolbar } from "./toolbar";
 
 // A project's task tabs (reference project.js taskViewBody): toolbar plus one view.
 

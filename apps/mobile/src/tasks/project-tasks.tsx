@@ -17,12 +17,8 @@ import {
 	TimelineView,
 	useTimelineState,
 } from "./timeline-view";
-import {
-	ALL_FIELDS,
-	PROJECT_FIELDS,
-	useViewState,
-	ViewToolbar,
-} from "./toolbar";
+import { ALL_FIELDS, PROJECT_FIELDS } from "@zadaci/shared/lib/view-engine";
+import { useViewState, ViewToolbar } from "./toolbar";
 import { Refresh } from "@/workspace/refresh";
 
 // A project's task tabs, as the website's (components/tasks/project-tasks.tsx): the toolbar,

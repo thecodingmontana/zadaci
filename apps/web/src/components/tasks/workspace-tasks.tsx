@@ -25,7 +25,8 @@ import {
 	TimelineView,
 	useTimelineState,
 } from "./timeline-view";
-import { ALL_FIELDS, useViewState, ViewToolbar } from "./toolbar";
+import { ALL_FIELDS } from "@zadaci/shared/lib/view-engine";
+import { useViewState, ViewToolbar } from "./toolbar";
 
 // Workspace-wide task pages (reference pages tasks.js, my-tasks.js, and the workspace
 // Calendar and Timeline): the same views as a project, across every project you can see.
