@@ -37,8 +37,10 @@ const IN_APP: Record<
 	| "/favorites"
 	| "/members"
 	| "/teams"
+	| "/focus"
 > = {
 	overview: "/overview",
+	focus: "/focus",
 	settings: "/settings",
 	inbox: "/inbox",
 	projects: "/projects",
@@ -62,6 +64,7 @@ const SECTIONS: {
 	count?: "inbox" | "archive";
 }[] = [
 	{ path: "overview", label: "Overview", icon: "solar:widget-2-linear" },
+	{ path: "focus", label: "Focus", icon: "solar:stopwatch-linear" },
 	{ path: "inbox", label: "Inbox", icon: "solar:inbox-linear", count: "inbox" },
 	{ path: "chat", label: "Chat", icon: "solar:chat-round-dots-linear" },
 	{ path: "favorites", label: "Favorites", icon: "solar:star-linear" },

@@ -133,6 +133,12 @@ const ICONS = {
 	"solar:buildings-2-linear": "solar:buildings-2-linear",
 	"solar:pause-linear": "solar:pause-linear",
 	"solar:add-circle-linear": "solar:add-circle-linear",
+	// the Focus screen and its mini clock (app/focus.tsx, focus/)
+	"solar:play-bold": "solar:play-bold",
+	"solar:pause-bold": "solar:pause-bold",
+	"solar:skip-next-linear": "solar:skip-next-linear",
+	"solar:minus-linear": "solar:minus-linear",
+	"solar:add-linear": "solar:add-linear",
 };
 
 // and every icon the website draws anywhere (its components, pages and the shared lists of

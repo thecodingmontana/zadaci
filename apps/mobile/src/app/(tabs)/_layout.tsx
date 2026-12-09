@@ -10,6 +10,7 @@ import { useQuery } from "@/lib/query";
 import { useTimerNotification } from "@/lib/use-timer";
 import { useWorkspace } from "@/lib/workspaces";
 import { CreateSheet } from "@/workspace/create-sheet";
+import { FocusMini } from "@/focus/mini";
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
 	index: { label: "Home", icon: "solar:home-2-linear" },
@@ -103,6 +104,7 @@ export default function TabsLayout() {
 	const [creating, setCreating] = useState(false);
 	const close = useCallback(() => setCreating(false), []);
 	const background = useThemeColor("background");
+	const slug = useWorkspace();
 	return (
 		<View className="flex-1">
 			<Tabs
@@ -126,6 +128,7 @@ export default function TabsLayout() {
 				<Tabs.Screen name="projects" />
 				<Tabs.Screen name="chat" />
 			</Tabs>
+			<FocusMini slug={slug} />
 			{creating && (
 				<View style={StyleSheet.absoluteFill}>
 					<CreateSheet onClose={close} />
