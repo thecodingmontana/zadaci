@@ -35,23 +35,15 @@ import {
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { PROJECT_ICONS } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
-import { fmtDay } from "@zadaci/shared/lib/time";
-import { Icon, iconOf } from "@/icons";
+import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { useQuery } from "@/lib/query";
-import { SToggle, Swatches } from "@/settings/ui";
-import { projectColor, SkeletonRows } from "@/workspace/parts";
+import { SToggle } from "@/settings/ui";
+import { SkeletonRows } from "@/workspace/parts";
+import { ProjectFields } from "./fields";
 import { Sheet } from "@/workspace/sheet";
-import {
-	Av,
-	DateContent,
-	noOutline,
-	PickPill,
-	PillIcon,
-	PillText,
-	useQ,
-} from "@/workspace/task-bits";
+import { Av, noOutline, PickPill, PillText, useQ } from "@/workspace/task-bits";
 
 // "Project settings" and "Share" (components/projects/project-modal.tsx in edit mode, and
 // share-modal.tsx with public-link.tsx), as bottom sheets over the project page.
@@ -125,9 +117,6 @@ export function ProjectEditSheet({
 	teams: SettingsTeam[];
 	onClose: () => void;
 }) {
-	const q = useQ();
-	const accent = useThemeColor("accent");
-	const danger = useThemeColor("danger");
 	const onAccent = useThemeColor("accent-foreground");
 	const [form, setForm] = useState({
 		title: project.title,
@@ -140,7 +129,6 @@ export function ProjectEditSheet({
 	});
 	const [err, setErr] = useState("");
 	const [busy, setBusy] = useState(false);
-	const [focus, setFocus] = useState(false);
 	const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
 		setForm((f) => ({ ...f, [k]: v }));
 	// the current icon stays pickable even when it came from a template
@@ -187,11 +175,6 @@ export function ProjectEditSheet({
 		}
 	}
 
-	const field = "rounded-lg border border-border bg-field px-3 text-foreground";
-	const label = (text: string) => (
-		<Text className="font-medium text-sm text-foreground">{text}</Text>
-	);
-
 	return (
 		<View className="absolute inset-0">
 			<Sheet
@@ -222,159 +205,33 @@ export function ProjectEditSheet({
 					contentContainerClassName="gap-4 px-4 pb-4"
 					keyboardShouldPersistTaps="handled"
 				>
-					<View className="flex-row items-start gap-2.5">
-						<View
-							className="mt-[26px] size-10 items-center justify-center rounded-xl"
-							style={{ backgroundColor: `${projectColor(form.color)}22` }}
-						>
-							<Icon
-								name={iconOf(form.icon)}
-								size={18}
-								color={projectColor(form.color)}
+					<ProjectFields
+						form={form}
+						set={set}
+						err={err}
+						setErr={setErr}
+						icons={icons}
+						team={
+							<SelectPill
+								label="Team"
+								value={form.teamId}
+								options={[
+									["", "No team"],
+									...teams.map((t) => [t.id, t.name] as const),
+								]}
+								onPick={(v) => set("teamId", v)}
 							/>
-						</View>
-						<View className="min-w-0 flex-1 gap-1.5">
-							{label("Project name")}
-							<TextInput
-								accessibilityLabel="Project name"
-								placeholder="e.g. Website Redesign"
-								placeholderTextColor={q.text3}
-								value={form.title}
-								onChangeText={(v) => {
-									set("title", v);
-									if (err && v.trim()) setErr("");
-								}}
-								maxLength={255}
-								onFocus={() => setFocus(true)}
-								onBlur={() => setFocus(false)}
-								className={`${field} h-11 font-normal text-[14px]`}
-								style={{
-									...noOutline,
-									...((err || focus) && {
-										borderColor: err ? danger : accent,
-									}),
-								}}
+						}
+						lead={
+							<SelectPill
+								label="Lead"
+								value={form.leadId}
+								options={leads.map((m) => [m.id, m.name] as const)}
+								onPick={(v) => set("leadId", v)}
+								disabled={!canChangeLead}
 							/>
-							{!!err && (
-								<View
-									className="flex-row items-center gap-1"
-									accessibilityLiveRegion="polite"
-								>
-									<Icon
-										name="solar:danger-circle-linear"
-										size={12}
-										color={danger}
-									/>
-									<Text className="font-normal text-xs text-danger">{err}</Text>
-								</View>
-							)}
-						</View>
-					</View>
-
-					<View className="gap-1.5">
-						{label("Description")}
-						<TextInput
-							accessibilityLabel="Description"
-							placeholder="What is this project about?"
-							placeholderTextColor={q.text3}
-							value={form.description}
-							onChangeText={(v) => set("description", v)}
-							maxLength={5000}
-							multiline
-							textAlignVertical="top"
-							style={noOutline}
-							className={`${field} min-h-[64px] py-2.5 font-normal text-sm`}
-						/>
-					</View>
-
-					<View className="gap-1.5">
-						{label("Icon")}
-						<View className="flex-row flex-wrap gap-1.5">
-							{icons.map(([icon, name]) => {
-								const on = form.icon === icon;
-								return (
-									<Pressable
-										key={icon}
-										accessibilityRole="radio"
-										accessibilityState={{ selected: on }}
-										accessibilityLabel={name}
-										onPress={() => set("icon", icon)}
-										className="size-9 items-center justify-center rounded-lg border"
-										style={{
-											borderColor: on ? accent : q.borderStrong,
-											backgroundColor: on ? `${accent}1a` : undefined,
-										}}
-									>
-										<Icon
-											name={iconOf(icon)}
-											size={15}
-											color={on ? accent : q.text2}
-										/>
-									</Pressable>
-								);
-							})}
-						</View>
-					</View>
-
-					<View className="gap-1.5">
-						{label("Color")}
-						<Swatches
-							label="Project color"
-							colors={Object.entries(PCOLORS)}
-							value={form.color}
-							onPick={(c) => set("color", c)}
-							size={22}
-							checkmark
-						/>
-					</View>
-
-					<View className="gap-1.5">
-						{label("Team")}
-						<SelectPill
-							label="Team"
-							value={form.teamId}
-							options={[
-								["", "No team"],
-								...teams.map((t) => [t.id, t.name] as const),
-							]}
-							onPick={(v) => set("teamId", v)}
-						/>
-					</View>
-
-					<View className="gap-1.5">
-						{label("Lead")}
-						<SelectPill
-							label="Lead"
-							value={form.leadId}
-							options={leads.map((m) => [m.id, m.name] as const)}
-							onPick={(v) => set("leadId", v)}
-							disabled={!canChangeLead}
-						/>
-					</View>
-
-					<View className="gap-1.5">
-						{label("Target date")}
-						<PickPill
-							label="Target date"
-							width={276}
-							className="h-11 flex-row items-center gap-2 rounded-lg border border-border bg-field px-3"
-							pill={
-								<>
-									<PillIcon name="solar:calendar-linear" />
-									<PillText empty={!form.dueDate}>
-										{form.dueDate ? fmtDay(form.dueDate, true) : "No date"}
-									</PillText>
-								</>
-							}
-							content={(close) => (
-								<DateContent
-									value={form.dueDate}
-									onPick={(d) => set("dueDate", d ?? "")}
-									close={close}
-								/>
-							)}
-						/>
-					</View>
+						}
+					/>
 
 					{canChangeLead && (
 						<SToggle

@@ -1,40 +1,29 @@
 import { router } from "expo-router";
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import {
 	CREATE_PROJECT,
 	DUPLICATE_PROJECT,
 	SHELL,
 	UPDATE_PROJECT,
 } from "@zadaci/shared/graphql/operations";
-import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { PROJECT_ICONS, PROJECT_TEMPLATES } from "@zadaci/shared/lib/projects";
 import { toast } from "@zadaci/shared/lib/toast";
-import { fmtDay } from "@zadaci/shared/lib/time";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
 import { useWorkspace } from "@/lib/workspaces";
-import { Swatches } from "@/settings/ui";
-import { projectColor } from "@/workspace/parts";
+import { ProjectFields } from "@/project/fields";
 import { Sheet } from "@/workspace/sheet";
 import { useProjectsData } from "@/workspace/data";
-import {
-	DateContent,
-	noOutline,
-	PickPill,
-	PillIcon,
-	PillText,
-	useQ,
-} from "@/workspace/task-bits";
+import { PickPill, PillText, useQ } from "@/workspace/task-bits";
 
 /** "New project", as the website's project modal (components/projects/project-modal.tsx). */
 export default function NewProject() {
 	const slug = useWorkspace();
 	const q = useQ();
 	const accent = useThemeColor("accent");
-	const danger = useThemeColor("danger");
 	const onAccent = useThemeColor("accent-foreground");
 	const ws = useProjectsData(slug).data?.workspace;
 	const members = ws?.members ?? [];
@@ -56,7 +45,6 @@ export default function NewProject() {
 	});
 	const [err, setErr] = useState("");
 	const [busy, setBusy] = useState(false);
-	const [focus, setFocus] = useState(false);
 	const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
 		setForm((f) => ({ ...f, [k]: v }));
 	// as on the website: the first team and you, until picked otherwise
@@ -127,7 +115,6 @@ export default function NewProject() {
 		}
 	}
 
-	const field = "rounded-lg border border-border bg-field px-3 text-foreground";
 	const label = (text: string) => (
 		<Text className="font-medium text-sm text-foreground">{text}</Text>
 	);
@@ -173,167 +160,42 @@ export default function NewProject() {
 					Projects hold tasks, files, and conversations for one body of work.
 				</Text>
 
-				<View className="flex-row items-start gap-2.5">
-					<View
-						className="mt-[26px] size-10 items-center justify-center rounded-xl"
-						style={{ backgroundColor: `${projectColor(form.color)}22` }}
-					>
-						<Icon
-							name={iconOf(form.icon)}
-							size={18}
-							color={projectColor(form.color)}
+				<ProjectFields
+					form={form}
+					set={set}
+					err={err}
+					setErr={setErr}
+					autoFocus
+					team={
+						<PickPill
+							label="Team"
+							className={selectClass}
+							pill={select(team?.name ?? "No team", !team)}
+							items={[
+								{ id: "", name: "No team", on: !teamId },
+								...teams.map((t) => ({
+									id: t.id,
+									name: t.name,
+									on: t.id === teamId,
+								})),
+							]}
+							onPick={(id) => set("teamId", id)}
 						/>
-					</View>
-					<View className="min-w-0 flex-1 gap-1.5">
-						{label("Project name")}
-						<TextInput
-							accessibilityLabel="Project name"
-							placeholder="e.g. Website Redesign"
-							placeholderTextColor={q.text3}
-							value={form.title}
-							onChangeText={(v) => {
-								set("title", v);
-								if (err && v.trim()) setErr("");
-							}}
-							maxLength={255}
-							autoFocus
-							onFocus={() => setFocus(true)}
-							onBlur={() => setFocus(false)}
-							className={`${field} h-11 font-normal text-[14px]`}
-							style={{
-								...noOutline,
-								...((err || focus) && { borderColor: err ? danger : accent }),
-							}}
+					}
+					lead={
+						<PickPill
+							label="Lead"
+							className={selectClass}
+							pill={select(lead?.name ?? "No lead", !lead)}
+							items={leads.map((m) => ({
+								id: m.id,
+								name: m.name,
+								on: m.id === leadId,
+							}))}
+							onPick={(id) => set("leadId", id)}
 						/>
-						{!!err && (
-							<View
-								className="flex-row items-center gap-1"
-								accessibilityLiveRegion="polite"
-							>
-								<Icon
-									name="solar:danger-circle-linear"
-									size={12}
-									color={danger}
-								/>
-								<Text className="font-normal text-xs text-danger">{err}</Text>
-							</View>
-						)}
-					</View>
-				</View>
-
-				<View className="gap-1.5">
-					{label("Description")}
-					<TextInput
-						accessibilityLabel="Description"
-						placeholder="What is this project about?"
-						placeholderTextColor={q.text3}
-						value={form.description}
-						onChangeText={(v) => set("description", v)}
-						maxLength={5000}
-						multiline
-						textAlignVertical="top"
-						style={noOutline}
-						className={`${field} min-h-[64px] py-2.5 font-normal text-sm`}
-					/>
-				</View>
-
-				<View className="gap-1.5">
-					{label("Icon")}
-					<View className="flex-row flex-wrap gap-1.5">
-						{PROJECT_ICONS.map(([icon, name]) => {
-							const on = form.icon === icon;
-							return (
-								<Pressable
-									key={icon}
-									accessibilityRole="radio"
-									accessibilityState={{ selected: on }}
-									accessibilityLabel={name}
-									onPress={() => set("icon", icon)}
-									className="size-9 items-center justify-center rounded-lg border"
-									style={{
-										borderColor: on ? accent : q.borderStrong,
-										backgroundColor: on ? `${accent}1a` : undefined,
-									}}
-								>
-									<Icon
-										name={iconOf(icon)}
-										size={15}
-										color={on ? accent : q.text2}
-									/>
-								</Pressable>
-							);
-						})}
-					</View>
-				</View>
-
-				<View className="gap-1.5">
-					{label("Color")}
-					<Swatches
-						label="Project color"
-						colors={Object.entries(PCOLORS)}
-						value={form.color}
-						onPick={(c) => set("color", c)}
-						size={22}
-						checkmark
-					/>
-				</View>
-
-				<View className="gap-1.5">
-					{label("Team")}
-					<PickPill
-						label="Team"
-						className={selectClass}
-						pill={select(team?.name ?? "No team", !team)}
-						items={[
-							{ id: "", name: "No team", on: !teamId },
-							...teams.map((t) => ({
-								id: t.id,
-								name: t.name,
-								on: t.id === teamId,
-							})),
-						]}
-						onPick={(id) => set("teamId", id)}
-					/>
-				</View>
-
-				<View className="gap-1.5">
-					{label("Lead")}
-					<PickPill
-						label="Lead"
-						className={selectClass}
-						pill={select(lead?.name ?? "No lead", !lead)}
-						items={leads.map((m) => ({
-							id: m.id,
-							name: m.name,
-							on: m.id === leadId,
-						}))}
-						onPick={(id) => set("leadId", id)}
-					/>
-				</View>
-
-				<View className="gap-1.5">
-					{label("Target date")}
-					<PickPill
-						label="Target date"
-						width={276}
-						className={selectClass}
-						pill={
-							<>
-								<PillIcon name="solar:calendar-linear" />
-								<PillText empty={!form.dueDate}>
-									{form.dueDate ? fmtDay(form.dueDate, true) : "No date"}
-								</PillText>
-							</>
-						}
-						content={(close) => (
-							<DateContent
-								value={form.dueDate}
-								onPick={(d) => set("dueDate", d ?? "")}
-								close={close}
-							/>
-						)}
-					/>
-				</View>
+					}
+				/>
 
 				<View className="gap-1.5">
 					{label("Template")}
