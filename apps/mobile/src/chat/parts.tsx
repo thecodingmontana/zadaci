@@ -2,7 +2,17 @@ import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { Fragment, useState } from "react";
-import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
+import {
+	Image,
+	Linking,
+	Modal,
+	Pressable,
+	Text,
+	TextInput,
+	useWindowDimensions,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type {
 	ChatChannel,
 	ChatMessage,
@@ -130,7 +140,13 @@ export function ChannelRow({
 }
 
 /** Message text with the people picked from the @ list marked, each opening their page. */
-function Body({ m, names }: { m: ChatMessage; names: Map<string, string> }) {
+export function Body({
+	m,
+	names,
+}: {
+	m: ChatMessage;
+	names: Map<string, string>;
+}) {
 	const accent = useThemeColor("accent");
 	// each picked person by name (the first pick wins if two share a name)
 	const byName = new Map<string, string>();
@@ -190,6 +206,67 @@ const kb = (n: number) =>
 	n < 1024 * 1024
 		? `${Math.max(1, Math.round(n / 1024))} KB`
 		: `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/** A picture at its own shape (no cropping), up to a phone-sized box; a tap opens it full screen. */
+function ChatImage({ url, name }: { url: string; name: string }) {
+	const [ratio, setRatio] = useState(4 / 3);
+	const [open, setOpen] = useState(false);
+	const insets = useSafeAreaInsets();
+	const win = useWindowDimensions();
+	// fits 260 wide and 320 tall, whichever comes first
+	const width = Math.min(260, 320 * ratio);
+	return (
+		<>
+			<Pressable
+				accessibilityRole="imagebutton"
+				accessibilityLabel={`${name}, open full screen`}
+				onPress={() => setOpen(true)}
+				className="self-start"
+			>
+				<Image
+					source={{ uri: url }}
+					onLoad={(e) => {
+						const { width: w, height: h } = e.nativeEvent.source;
+						if (w && h) setRatio(w / h);
+					}}
+					style={{ width, aspectRatio: ratio }}
+					className="rounded-xl border border-border"
+					resizeMode="contain"
+				/>
+			</Pressable>
+			<Modal
+				visible={open}
+				transparent
+				animationType="fade"
+				statusBarTranslucent
+				onRequestClose={() => setOpen(false)}
+			>
+				<Pressable
+					accessibilityLabel="Close"
+					onPress={() => setOpen(false)}
+					className="flex-1 items-center justify-center bg-black"
+				>
+					<Image
+						source={{ uri: url }}
+						accessibilityLabel={name}
+						style={{ width: win.width, height: win.height }}
+						resizeMode="contain"
+					/>
+				</Pressable>
+				<Pressable
+					accessibilityRole="button"
+					accessibilityLabel="Close"
+					onPress={() => setOpen(false)}
+					hitSlop={12}
+					className="absolute right-4 size-10 items-center justify-center rounded-full bg-black/60"
+					style={{ top: insets.top + 8 }}
+				>
+					<Icon name="solar:close-linear" size={22} color="#ffffff" />
+				</Pressable>
+			</Modal>
+		</>
+	);
+}
 
 /** A message: who and when (unless it follows theirs), its text, files, shares and reactions. */
 export function MessageRow({
@@ -256,18 +333,7 @@ export function MessageRow({
 				)}
 				{m.attachments.map((a) =>
 					a.type.startsWith("image/") ? (
-						<Pressable
-							key={a.url}
-							accessibilityRole="imagebutton"
-							accessibilityLabel={a.name}
-							onPress={() => void Linking.openURL(a.url)}
-						>
-							<Image
-								source={{ uri: a.url }}
-								className="h-48 w-64 rounded-xl border border-border"
-								resizeMode="cover"
-							/>
-						</Pressable>
+						<ChatImage key={a.url} url={a.url} name={a.name} />
 					) : (
 						<Pressable
 							key={a.url}

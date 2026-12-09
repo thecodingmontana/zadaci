@@ -23,6 +23,7 @@ import { chatData, messageData, PAGE, react } from "@/chat/data";
 import { EmojiPicker } from "@/chat/emoji";
 import { useChatRoom } from "@/chat/live";
 import {
+	Body,
 	ChannelIcon,
 	Composer,
 	DayLine,
@@ -268,10 +269,13 @@ export default function Conversation() {
 							<Text className="font-semibold">
 								{pinned.author?.name ?? "Deleted user"}:
 							</Text>{" "}
-							{pinned.body ||
-								(pinned.attachments.length === 1
-									? pinned.attachments[0]?.name
-									: `${pinned.attachments.length} files`)}
+							{pinned.body ? (
+								<Body m={pinned} names={names} />
+							) : pinned.attachments.length === 1 ? (
+								pinned.attachments[0]?.name
+							) : (
+								`${pinned.attachments.length} files`
+							)}
 						</Text>
 					</Pressable>
 					<Pressable
