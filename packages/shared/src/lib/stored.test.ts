@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readStored } from "./stored.ts";
+import { readStored } from "./stored";
 
 test("a remembered setting reads back as it was saved", () => {
 	assert.equal(readStored(null, "month"), "month");

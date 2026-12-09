@@ -12,11 +12,11 @@ import {
 } from "date-fns";
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
+import { useStored } from "@/lib/stored";
 import { Icon } from "@/icons";
-import * as SecureStore from "@/lib/storage";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
 import {
@@ -66,18 +66,12 @@ export function CalendarView({
 		: projects.some((p) => canEdit(p.id));
 	const [cursor, setCursor] = useState(() => new Date());
 	const [picked, setPicked] = useState(() => new Date());
-	const [mode, setMode] = useState<Mode>("month");
 	const [moving, setMoving] = useState<TaskItem | null>(null);
-	const key = `zadaci.cal.${storageKey}`;
-	useEffect(() => {
-		SecureStore.getItemAsync(key)
-			.then((m) => (m === "week" || m === "month") && setMode(m))
-			.catch(() => {});
-	}, [key]);
-	const pickMode = (m: Mode) => {
-		setMode(m);
-		void SecureStore.setItemAsync(key, m).catch(() => {});
-	};
+	const [saved, pickMode] = useStored<Mode>(
+		`zadaci.cal.${storageKey}`,
+		"month",
+	);
+	const mode: Mode = saved === "week" ? "week" : "month";
 	const onDay = (d: Date) => tasks.filter((t) => t.dueDate === day(d));
 	const step = (n: number) =>
 		setCursor((c) => (mode === "month" ? addMonths(c, n) : addWeeks(c, n)));

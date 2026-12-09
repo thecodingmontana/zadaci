@@ -1,5 +1,5 @@
 import { useThemeColor } from "heroui-native";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
 	Modal,
 	Pressable,
@@ -25,8 +25,8 @@ import {
 	FIELD_META,
 } from "@zadaci/shared/lib/view-engine";
 import { useLabels } from "@/lib/labels";
+import { useStored } from "@/lib/stored";
 import { Icon, iconOf } from "@/icons";
-import * as SecureStore from "@/lib/storage";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
 import {
@@ -43,33 +43,14 @@ import { useTaskView } from "./context";
 // The task view toolbar, as the website's (components/tasks/toolbar.tsx): search, Filter, Sort and
 // Group in a row that scrolls sideways on a phone, then the active filters as chips.
 
-// the phone's store only takes letters, digits, ".", "-" and "_" in a key
-const storeKey = (key: string) => `zadaci.view.${key.replace(/[^\w.-]/g, "_")}`;
-
 /** Per-view filters, sort and grouping, remembered on this phone (the website keeps them per browser). */
 export function useViewState(key: string, initial?: Partial<ViewState>) {
-	const [view, setView] = useState<ViewState>({ ...DEFAULT_VIEW, ...initial });
-	useEffect(() => {
-		let live = true;
-		SecureStore.getItemAsync(storeKey(key))
-			.then((saved) => {
-				if (live && saved)
-					setView({ ...DEFAULT_VIEW, ...initial, ...JSON.parse(saved) });
-			})
-			.catch(() => {});
-		return () => {
-			live = false;
-		};
-		// oxlint-disable-next-line react-hooks/exhaustive-deps -- reload only when the view key changes
-	}, [key]);
+	const [view, setView] = useStored<ViewState>(`zadaci.view.${key}`, {
+		...DEFAULT_VIEW,
+		...initial,
+	});
 	const update = (patch: Partial<ViewState>) =>
-		setView((v) => {
-			const next = { ...v, ...patch };
-			void SecureStore.setItemAsync(storeKey(key), JSON.stringify(next)).catch(
-				() => {},
-			);
-			return next;
-		});
+		setView((v) => ({ ...v, ...patch }));
 	return [view, update] as const;
 }
 
