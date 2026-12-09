@@ -134,7 +134,7 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 				);
 			// what the server works out from the change (completedAt, a repeat's next task) shows
 			// here, and every other list of these tasks catches up
-			await staleTasks(owner, slug);
+			await staleTasks(owner, slug, projectsOf(transaction.mutations));
 		},
 		onDelete: async ({
 			transaction,
@@ -143,7 +143,7 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 				slug,
 				ids: transaction.mutations.map((m) => String(m.key)),
 			});
-			await staleTasks(owner, slug);
+			await staleTasks(owner, slug, projectsOf(transaction.mutations));
 		},
 	});
 	return build(
@@ -281,13 +281,33 @@ export const projectData = (owner: string, slug: string) =>
 export const inboxData = (owner: string, slug: string) =>
 	memo(owner, `${slug}:inbox`, () => inboxSet(owner, slug));
 
-/** A task changed: every loaded list of this workspace's tasks fetches again. */
-export const staleTasks = (owner: string, slug: string) =>
-	Promise.all(
+/**
+ * A task changed: the lists showing it fetch again (the workspace's, and its projects' when
+ * given); every list of this workspace's tasks otherwise. A list not on screen catches up when
+ * its screen comes back into view (useReload), so it needn't download now.
+ */
+export const staleTasks = (
+	owner: string,
+	slug: string,
+	projectIds?: readonly string[],
+) => {
+	const base = `${owner}:${slug}:tasks:`;
+	const keys = projectIds && ["all", ...projectIds].map((p) => base + p);
+	return Promise.all(
 		[...sets]
-			.filter(([k]) => k.startsWith(`${owner}:${slug}:tasks:`))
+			.filter(([k]) => (keys ? keys.includes(k) : k.startsWith(base)))
 			.map(([, s]) => s.reload()),
 	).then(() => {});
+};
+/** The projects a batch of task changes touched, before and after (a move touches both). */
+const projectsOf = (
+	mutations: readonly { original: unknown; modified: unknown }[],
+) =>
+	mutations.flatMap((m) =>
+		[m.original, m.modified].map(
+			(t) => (t as Partial<TaskItem>)?.projectId ?? "",
+		),
+	);
 
 /** Fetches everything loaded again (a change Zad made). */
 export const reloadWorkspaceData = () =>
