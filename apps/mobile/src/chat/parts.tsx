@@ -2,17 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { Fragment, useState } from "react";
-import {
-	Image,
-	Linking,
-	Modal,
-	Pressable,
-	Text,
-	TextInput,
-	useWindowDimensions,
-	View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
 import type {
 	ChatChannel,
 	ChatMessage,
@@ -21,6 +11,7 @@ import type {
 import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
 import { escapeRe } from "@zadaci/shared/lib/files";
+import { ImageViewer } from "@/image-viewer";
 import { EmojiPicker } from "@/chat/emoji";
 import { ShareCard } from "@/chat/share-card";
 import { Icon, type IconName } from "@/icons";
@@ -211,8 +202,6 @@ const kb = (n: number) =>
 function ChatImage({ url, name }: { url: string; name: string }) {
 	const [ratio, setRatio] = useState(4 / 3);
 	const [open, setOpen] = useState(false);
-	const insets = useSafeAreaInsets();
-	const win = useWindowDimensions();
 	// fits 260 wide and 320 tall, whichever comes first
 	const width = Math.min(260, 320 * ratio);
 	return (
@@ -234,36 +223,11 @@ function ChatImage({ url, name }: { url: string; name: string }) {
 					resizeMode="contain"
 				/>
 			</Pressable>
-			<Modal
-				visible={open}
-				transparent
-				animationType="fade"
-				statusBarTranslucent
-				onRequestClose={() => setOpen(false)}
-			>
-				<Pressable
-					accessibilityLabel="Close"
-					onPress={() => setOpen(false)}
-					className="flex-1 items-center justify-center bg-black"
-				>
-					<Image
-						source={{ uri: url }}
-						accessibilityLabel={name}
-						style={{ width: win.width, height: win.height }}
-						resizeMode="contain"
-					/>
-				</Pressable>
-				<Pressable
-					accessibilityRole="button"
-					accessibilityLabel="Close"
-					onPress={() => setOpen(false)}
-					hitSlop={12}
-					className="absolute right-4 size-10 items-center justify-center rounded-full bg-black/60"
-					style={{ top: insets.top + 8 }}
-				>
-					<Icon name="solar:close-linear" size={22} color="#ffffff" />
-				</Pressable>
-			</Modal>
+			<ImageViewer
+				url={open ? url : null}
+				name={name}
+				onClose={() => setOpen(false)}
+			/>
 		</>
 	);
 }

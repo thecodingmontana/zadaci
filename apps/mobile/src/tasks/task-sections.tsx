@@ -19,6 +19,7 @@ import {
 import { descriptionHtml } from "@zadaci/shared/lib/tasks";
 import { daysUntil, relDay } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
+import { ImageViewer } from "@/image-viewer";
 import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { Av, noOutline, useQ } from "@/workspace/task-bits";
@@ -310,6 +311,9 @@ export function Subtasks({
 export function Attachments({ slug, t, editable, reload, change }: TaskCtx) {
 	const q = useQ();
 	const [uploading, setUploading] = useState<string[]>([]);
+	const [viewing, setViewing] = useState<{ url: string; name: string } | null>(
+		null,
+	);
 
 	async function upload(file: DocumentPicker.DocumentPickerAsset) {
 		const max = maxUpload(file.mimeType ?? "");
@@ -411,9 +415,13 @@ export function Attachments({ slug, t, editable, reload, change }: TaskCtx) {
 						return (
 							<Pressable
 								key={f.id}
-								accessibilityRole="link"
+								accessibilityRole={image ? "imagebutton" : "link"}
 								accessibilityLabel={`Open ${f.name}`}
-								onPress={() => void WebBrowser.openBrowserAsync(f.url)}
+								onPress={() =>
+									image
+										? setViewing({ url: f.url, name: f.name })
+										: void WebBrowser.openBrowserAsync(f.url)
+								}
 								className="overflow-hidden rounded-xl border border-border bg-surface"
 							>
 								{image && (
@@ -486,6 +494,11 @@ export function Attachments({ slug, t, editable, reload, change }: TaskCtx) {
 					</Pressable>
 				)
 			)}
+			<ImageViewer
+				url={viewing?.url ?? null}
+				name={viewing?.name ?? ""}
+				onClose={() => setViewing(null)}
+			/>
 		</View>
 	);
 }
