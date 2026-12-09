@@ -314,3 +314,20 @@ test("two projects created at the same moment get different keys", async () => {
 		`all different: ${keys.join(", ")}`,
 	);
 });
+
+test("two project moves at the same moment both stick", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	for (const t of ["A", "B", "C", "D"])
+		await gql(owner, CREATE, { s: slug, i: input(t) });
+	const order = async () =>
+		(
+			(await gql(owner, LIST, { s: slug })).data?.workspace.projects as {
+				id: string;
+			}[]
+		).map((p) => p.id);
+	const [p0, p1, p2, p3, ...rest] = await order();
+	const MOVE = `mutation($s: String!, $p: ID!) { moveProject(slug: $s, projectId: $p, direction: "up") }`;
+	await Promise.all([p1, p3].map((p) => gql(owner, MOVE, { s: slug, p })));
+	assert.deepEqual(await order(), [p1, p0, p3, p2, ...rest]);
+});

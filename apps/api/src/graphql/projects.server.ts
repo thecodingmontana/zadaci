@@ -166,10 +166,14 @@ export async function requireProject(
 }
 
 /** The workspace's live projects in sidebar order, and which of them this viewer sees. */
-const sidebarOrder = (workspace: Parameters<typeof projectScope>[0]) =>
-	db
+const sidebarOrder = (
+	workspace: Parameters<typeof projectScope>[0],
+	q: Pick<typeof db, "select"> = db,
+) =>
+	q
 		.select({
 			id: tables.project.id,
+			at: tables.project.sort_order,
 			seen: sql<boolean>`${projectScope(workspace) ?? sql`true`}`,
 		})
 		.from(tables.project)
@@ -535,24 +539,30 @@ export const projectsResolvers = {
 			);
 			if (args.direction !== "up" && args.direction !== "down")
 				badInput("Direction must be up or down");
-			const rows = await sidebarOrder(workspace);
-			const order = rows.map((p) => p.id);
-			const i = order.indexOf(project.id);
-			// swap with the next project this person can see; the ones they can't keep their places
-			const step = args.direction === "up" ? -1 : 1;
-			let j = i + step;
-			while (j >= 0 && j < rows.length && !rows[j]?.seen) j += step;
-			if (i < 0 || j < 0 || j >= order.length) return false;
-			[order[i], order[j]] = [order[j] as string, order[i] as string];
-			await db.transaction(async (tx) => {
+			return db.transaction(async (tx) => {
+				// one move per workspace at a time: two at once would each rewrite the order
+				await tx.execute(
+					sql`select pg_advisory_xact_lock(hashtext(${`porder:${workspace.id}`}))`,
+				);
+				const rows = await sidebarOrder(workspace, tx);
+				const order = rows.map((p) => p.id);
+				const i = order.indexOf(project.id);
+				// swap with the next project this person can see; the ones they can't keep their places
+				const step = args.direction === "up" ? -1 : 1;
+				let j = i + step;
+				while (j >= 0 && j < rows.length && !rows[j]?.seen) j += step;
+				if (i < 0 || j < 0 || j >= order.length) return false;
+				[order[i], order[j]] = [order[j] as string, order[i] as string];
+				// only the rows whose place changed (just the two, once the order is 0..n)
 				for (const [index, id] of order.entries()) {
+					if (rows[index]?.id === id && rows[index]?.at === index) continue;
 					await tx
 						.update(tables.project)
 						.set({ sort_order: index })
 						.where(eq(tables.project.id, id));
 				}
+				return true;
 			});
-			return true;
 		},
 
 		archiveProject: async (
