@@ -59,7 +59,7 @@ Every push to `main` that touches the app builds a signed APK and publishes it a
 | Data | PostgreSQL (Supabase), Drizzle ORM, Supabase Realtime |
 | Auth | Better Auth (Google, email links, passkeys, TOTP) |
 | Services | Cloudinary, Resend, Web Push, Firebase Cloud Messaging, Sentry, OpenRouter |
-| Quality | TypeScript, oxlint, oxfmt, knip, Node test runner, lefthook, commitlint |
+| Quality | TypeScript, oxlint, oxfmt, knip, Node test runner, lefthook, commitlint, evlog (structured logs) |
 
 ## Getting started
 
@@ -166,6 +166,7 @@ What shipped and when lives at [/changelog](https://zadaci.vercel.app/changelog)
 - **Cold starts:** the API's first request after idle takes about 0.7 s (large server bundle).
 - **GitHub boards:** GitHub only lets apps create Projects boards for organizations; moving a card on the board doesn't change the task.
 - **Hourly job:** reminders and digests loop per user, and old rows (rate limits, notifications) have no retention policy yet.
+- **Email to task:** built, but off on zadaci.vercel.app until a receiving domain (`INBOUND_EMAIL_DOMAIN`) and its webhook are set up.
 - **Free assistant:** limited to 2 messages a day per person unless they add their own key.
 - **Icon CSS:** Iconify icons are inlined into the stylesheet (about 90 KB of its 123 KB, compressed), which every page waits on.
 - **UI tests:** the API has integration tests; the website and app have no end-to-end tests yet.
