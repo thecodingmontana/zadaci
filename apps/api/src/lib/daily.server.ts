@@ -45,8 +45,12 @@ export function localClock(tz: string, now: Date) {
 
 type Person = { id: string; email: string; prefs: unknown };
 
-/** Runs the morning job for everyone whose morning it is and who hasn't had it today. */
-export async function runDaily(now = new Date()) {
+/**
+ * Runs the morning job for everyone whose morning it is and who hasn't had it today. Stops at
+ * `deadline` before taking the next person, so the function isn't killed halfway through one;
+ * whoever is left is picked up by the next hourly run.
+ */
+export async function runDaily(now = new Date(), deadline = Infinity) {
 	// shortcut: scans every user each hour, fine for thousands; page through them past that
 	const people = await db
 		.select({
@@ -66,6 +70,7 @@ export async function runDaily(now = new Date()) {
 		const hour = Number(prefs?.digestHour ?? PREF_DEFAULTS.digestHour);
 		const clock = localClock(prefs?.tz || prefs?.autoTz || "", now);
 		if (clock.hour < hour) continue;
+		if (Date.now() > deadline) break;
 		// claiming the day first means a second, overlapping run skips this person
 		const claimed = await db
 			.insert(tables.daily_sent)
