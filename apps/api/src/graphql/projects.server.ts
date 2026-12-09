@@ -13,6 +13,12 @@ import {
 	projectRight,
 } from "@zadaci/shared/lib/permissions";
 import { makeKey } from "@zadaci/shared/lib/projects";
+import {
+	type Automation,
+	automationProblem,
+	MAX_AUTOMATIONS,
+} from "@zadaci/shared/lib/automations";
+import { LABEL_IDS } from "@zadaci/shared/lib/tasks";
 import { logActivity, notify, projectUserIds } from "./activity.server";
 import {
 	badInput,
@@ -41,6 +47,28 @@ export const projectsTypeDefs = /* GraphQL */ `
 		isTemplate: Boolean!
 		"the project's public intake form link; null while it's off"
 		intakeForm: String
+		"when this happens to a task, do that"
+		automations: [Automation!]!
+	}
+
+	"when a task moves to a status (or gets a label), notify, assign, label, set priority or move it"
+	type Automation {
+		id: ID!
+		"status or label"
+		trigger: String!
+		triggerValue: String!
+		"notify, assign, label, priority or status"
+		action: String!
+		"notify: lead, assignees or a member id; assign: a member id; else a label, priority or status"
+		actionValue: String!
+	}
+
+	input AutomationInput {
+		id: ID
+		trigger: String!
+		triggerValue: String!
+		action: String!
+		actionValue: String!
 	}
 
 	extend type Workspace {
@@ -59,6 +87,12 @@ export const projectsTypeDefs = /* GraphQL */ `
 		): Project!
 		"turns the project's public intake form on (answers become tasks made as the viewer) or off"
 		setIntakeForm(slug: String!, projectId: ID!, on: Boolean!): String
+		"replaces the project's automations"
+		setProjectAutomations(
+			slug: String!
+			projectId: ID!
+			automations: [AutomationInput!]!
+		): Project!
 		moveProject(slug: String!, projectId: ID!, direction: String!): Boolean!
 		archiveProject(slug: String!, projectId: ID!, archived: Boolean!): Project!
 		deleteProject(slug: String!, projectId: ID!): Boolean!
@@ -294,6 +328,15 @@ export const projectsResolvers = {
 		archivedAt: (p: Project) => p.archived_at?.toISOString() ?? null,
 		isTemplate: (p: Project) => p.is_template,
 		intakeForm: (p: Project) => intakeFormUrl(p.id),
+		automations: async (p: Project) =>
+			(p.automations ??
+				(
+					await db
+						.select({ a: tables.project.automations })
+						.from(tables.project)
+						.where(eq(tables.project.id, p.id))
+				)[0]?.a ??
+				[]) as Automation[],
 		teamId: (p: Project) => p.team_id,
 		leadId: (p: Project) => p.lead_id,
 		// precomputed by Workspace.projects; looked up for projects returned elsewhere
@@ -550,6 +593,64 @@ export const projectsResolvers = {
 			);
 			if (!workspace.memberId) forbidden();
 			return setIntakeForm(project.id, workspace.memberId, args.on);
+		},
+
+		setProjectAutomations: async (
+			_: unknown,
+			args: {
+				slug: string;
+				projectId: string;
+				automations: (Omit<Automation, "id"> & { id?: string | null })[];
+			},
+			ctx: GraphQLContext,
+		) => {
+			const { workspace, project } = await requireProject(
+				ctx,
+				args.slug,
+				args.projectId,
+				{ right: "full" },
+			);
+			if (args.automations.length > MAX_AUTOMATIONS)
+				badInput(`A project keeps up to ${MAX_AUTOMATIONS} automations`);
+			const [labels, members] = await Promise.all([
+				db
+					.select({ id: tables.tag.id })
+					.from(tables.tag)
+					.where(
+						and(
+							eq(tables.tag.workspace_id, workspace.id),
+							isNull(tables.tag.deleted_at),
+						),
+					),
+				db
+					.select({ id: tables.workspace_members.id })
+					.from(tables.workspace_members)
+					.where(
+						and(
+							eq(tables.workspace_members.workspace_id, workspace.id),
+							isNull(tables.workspace_members.deleted_at),
+						),
+					),
+			]);
+			const labelIds = [...LABEL_IDS, ...labels.map((l) => l.id)];
+			const memberIds = members.map((m) => m.id);
+			const rules: Automation[] = args.automations.map((a) => ({
+				id: a.id || generateNanoId(),
+				trigger: a.trigger,
+				triggerValue: a.triggerValue,
+				action: a.action,
+				actionValue: a.actionValue,
+			}));
+			for (const r of rules) {
+				const problem = automationProblem(r, labelIds, memberIds);
+				if (problem) badInput(problem);
+			}
+			const [row] = await db
+				.update(tables.project)
+				.set({ automations: rules })
+				.where(eq(tables.project.id, project.id))
+				.returning();
+			return row ?? project;
 		},
 
 		setProjectTemplate: async (

@@ -22,8 +22,10 @@ import { PRIORITY, STATUS } from "@zadaci/db/enums";
 import { queueGitHubSync } from "../lib/github-sync.server";
 import type { ProjectRight } from "@zadaci/shared/lib/permissions";
 import { fromDay, toDay } from "@zadaci/shared/lib/projects";
+import { type Automation, firedBy } from "@zadaci/shared/lib/automations";
 import {
 	ESTIMATES,
+	LABELS,
 	PRIORITIES,
 	priority as priorityOf,
 	nextDue,
@@ -729,6 +731,9 @@ async function applyPatch(actor: Actor, task: TaskRow, patch: Patch) {
 			extra,
 		);
 
+	if (statusApplied || set.labels)
+		updated = await runAutomations(actor, task, updated);
+
 	if (statusApplied && set.status === STATUS.COMPLETED && !task.parent_task_id)
 		await celebrateQuest(actor.workspace.id, actor.workspace.memberId ?? "");
 	if (
@@ -808,6 +813,162 @@ function statusLine(
  * big batch is quick and either fully applies or not at all. Feed lines and notifications
  * match what single edits write.
  */
+// ---- automations (ZAD-158) --------------------------------------------------
+
+const labelName = async (id: string) => {
+	const built = LABELS.find((l) => l.id === id);
+	if (built) return built.name;
+	const [t] = await db
+		.select({ name: tables.tag.name })
+		.from(tables.tag)
+		.where(eq(tables.tag.id, id));
+	return t?.name ?? id;
+};
+
+/**
+ * Runs the project's automations that a change to a task set off (a new status, a label it
+ * didn't have). What they do is done as the person who made the change, and doesn't set off
+ * more rules, so two rules can't loop.
+ */
+async function runAutomations(
+	actor: Actor,
+	before: { status: string; labels: string[] },
+	task: TaskRow,
+) {
+	const [p] = await db
+		.select({
+			rules: tables.project.automations,
+			leadId: tables.project.lead_id,
+		})
+		.from(tables.project)
+		.where(eq(tables.project.id, task.project_id));
+	const fired = firedBy((p?.rules ?? []) as Automation[], before, task);
+	let t = task;
+	for (const rule of fired) {
+		const why =
+			rule.trigger === "status"
+				? `moved it to ${taskStatus(rule.triggerValue).name}`
+				: `added the ${await labelName(rule.triggerValue)} label to it`;
+		try {
+			t = await automate(actor, t, rule, p?.leadId ?? null, why);
+		} catch {
+			// a rule that no longer fits (the person left, the label was deleted) is skipped
+		}
+	}
+	return t;
+}
+
+const BY_RULE = "· automation";
+
+async function automate(
+	actor: Actor,
+	task: TaskRow,
+	rule: Automation,
+	leadId: string | null,
+	why: string,
+): Promise<TaskRow> {
+	const v = rule.actionValue;
+	if (rule.action === "notify") {
+		const memberIds =
+			v === "lead"
+				? leadId
+					? [leadId]
+					: []
+				: v === "assignees"
+					? (
+							await db
+								.select({ id: tables.task_assignees.member_id })
+								.from(tables.task_assignees)
+								.where(
+									and(
+										eq(tables.task_assignees.task_id, task.id),
+										isNull(tables.task_assignees.deleted_at),
+									),
+								)
+						).map((r) => r.id)
+					: [v];
+		const people = (await Promise.all(memberIds.map(memberName))).filter(
+			(m) => m && m.userId !== actor.userId,
+		);
+		await notify(
+			db,
+			people.map((m) => ({
+				user_id: m!.userId,
+				workspace_id: actor.workspace.id,
+				actor_id: actor.userId,
+				type: "update",
+				text: why,
+				snippet: "One of this project's automations let you know.",
+				task_id: task.id,
+				project_id: task.project_id,
+			})),
+		);
+		return task;
+	}
+	if (rule.action === "assign") {
+		await checkAssignee(actor.workspace.id, task.project_id, v);
+		const { added } = await db.transaction(async (tx) => {
+			await tx
+				.select({ id: tables.task.id })
+				.from(tables.task)
+				.where(eq(tables.task.id, task.id))
+				.for("update");
+			const had = await tx
+				.select({ id: tables.task_assignees.member_id })
+				.from(tables.task_assignees)
+				.where(
+					and(
+						eq(tables.task_assignees.task_id, task.id),
+						isNull(tables.task_assignees.deleted_at),
+					),
+				);
+			return setAssignees(tx, task.id, [
+				...new Set([...had.map((r) => r.id), v]),
+			]);
+		});
+		if (added.length) {
+			const person = await memberName(v);
+			await taskActivity(
+				actor,
+				task,
+				"assigned",
+				`to ${person?.name} ${BY_RULE}`,
+			);
+			await notifyAssignee(actor, task, v);
+		}
+		return task;
+	}
+	const set: Partial<typeof tables.task.$inferInsert> = {};
+	let extra = "";
+	let verb = "";
+	if (rule.action === "label") {
+		if (task.labels.includes(v)) return task;
+		await checkLabels(actor.workspace.id, [v]);
+		set.labels = [...task.labels, v];
+		verb = "updated labels on";
+		extra = BY_RULE;
+	} else if (rule.action === "priority") {
+		if (task.priority === v) return task;
+		set.priority = v as PRIORITY;
+		verb = "changed priority of";
+		extra = `to ${priorityOf(v).name} ${BY_RULE}`;
+	} else if (rule.action === "status") {
+		if (task.status === v) return task;
+		set.status = v as STATUS;
+		set.completed_at = v === STATUS.COMPLETED ? new Date() : null;
+		verb = "moved";
+		extra = `from ${taskStatus(task.status).name} to ${taskStatus(v).name} ${BY_RULE}`;
+	} else return task;
+	const [row] = await db
+		.update(tables.task)
+		.set(set)
+		.where(eq(tables.task.id, task.id))
+		.returning();
+	if (!row) return task;
+	await taskActivity(actor, row, verb, extra);
+	return row;
+}
+
 async function bulkPatch(
 	actorFor: (task: TaskRow) => Actor,
 	tasks: TaskRow[],
@@ -838,6 +999,8 @@ async function bulkPatch(
 			? await memberName(patch.assigneeId)
 			: null;
 
+	// rows whose status this request changed, for the project's automations after
+	let moved: TaskRow[] = [];
 	const completed = await db.transaction(async (tx) => {
 		let done: TaskRow[] = [];
 		if (patch.status) {
@@ -863,6 +1026,7 @@ async function bulkPatch(
 				line(row, verb, extra);
 			}
 			if (status === STATUS.COMPLETED) done = changed;
+			moved = changed;
 		}
 		if (patch.priority) {
 			const priority = patch.priority as PRIORITY;
@@ -947,6 +1111,10 @@ async function bulkPatch(
 		return done;
 	});
 
+	for (const row of moved) {
+		const was = before.get(row.id);
+		if (was) await runAutomations(actorFor(row), was, row);
+	}
 	// next copies of repeating tasks that were just finished (usually none or a few)
 	for (const row of completed) await repeatNext(actorFor(row), row);
 	const closer = completed.find((row) => !row.parent_task_id);

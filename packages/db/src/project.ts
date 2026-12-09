@@ -61,6 +61,8 @@ export const project = pgTable(
 		access: varchar("access", { length: 20 }).notNull().default("workspace"),
 		// offered in New project: a new project starts as a copy of it (ZAD-157)
 		is_template: boolean("is_template").notNull().default(false),
+		// "when this happens to a task, do that" rules (ZAD-158), as @zadaci/shared/lib/automations
+		automations: jsonb("automations").$type<unknown[]>().notNull().default([]),
 		// the project lead always has full access
 		lead_id: varchar("lead_id", { length: 16 }).references(
 			() => workspace_members.id,
