@@ -1,8 +1,17 @@
 import * as Clipboard from "expo-clipboard";
+import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { Fragment, useState } from "react";
-import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
+import {
+	Image,
+	Linking,
+	Pressable,
+	ScrollView,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
 import type {
 	ChatChannel,
 	ChatMessage,
@@ -10,7 +19,7 @@ import type {
 } from "@zadaci/shared/graphql/chat-operations";
 import type { SettingsMember } from "@zadaci/shared/graphql/operations";
 import { toast } from "@zadaci/shared/lib/toast";
-import { escapeRe } from "@zadaci/shared/lib/files";
+import { escapeRe, maxUpload } from "@zadaci/shared/lib/files";
 import { ImageViewer } from "@/image-viewer";
 import { EmojiPicker } from "@/chat/emoji";
 import { ShareCard } from "@/chat/share-card";
@@ -215,7 +224,7 @@ function ChatImage({ url, name }: { url: string; name: string }) {
 				<Image
 					source={{ uri: url }}
 					onLoad={(e) => {
-						const { width: w, height: h } = e.nativeEvent.source;
+						const { width: w, height: h } = e.nativeEvent.source ?? {};
 						if (w && h) setRatio(w / h);
 					}}
 					style={{ width, aspectRatio: ratio }}
@@ -541,6 +550,11 @@ export function MessageMenu({
  * The message box: @ suggests people (picked ones are mentioned), send shows it at once. Editing
  * a message puts it here with "Save".
  */
+/** A file picked for the next message. */
+export type Picked = DocumentPicker.DocumentPickerAsset;
+// as the website's chat box
+const MAX_FILES = 10;
+
 export function Composer({
 	members,
 	placeholder,
@@ -554,7 +568,7 @@ export function Composer({
 	placeholder: string;
 	/** a message of yours being edited */
 	editing?: ChatMessage | null;
-	onSend: (body: string, mentionIds: string[]) => void;
+	onSend: (body: string, mentionIds: string[], files: Picked[]) => void;
 	onCancelEdit: () => void;
 	onTyping: () => void;
 	/** opens the emoji picker; what's picked goes in at the caret */
@@ -567,6 +581,7 @@ export function Composer({
 	const [caret, setCaret] = useState(0);
 	const [picked, setPicked] = useState<string[]>([]);
 	const [editingId, setEditingId] = useState<string | null>(null);
+	const [files, setFiles] = useState<Picked[]>([]);
 	// starting an edit fills the box with that message
 	if ((editing?.id ?? null) !== editingId) {
 		setEditingId(editing?.id ?? null);
@@ -592,9 +607,26 @@ export function Composer({
 		setCaret(before.length);
 		setPicked((p) => (p.includes(m.id) ? p : [...p, m.id]));
 	};
+	const attach = async () => {
+		const res = await DocumentPicker.getDocumentAsync({
+			multiple: true,
+			copyToCacheDirectory: true,
+		}).catch(() => null);
+		if (!res || res.canceled) return;
+		const ok = res.assets.filter((f) => {
+			const max = maxUpload(f.mimeType ?? "");
+			if ((f.size ?? 0) <= max) return true;
+			toast.error(`${f.name} is too big`, {
+				desc: `${max / 1024 / 1024} MB is the limit for this kind of file.`,
+			});
+			return false;
+		});
+		setFiles((fs) => [...fs, ...ok].slice(0, MAX_FILES));
+	};
+	const ready = !!text.trim() || (!editing && files.length > 0);
 	const submit = () => {
 		const body = text.trim();
-		if (!body) return;
+		if (!ready) return;
 		// only the people still named in the text
 		const ids = picked.filter((id) => {
 			const name = members.find((m) => m.id === id)?.name;
@@ -603,7 +635,8 @@ export function Composer({
 		setText("");
 		setCaret(0);
 		setPicked([]);
-		onSend(body, ids);
+		setFiles([]);
+		onSend(body, ids, editing ? [] : files);
 	};
 	return (
 		<View className="border-t border-border bg-background px-3 pt-2">
@@ -644,7 +677,69 @@ export function Composer({
 					))}
 				</View>
 			)}
+			{files.length > 0 && !editing && (
+				<ScrollView
+					horizontal
+					showsHorizontalScrollIndicator={false}
+					className="mb-2"
+					contentContainerClassName="gap-2"
+				>
+					{files.map((f) => (
+						<View
+							key={f.uri}
+							className="h-14 flex-row items-center gap-2 overflow-hidden rounded-xl border border-border bg-surface pr-1"
+						>
+							{(f.mimeType ?? "").startsWith("image/") ? (
+								<Image
+									source={{ uri: f.uri }}
+									accessibilityIgnoresInvertColors
+									style={{ width: 56, height: 56 }}
+								/>
+							) : (
+								<View className="max-w-40 flex-row items-center gap-2 pl-3">
+									<Icon name="solar:file-linear" size={18} color={q.text2} />
+									<View className="min-w-0">
+										<Text
+											numberOfLines={1}
+											className="font-medium text-[13px] text-foreground"
+										>
+											{f.name}
+										</Text>
+										<Text className="text-[11px]" style={{ color: q.text3 }}>
+											{kb(f.size ?? 0)}
+										</Text>
+									</View>
+								</View>
+							)}
+							<Pressable
+								accessibilityRole="button"
+								accessibilityLabel={`Remove ${f.name}`}
+								onPress={() => setFiles((fs) => fs.filter((x) => x !== f))}
+								hitSlop={6}
+								className="size-7 items-center justify-center"
+							>
+								<Icon
+									name="solar:close-circle-linear"
+									size={17}
+									color={q.text3}
+								/>
+							</Pressable>
+						</View>
+					))}
+				</ScrollView>
+			)}
 			<View className="flex-row items-end gap-2">
+				{!editing && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Add files or photos"
+						onPress={() => void attach()}
+						disabled={files.length >= MAX_FILES}
+						className="size-10 items-center justify-center"
+					>
+						<Icon name="solar:paperclip-linear" size={22} color={q.text2} />
+					</Pressable>
+				)}
 				<TextInput
 					accessibilityLabel="Message"
 					placeholder={placeholder}
@@ -676,11 +771,11 @@ export function Composer({
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel={editing ? "Save" : "Send"}
-					accessibilityState={{ disabled: !text.trim() }}
-					disabled={!text.trim()}
+					accessibilityState={{ disabled: !ready }}
+					disabled={!ready}
 					onPress={submit}
 					className="size-10 items-center justify-center rounded-full"
-					style={{ backgroundColor: accent, opacity: text.trim() ? 1 : 0.5 }}
+					style={{ backgroundColor: accent, opacity: ready ? 1 : 0.5 }}
 				>
 					<Icon
 						name={editing ? "solar:check-read-linear" : "solar:arrow-up-linear"}
