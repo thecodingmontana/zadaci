@@ -372,3 +372,92 @@ export function planDrop<T extends Pick<ViewTask, "id" | "sortOrder">>(
 		sort.dir < 0 ? [ids[i + 1], ids[i - 1]] : [ids[i - 1], ids[i + 1]];
 	return { sortOrder: orderBetween(order(lo), order(hi)), set };
 }
+
+/** The view menus' choices, web and app (icons as the website's classes; the app maps them). */
+export const SORTS: [SortField, string][] = [
+	["manual", "Manual"],
+	["priority", "Priority"],
+	["due", "Due date"],
+	["start", "Start date"],
+	["title", "Title"],
+	["status", "Status"],
+	["assignee", "Assignee"],
+	["created", "Created"],
+	["updated", "Last updated"],
+];
+export const SORT_NAME = Object.fromEntries([
+	...SORTS,
+	["estimate", "Estimate"],
+	["project", "Project"],
+]) as Record<SortField, string>;
+export const GROUPS: [GroupBy, string, string][] = [
+	["status", "Status", "icon-[solar--record-circle-linear]"],
+	["priority", "Priority", "icon-[solar--chart-2-linear]"],
+	["assignee", "Assignee", "icon-[solar--user-linear]"],
+	["project", "Project", "icon-[solar--folder-linear]"],
+	["due", "Due date", "icon-[solar--calendar-linear]"],
+	["none", "No grouping", "icon-[hugeicons--minus-sign]"],
+];
+
+export const FIELD_META: Record<FilterField, { name: string; icon: string }> = {
+	status: { name: "Status", icon: "icon-[solar--record-circle-linear]" },
+	assignee: { name: "Assignee", icon: "icon-[solar--user-linear]" },
+	priority: { name: "Priority", icon: "icon-[solar--chart-2-linear]" },
+	due: { name: "Due date", icon: "icon-[solar--calendar-linear]" },
+	project: { name: "Project", icon: "icon-[solar--folder-linear]" },
+	labels: { name: "Labels", icon: "icon-[solar--tag-linear]" },
+	created: { name: "Created date", icon: "icon-[solar--calendar-add-linear]" },
+	updated: { name: "Updated date", icon: "icon-[solar--history-linear]" },
+};
+
+export const ALL_FIELDS: FilterField[] = [
+	"status",
+	"assignee",
+	"priority",
+	"due",
+	"project",
+	"labels",
+	"created",
+	"updated",
+];
+export const PROJECT_FIELDS: FilterField[] = ALL_FIELDS.filter(
+	(f) => f !== "project",
+);
+
+/** The Table view's columns (key, name, starting width) and which sort they map to, web and app. */
+export type ColKey =
+	| "title"
+	| "status"
+	| "priority"
+	| "assignee"
+	| "due"
+	| "start"
+	| "labels"
+	| "deps"
+	| "estimate"
+	| "created"
+	| "project";
+export const TABLE_COLS: [ColKey, string, number][] = [
+	["title", "Task", 314],
+	["status", "Status", 132],
+	["priority", "Priority", 112],
+	["assignee", "Assignee", 156],
+	["due", "Due date", 112],
+	["start", "Start date", 112],
+	["labels", "Labels", 180],
+	["deps", "Dependencies", 150],
+	["estimate", "Estimate", 92],
+	["created", "Created", 112],
+	["project", "Project", 156],
+];
+export const SORTABLE: Partial<Record<ColKey, SortField>> = {
+	title: "title",
+	status: "status",
+	priority: "priority",
+	assignee: "assignee",
+	due: "due",
+	start: "start",
+	estimate: "estimate",
+	created: "created",
+	project: "project",
+};

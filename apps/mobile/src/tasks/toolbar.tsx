@@ -19,9 +19,13 @@ import {
 	type GroupBy,
 	type SortField,
 	type ViewState,
+	SORTS,
+	SORT_NAME,
+	GROUPS,
+	FIELD_META,
 } from "@zadaci/shared/lib/view-engine";
 import { useLabels } from "@/lib/labels";
-import { Icon, type IconName } from "@/icons";
+import { Icon, iconOf } from "@/icons";
 import * as SecureStore from "@/lib/storage";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
@@ -68,42 +72,6 @@ export function useViewState(key: string, initial?: Partial<ViewState>) {
 		});
 	return [view, update] as const;
 }
-
-const SORTS: [SortField, string][] = [
-	["manual", "Manual"],
-	["priority", "Priority"],
-	["due", "Due date"],
-	["start", "Start date"],
-	["title", "Title"],
-	["status", "Status"],
-	["assignee", "Assignee"],
-	["created", "Created"],
-	["updated", "Last updated"],
-];
-const SORT_NAME = Object.fromEntries([
-	...SORTS,
-	["estimate", "Estimate"],
-	["project", "Project"],
-]) as Record<SortField, string>;
-const GROUPS: [GroupBy, string, IconName][] = [
-	["status", "Status", "solar:record-circle-linear"],
-	["priority", "Priority", "solar:chart-2-linear"],
-	["assignee", "Assignee", "solar:user-linear"],
-	["project", "Project", "solar:folder-linear"],
-	["due", "Due date", "solar:calendar-linear"],
-	["none", "No grouping", "hugeicons:minus-sign"],
-];
-
-const FIELD_META: Record<FilterField, { name: string; icon: IconName }> = {
-	status: { name: "Status", icon: "solar:record-circle-linear" },
-	assignee: { name: "Assignee", icon: "solar:user-linear" },
-	priority: { name: "Priority", icon: "solar:chart-2-linear" },
-	due: { name: "Due date", icon: "solar:calendar-linear" },
-	project: { name: "Project", icon: "solar:folder-linear" },
-	labels: { name: "Labels", icon: "solar:tag-linear" },
-	created: { name: "Created date", icon: "solar:calendar-add-linear" },
-	updated: { name: "Updated date", icon: "solar:history-linear" },
-};
 
 type Option = { id: string; name: string; icon?: ReactNode };
 
@@ -318,7 +286,7 @@ export function ViewToolbar({
 						items={GROUPS.map(([k, n, icon]) => ({
 							id: k,
 							name: n,
-							icon: <Icon name={icon} size={14} color={q.text2} />,
+							icon: <Icon name={iconOf(icon)} size={14} color={q.text2} />,
 							on: view.group === k,
 						}))}
 						onPick={(id) => setView({ group: id as GroupBy })}
@@ -381,7 +349,11 @@ function FilterChips({
 							className="h-7 flex-row items-center gap-1.5 pl-2 pr-1"
 							pill={
 								<>
-									<Icon name={FIELD_META[f.f].icon} size={12} color={q.text2} />
+									<Icon
+										name={iconOf(FIELD_META[f.f].icon)}
+										size={12}
+										color={q.text2}
+									/>
 									<Text
 										numberOfLines={1}
 										className="font-normal text-xs text-foreground"
@@ -535,7 +507,7 @@ function FilterSheet({
 												name: FIELD_META[k].name,
 												icon: (
 													<Icon
-														name={FIELD_META[k].icon}
+														name={iconOf(FIELD_META[k].icon)}
 														size={14}
 														color={q.text2}
 													/>
@@ -655,7 +627,11 @@ function FilterSheet({
 										}}
 										className="h-7 flex-row items-center gap-1 rounded-md border border-border px-2"
 									>
-										<Icon name={FIELD_META[k].icon} size={11} color={q.text2} />
+										<Icon
+											name={iconOf(FIELD_META[k].icon)}
+											size={11}
+											color={q.text2}
+										/>
 										<Text className="font-medium text-xs text-foreground">
 											{FIELD_META[k].name}
 										</Text>
@@ -669,17 +645,3 @@ function FilterSheet({
 		</Modal>
 	);
 }
-
-export const ALL_FIELDS: FilterField[] = [
-	"status",
-	"assignee",
-	"priority",
-	"due",
-	"project",
-	"labels",
-	"created",
-	"updated",
-];
-export const PROJECT_FIELDS: FilterField[] = ALL_FIELDS.filter(
-	(f) => f !== "project",
-);

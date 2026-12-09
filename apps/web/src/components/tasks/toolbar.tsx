@@ -19,9 +19,11 @@ import {
 	DUE_BUCKETS,
 	type Filter,
 	type FilterField,
-	type GroupBy,
-	type SortField,
 	type ViewState,
+	SORTS,
+	SORT_NAME,
+	GROUPS,
+	FIELD_META,
 } from "@zadaci/shared/lib/view-engine";
 import { PrIcon } from "./bits";
 import { useTaskView } from "./context";
@@ -39,42 +41,6 @@ export function useViewState(key: string, initial?: Partial<ViewState>) {
 		setView((v) => ({ ...v, ...patch }));
 	return [view, update] as const;
 }
-
-const SORTS: [SortField, string][] = [
-	["manual", "Manual"],
-	["priority", "Priority"],
-	["due", "Due date"],
-	["start", "Start date"],
-	["title", "Title"],
-	["status", "Status"],
-	["assignee", "Assignee"],
-	["created", "Created"],
-	["updated", "Last updated"],
-];
-const SORT_NAME = Object.fromEntries([
-	...SORTS,
-	["estimate", "Estimate"],
-	["project", "Project"],
-]) as Record<SortField, string>;
-const GROUPS: [GroupBy, string, string][] = [
-	["status", "Status", "icon-[solar--record-circle-linear]"],
-	["priority", "Priority", "icon-[solar--chart-2-linear]"],
-	["assignee", "Assignee", "icon-[solar--user-linear]"],
-	["project", "Project", "icon-[solar--folder-linear]"],
-	["due", "Due date", "icon-[solar--calendar-linear]"],
-	["none", "No grouping", "icon-[hugeicons--minus-sign]"],
-];
-
-const FIELD_META: Record<FilterField, { name: string; icon: string }> = {
-	status: { name: "Status", icon: "icon-[solar--record-circle-linear]" },
-	assignee: { name: "Assignee", icon: "icon-[solar--user-linear]" },
-	priority: { name: "Priority", icon: "icon-[solar--chart-2-linear]" },
-	due: { name: "Due date", icon: "icon-[solar--calendar-linear]" },
-	project: { name: "Project", icon: "icon-[solar--folder-linear]" },
-	labels: { name: "Labels", icon: "icon-[solar--tag-linear]" },
-	created: { name: "Created date", icon: "icon-[solar--calendar-add-linear]" },
-	updated: { name: "Updated date", icon: "icon-[solar--history-linear]" },
-};
 
 type Option = { id: string; name: string; icon?: ReactNode };
 
@@ -581,17 +547,3 @@ function FilterBuilder({
 		</>
 	);
 }
-
-export const ALL_FIELDS: FilterField[] = [
-	"status",
-	"assignee",
-	"priority",
-	"due",
-	"project",
-	"labels",
-	"created",
-	"updated",
-];
-export const PROJECT_FIELDS: FilterField[] = ALL_FIELDS.filter(
-	(f) => f !== "project",
-);

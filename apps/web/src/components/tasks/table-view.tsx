@@ -19,8 +19,10 @@ import { cn } from "@zadaci/shared/lib/utils";
 import {
 	type Group,
 	isOverdue,
-	type SortField,
 	type ViewState,
+	type ColKey,
+	SORTABLE,
+	TABLE_COLS,
 } from "@zadaci/shared/lib/view-engine";
 import { Due, Lbl, PrPill, StPill } from "./bits";
 import { assigneeLabel, Faces } from "./cells";
@@ -37,43 +39,6 @@ import {
 
 // The Table view (reference views/table.js): a spreadsheet of tasks with resizable,
 // hideable columns and cells you click to change.
-
-type ColKey =
-	| "title"
-	| "status"
-	| "priority"
-	| "assignee"
-	| "due"
-	| "start"
-	| "labels"
-	| "deps"
-	| "estimate"
-	| "created"
-	| "project";
-export const TABLE_COLS: [ColKey, string, number][] = [
-	["title", "Task", 314],
-	["status", "Status", 132],
-	["priority", "Priority", 112],
-	["assignee", "Assignee", 156],
-	["due", "Due date", 112],
-	["start", "Start date", 112],
-	["labels", "Labels", 180],
-	["deps", "Dependencies", 150],
-	["estimate", "Estimate", 92],
-	["created", "Created", 112],
-	["project", "Project", 156],
-];
-const SORTABLE: Partial<Record<ColKey, SortField>> = {
-	title: "title",
-	status: "status",
-	priority: "priority",
-	assignee: "assignee",
-	due: "due",
-	start: "start",
-	estimate: "estimate",
-	created: "created",
-	project: "project",
-};
 
 /** The "Columns" toolbar menu: show or hide columns, reset widths. */
 export function ColumnsMenu({
