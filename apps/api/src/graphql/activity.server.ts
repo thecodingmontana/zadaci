@@ -152,7 +152,15 @@ const person = {
 	image: actor.image,
 };
 
-const notificationRows = (where: ReturnType<typeof and>) =>
+type Viewer = {
+	id: string;
+	role?: string;
+	memberId?: string;
+	settings?: unknown;
+};
+
+/** The viewer's notifications; a project (and its task's title) shows only if they can still see it. */
+const notificationRows = (where: ReturnType<typeof and>, w: Viewer) =>
 	db
 		.select({
 			n: tables.notification,
@@ -187,6 +195,8 @@ const notificationRows = (where: ReturnType<typeof and>) =>
 					sql`coalesce(${tables.task.project_id}, ${tables.notification.project_id})`,
 				),
 				isNull(tables.project.deleted_at),
+				// a task moved to a private project they're not in names neither
+				projectScope(w),
 			),
 		)
 		.leftJoin(
@@ -210,8 +220,8 @@ const notificationRows = (where: ReturnType<typeof and>) =>
 				projectId: r.project?.id ?? null,
 				projectTitle: r.project?.title ?? null,
 				projectColor: r.project?.color ?? null,
-				taskId: r.taskTitle ? r.n.task_id : null,
-				taskTitle: r.taskTitle,
+				taskId: r.project && r.taskTitle ? r.n.task_id : null,
+				taskTitle: r.project ? r.taskTitle : null,
 				chatChannelId: r.chat?.id ?? null,
 				chatChannelName: r.chat?.kind === "channel" ? r.chat.name : null,
 				chatMessageId: r.chat ? r.n.chat_message_id : null,
@@ -310,7 +320,7 @@ export const activityResolvers = {
 			}));
 		},
 		notifications: (
-			w: { id: string },
+			w: Viewer,
 			args: { unread?: boolean | null },
 			ctx: GraphQLContext,
 		) =>
@@ -319,6 +329,7 @@ export const activityResolvers = {
 					mine(ctx, w.id),
 					args.unread ? isNull(tables.notification.read_at) : undefined,
 				),
+				w,
 			),
 		unreadNotifications: (w: { id: string }, _: unknown, ctx: GraphQLContext) =>
 			unreadCount(and(mine(ctx, w.id), isNull(tables.notification.read_at))),
@@ -349,7 +360,7 @@ export const activityResolvers = {
 				.where(where)
 				.returning({ id: tables.notification.id });
 			if (!updated) badInput("Notification not found");
-			const [row] = await notificationRows(where);
+			const [row] = await notificationRows(where, workspace);
 			return row;
 		},
 		markAllNotificationsRead: async (

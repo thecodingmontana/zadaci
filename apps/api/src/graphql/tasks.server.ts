@@ -985,6 +985,7 @@ async function moveToProject(
 	projectId: string,
 	title: string,
 ) {
+	const sees = await projectAudience(projectId);
 	// all or nothing, so a task and its subtasks never end up split across projects
 	await db.transaction(async (tx) => {
 		const children = await tx
@@ -1016,6 +1017,37 @@ async function moveToProject(
 					...children.map((c) => c.id),
 				]),
 			);
+		// assignees who can't see the new project come off it (a repeat or copy would assign
+		// them again, and every notification names the task and project)
+		const ids = [task.id, ...children.map((c) => c.id)];
+		const assigned = await tx
+			.select({
+				memberId: tables.task_assignees.member_id,
+				role: tables.workspace_members.role,
+			})
+			.from(tables.task_assignees)
+			.innerJoin(
+				tables.workspace_members,
+				eq(tables.workspace_members.id, tables.task_assignees.member_id),
+			)
+			.where(
+				and(
+					inArray(tables.task_assignees.task_id, ids),
+					isNull(tables.task_assignees.deleted_at),
+				),
+			);
+		const gone = assigned.filter((a) => !sees(a)).map((a) => a.memberId);
+		if (gone.length)
+			await tx
+				.update(tables.task_assignees)
+				.set({ deleted_at: new Date() })
+				.where(
+					and(
+						inArray(tables.task_assignees.task_id, ids),
+						inArray(tables.task_assignees.member_id, gone),
+						isNull(tables.task_assignees.deleted_at),
+					),
+				);
 		await tx
 			.delete(tables.task_dependency)
 			.where(eq(tables.task_dependency.task_id, task.id));
