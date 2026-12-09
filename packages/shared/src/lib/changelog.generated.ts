@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
+		title: "Email to task, a private address per person and project",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Team quests, a weekly goal on Overview that cheers in #general when the team reaches it",
 	},
