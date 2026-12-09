@@ -88,6 +88,48 @@ export async function viewerRight(
 	);
 }
 
+/** The viewer's right on each live project of `projectIds`, in one query (deleted ones are left out). */
+export async function viewerRights(
+	workspace: { role?: string; memberId?: string; settings?: unknown },
+	projectIds: string[],
+) {
+	if (!projectIds.length) return new Map<string, ProjectRight | null>();
+	const rows = await db
+		.select({
+			id: tables.project.id,
+			access: tables.project.access,
+			leadId: tables.project.lead_id,
+			onProject: tables.project_members.id,
+			permission: tables.project_members.permission,
+		})
+		.from(tables.project)
+		.leftJoin(
+			tables.project_members,
+			and(
+				eq(tables.project_members.project_id, tables.project.id),
+				eq(tables.project_members.member_id, workspace.memberId ?? ""),
+				isNull(tables.project_members.deleted_at),
+			),
+		)
+		.where(
+			and(
+				inArray(tables.project.id, projectIds),
+				isNull(tables.project.deleted_at),
+			),
+		);
+	return new Map(
+		rows.map((p) => [
+			p.id,
+			projectRight(
+				workspace.role,
+				{ access: p.access, isLead: p.leadId === workspace.memberId },
+				p.onProject ? p.permission : undefined,
+				workspace.settings,
+			),
+		]),
+	);
+}
+
 /** Who can see one project, as a test on any workspace member (for notifications and assignees). */
 export async function projectAudience(projectId: string) {
 	const [[project], rows] = await Promise.all([

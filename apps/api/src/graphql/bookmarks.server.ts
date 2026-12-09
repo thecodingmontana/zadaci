@@ -10,7 +10,7 @@ import {
 	type ProjectRight,
 } from "@zadaci/shared/lib/permissions";
 import { checkProject, openRight, starred, workspaceOf } from "./notes.server";
-import { viewerRight } from "./projects.server";
+import { viewerRights } from "./projects.server";
 import {
 	badInput,
 	type findWorkspaces,
@@ -225,28 +225,11 @@ async function collectionsOf(workspace: Workspace) {
 			),
 		)
 		.orderBy(tables.bookmark_collection.sort_order);
-	// linked collections take their project's right: one lookup per project
+	// linked collections take their project's right
 	const projectIds = [
 		...new Set(all.flatMap((c) => (c.project_id ? [c.project_id] : []))),
 	];
-	const projects = projectIds.length
-		? await db
-				.select()
-				.from(tables.project)
-				.where(
-					and(
-						inArray(tables.project.id, projectIds),
-						isNull(tables.project.deleted_at),
-					),
-				)
-		: [];
-	const projectRights = new Map(
-		await Promise.all(
-			projects.map(
-				async (p) => [p.id, await viewerRight(workspace, p)] as const,
-			),
-		),
-	);
+	const projectRights = await viewerRights(workspace, projectIds);
 	const admin = can(workspace.role, "manageAllProjects", workspace.settings);
 	const rights: Rights = new Map();
 	for (const c of all) {
