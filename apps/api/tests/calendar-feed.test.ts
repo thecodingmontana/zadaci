@@ -62,4 +62,19 @@ test("calendar feed: a private .ics of the viewer's open tasks with due dates", 
 	assert.doesNotMatch(ics, new RegExp(done.id), "finished tasks drop off");
 
 	assert.equal((await get("https://x/api/calendar/nope.ics")).status, 404);
+
+	// unassigned: the task leaves the feed; removed from the workspace: the link stops working
+	await db
+		.update(tables.task_assignees)
+		.set({ deleted_at: new Date() })
+		.where(eq(tables.task_assignees.task_id, open.id));
+	assert.doesNotMatch(
+		await (await get(ws.calendarFeed)).text(),
+		new RegExp(open.id),
+	);
+	await db
+		.update(tables.workspace_members)
+		.set({ deleted_at: new Date() })
+		.where(eq(tables.workspace_members.id, ws.memberId));
+	assert.equal((await get(ws.calendarFeed)).status, 404);
 });
