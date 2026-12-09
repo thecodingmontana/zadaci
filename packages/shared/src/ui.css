@@ -1537,7 +1537,9 @@ kbd,
 
 /* focus (Pomodoro) and the stopwatch, floating bottom right (apps/web components/shell/focus-widget.tsx) */
 .focus-fab,
+.focus-mini,
 .focus-card {
+	--focus-tint: var(--q-accent);
 	position: fixed;
 	right: 20px;
 	bottom: 20px;
@@ -1546,44 +1548,93 @@ kbd,
 	background: var(--q-surface);
 	box-shadow: var(--q-shadow-pop);
 }
+:is(.focus-mini, .focus-card).rest {
+	--focus-tint: var(--q-blue);
+}
 .focus-fab {
+	width: 44px;
 	height: 44px;
-	min-width: 44px;
-	padding: 0 14px;
 	border-radius: 999px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
 	color: var(--q-text-2);
 	transition:
 		color var(--q-dur),
 		transform var(--q-dur);
 }
-.focus-fab:not(.live) {
-	padding: 0;
-}
 .focus-fab:hover {
 	color: var(--q-text);
 	transform: translateY(-1px);
 }
-.focus-fab.live {
-	border: 1px solid color-mix(in srgb, var(--focus-tint) 35%, var(--q-border));
+.focus-mini {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 48px;
+	padding: 0 7px 0 8px;
+	border-radius: 999px;
 }
-.focus-fab,
-.focus-card,
-.focus-phase {
-	--focus-tint: var(--q-green);
+.focus-mini-open {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	height: 100%;
+	padding-right: 4px;
 }
-.focus-fab.rest,
-.focus-phase.rest {
-	--focus-tint: var(--q-blue);
+.focus-mini-text {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	line-height: 1.15;
 }
-.focus-fab-clock {
-	color: var(--focus-tint);
+.focus-mini-clock {
 	font-variant-numeric: tabular-nums;
 	font-weight: 600;
-	font-size: var(--q-fs);
+	font-size: var(--q-fs-lg, 15px);
+	color: var(--q-text);
+}
+.focus-mini-label {
+	font-size: var(--q-fs-xs);
+	color: var(--q-text-3);
+}
+/* the round play/pause: white on the accent, as every accent button */
+.focus-play {
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--focus-tint);
+	color: #fff;
+	transition: filter var(--q-dur);
+}
+.focus-play:hover:not(:disabled) {
+	filter: brightness(1.08);
+}
+.focus-play:disabled {
+	opacity: 0.6;
+}
+.focus-ring {
+	position: relative;
+	display: grid;
+	place-items: center;
+	flex-shrink: 0;
+}
+.focus-ring svg {
+	position: absolute;
+	inset: 0;
+	transform: rotate(-90deg);
+}
+.focus-ring circle {
+	fill: none;
+	stroke: var(--q-surface-3);
+}
+.focus-ring circle.fill {
+	stroke: var(--focus-tint);
+	stroke-linecap: round;
+	transition: stroke-dashoffset 1s linear;
 }
 .focus-dot {
 	width: 7px;
@@ -1592,6 +1643,10 @@ kbd,
 	border-radius: 50%;
 	background: var(--focus-tint);
 	animation: focus-beat 1.6s ease-in-out infinite;
+}
+.focus-dot.still {
+	animation: none;
+	opacity: 0.5;
 }
 @keyframes focus-beat {
 	50% {
@@ -1602,9 +1657,14 @@ kbd,
 	.focus-dot {
 		animation: none;
 	}
+	.focus-ring circle.fill {
+		transition: none;
+	}
 }
 .focus-card {
-	width: min(320px, calc(100vw - 32px));
+	width: min(340px, calc(100vw - 24px));
+	max-height: calc(100vh - 40px);
+	overflow-y: auto;
 	border-radius: var(--q-r-lg);
 	display: flex;
 	flex-direction: column;
@@ -1630,47 +1690,92 @@ kbd,
 	font-weight: 500;
 	color: var(--focus-tint);
 }
-.focus-body {
+/* the task you're on, like a card, with the session count */
+.focus-now {
 	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	padding: 12px;
+	align-items: center;
+	gap: 8px;
+	margin: 12px 12px 0;
+	padding: 9px 12px;
+	border-radius: var(--q-r-md, 8px);
+	background: var(--q-surface-2);
+	min-width: 0;
 }
 .focus-task {
-	color: var(--q-text-2);
-	font-size: var(--q-fs-sm);
-	text-align: center;
-}
-.focus-task:hover {
+	flex: 1;
+	min-width: 0;
 	color: var(--q-text);
+	font-weight: 500;
+	font-size: var(--q-fs-sm);
+}
+a.focus-task:hover {
 	text-decoration: underline;
 }
+.focus-task.muted {
+	color: var(--q-text-3);
+	font-weight: 400;
+}
+.focus-count {
+	flex-shrink: 0;
+	font-size: var(--q-fs-xs);
+	color: var(--q-text-3);
+	font-variant-numeric: tabular-nums;
+}
+.focus-dial {
+	display: flex;
+	justify-content: center;
+	padding: 16px 0 12px;
+}
 .focus-clock {
-	text-align: center;
-	font-size: 44px;
-	line-height: 1.1;
+	font-size: 40px;
+	line-height: 1;
 	font-weight: 600;
 	letter-spacing: -0.02em;
 	font-variant-numeric: tabular-nums;
 	color: var(--q-text);
 }
-.focus-round {
-	display: flex;
-	justify-content: center;
-	gap: 6px;
-}
-.focus-round span {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--q-surface-3);
-}
-.focus-round span.done {
-	background: var(--q-green);
-}
 .focus-acts {
 	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 0 12px 12px;
+}
+.focus-acts .btn {
+	flex: 1;
 	justify-content: center;
+}
+.focus-today {
+	border-top: 1px solid var(--q-border);
+	padding: 10px 12px 8px;
+}
+.focus-today-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: var(--q-fs-sm);
+	font-weight: 600;
+	color: var(--q-text);
+	margin-bottom: 6px;
+}
+.focus-progress {
+	flex: 1;
+	height: 4px;
+	border-radius: 999px;
+	background: var(--q-surface-3);
+	overflow: hidden;
+}
+.focus-progress span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--q-green);
+	transition: width var(--q-dur);
+}
+.focus-today-count {
+	font-size: var(--q-fs-xs);
+	font-weight: 400;
+	color: var(--q-text-3);
+	font-variant-numeric: tabular-nums;
 }
 .focus-tasks {
 	display: flex;
@@ -1678,55 +1783,112 @@ kbd,
 	gap: 1px;
 	max-height: 196px;
 	overflow-y: auto;
-	margin: 0 -4px;
+	margin: 0 -6px;
 }
 .focus-tasks li {
 	display: flex;
-	min-height: 30px;
 	align-items: center;
-	padding: 0 4px;
-}
-.focus-tasks button {
-	width: 100%;
-	min-width: 0;
-	display: flex;
-	height: 30px;
-	align-items: center;
-	padding: 0 8px;
+	gap: 8px;
+	min-height: 32px;
+	padding: 0 6px;
 	border-radius: var(--q-r-sm);
-	color: var(--q-text-2);
-	text-align: left;
 }
-.focus-tasks button:hover {
+.focus-tasks li:hover {
 	background: var(--q-surface-2);
-	color: var(--q-text);
 }
-.focus-tasks button.on {
-	background: var(--q-green-soft);
+.focus-tasks li.on {
+	background: color-mix(in srgb, var(--q-accent) 9%, transparent);
+}
+.focus-task-name {
+	flex: 1;
+	min-width: 0;
+	text-align: left;
 	color: var(--q-text);
+	font-size: var(--q-fs-sm);
+	height: 32px;
+}
+.focus-tasks li.done .focus-task-name {
+	color: var(--q-text-3);
+	text-decoration: line-through;
+}
+.focus-task-play {
+	width: 24px;
+	height: 24px;
+	flex-shrink: 0;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--q-accent);
+	border: 1.5px solid color-mix(in srgb, var(--q-accent) 45%, transparent);
+	transition:
+		background var(--q-dur),
+		color var(--q-dur);
+}
+.focus-task-play:hover:not(:disabled) {
+	background: var(--q-accent);
+	border-color: var(--q-accent);
+	color: #fff;
 }
 .focus-empty {
 	color: var(--q-text-3);
 	font-size: var(--q-fs-sm);
-	padding: 6px 8px !important;
+}
+.focus-empty:hover {
+	background: none !important;
+}
+.focus-done-toggle {
+	display: flex;
+	width: 100%;
+	justify-content: space-between;
+	align-items: center;
+	margin-top: 6px;
+	height: 28px;
+	font-size: var(--q-fs-xs);
+	font-weight: 600;
+	color: var(--q-text-2);
+}
+.focus-done-toggle span {
+	font-weight: 500;
+	color: var(--q-accent);
 }
 .focus-lengths {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 6px;
 	padding: 12px;
 }
 .focus-length {
-	display: grid;
-	grid-template-columns: 1fr 72px 56px;
+	display: flex;
 	align-items: center;
+	justify-content: space-between;
 	gap: 8px;
+	padding: 6px 6px 6px 12px;
+	border-radius: var(--q-r-md, 8px);
+	background: var(--q-surface-2);
 	font-size: var(--q-fs-sm);
 	color: var(--q-text);
 }
-.focus-length .input {
-	height: var(--q-h-sm);
-	text-align: right;
+.focus-stepper {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.focus-stepper .ibtn {
+	width: 28px;
+	height: 28px;
+}
+.focus-stepper output {
+	min-width: 64px;
+	text-align: center;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.focus-stepper small {
+	margin-left: 3px;
+	font-weight: 400;
+	font-size: var(--q-fs-xs);
+	color: var(--q-text-3);
 }
 .focus-foot {
 	border-top: 1px solid var(--q-border);
@@ -1736,17 +1898,21 @@ kbd,
 	text-align: center;
 }
 /* the chat's message box is at the bottom edge: stay above its Send button */
-body:has(.page.flush.chat) :is(.focus-fab, .focus-card) {
+body:has(.page.flush.chat) :is(.focus-fab, .focus-mini, .focus-card) {
 	bottom: 92px;
 }
 /* phones: above the bottom tab bar and the home bar */
 @media (max-width: 640px) {
 	.focus-fab,
+	.focus-mini,
 	.focus-card {
 		right: 12px;
 		bottom: calc(68px + env(safe-area-inset-bottom, 0px));
 	}
-	body:has(.page.flush.chat) :is(.focus-fab, .focus-card) {
+	.focus-card {
+		max-height: calc(100vh - 140px);
+	}
+	body:has(.page.flush.chat) :is(.focus-fab, .focus-mini, .focus-card) {
 		bottom: calc(80px + env(safe-area-inset-bottom, 0px));
 	}
 }
