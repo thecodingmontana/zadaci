@@ -5,6 +5,13 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
 		kind: "new",
+		area: "everywhere",
+		title:
+			"Streaks on Home with one freeze a week, switched on in workspace settings",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
 		area: "app",
 		title:
 			"Focus screen with the ring clock, pause and resume, and today's tasks",
