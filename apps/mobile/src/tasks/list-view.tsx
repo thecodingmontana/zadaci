@@ -97,7 +97,8 @@ export function ListView({
 	const [collapsed, setCollapsed] = useState<Set<string>>(
 		() => new Set(groups.filter((g) => g.collapsed).map((g) => g.key)),
 	);
-	const listed = groups.flatMap((g) => g.tasks);
+	// a task in two groups (two assignees) is still one task
+	const listed = [...new Set(groups.flatMap((g) => g.tasks))];
 	// only tasks the viewer can edit can be picked for bulk changes
 	const all = listed.filter((t) => canEdit(t.projectId));
 	const showHeaders = groups.length > 1 || groups[0]?.key !== "all";

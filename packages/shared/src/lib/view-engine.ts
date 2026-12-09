@@ -300,7 +300,11 @@ export function groupTasks<T extends ViewTask>(
 	const filled = groups.map((g) => ({
 		...g,
 		tasks: tasks.filter((t) => {
-			if (by === "assignee") return (t.assigneeId ?? "none") === g.key;
+			// a task shows under each of its people (filters match any of them too)
+			if (by === "assignee") {
+				const ids = t.assigneeIds ?? (t.assigneeId ? [t.assigneeId] : []);
+				return ids.length ? ids.includes(g.key) : g.key === "none";
+			}
 			// grouping, unlike the Overdue filter, has to place a finished task that was due in
 			// the past too: under Overdue, where its date belongs (no other group takes it)
 			if (by === "due")
