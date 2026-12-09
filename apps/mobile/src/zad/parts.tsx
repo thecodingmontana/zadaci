@@ -274,7 +274,9 @@ export function MessageText({
 						•
 					</Text>
 				)}
-				<Text className="flex-1 font-normal text-[15px] leading-6 text-foreground">
+				{/* shrink, not flex-1: in your own message's bubble (sized to its text) flex-1 had no
+				    width to grow into and the text drew zero wide */}
+				<Text className="min-w-0 shrink font-normal text-[15px] leading-6 text-foreground">
 					{line}
 				</Text>
 			</View>,
