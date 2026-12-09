@@ -6,7 +6,7 @@ import {
 	Outlet,
 	useRouter,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import {
 	AssistantProvider,
@@ -20,6 +20,7 @@ import { BottomNav, Topbar } from "#/components/shell/topbar";
 import { NewTaskProvider } from "#/components/tasks/new-task";
 import { DataTips, TooltipProvider } from "#/components/ui/tooltip";
 import {
+	APPEARANCE,
 	NOTIFICATION_COUNTS,
 	SHELL,
 	UPDATE_PREFERENCES,
@@ -28,6 +29,11 @@ import { assistantThread } from "@zadaci/shared/lib/ai/prompt";
 import { useChatDock } from "#/lib/chat-dock";
 import { can } from "@zadaci/shared/lib/permissions";
 import { reloadOnEnter } from "#/lib/routing";
+import {
+	type Appearance,
+	setAppearance,
+	useAppearance,
+} from "#/lib/appearance";
 import { getSidebarOpen } from "#/lib/session";
 import { cn } from "@zadaci/shared/lib/utils";
 
@@ -225,6 +231,7 @@ function ShellLayout() {
 			</NewTaskProvider>
 			<DataTips />
 			<SyncTimeZone />
+			<SyncAppearance />
 			<LiveUpdates
 				workspaceId={workspace.id}
 				memberId={workspace.memberId ?? undefined}
@@ -245,6 +252,37 @@ function useLeaving<T>(value: T | null, ms = 200) {
 		shown: value ?? shown,
 		leaving: value === null && shown !== null,
 	};
+}
+
+/**
+ * Theme and accent follow the account, so the app and every browser look alike: the saved ones
+ * are taken on arrival (or this browser's saved, if the account has none), then changes go back.
+ */
+function SyncAppearance() {
+	const { data } = useQuery(APPEARANCE, { fetchPolicy: "network-only" });
+	const [save] = useMutation(UPDATE_PREFERENCES);
+	const { theme, accent } = useAppearance();
+	const last = useRef<string | null>(null);
+	const saved = data?.me?.preferences;
+	useEffect(() => {
+		if (!saved) return;
+		if (last.current === null) {
+			const next = {
+				theme: (saved.theme ?? theme) as Appearance["theme"],
+				accent: saved.accent ?? accent,
+			};
+			last.current = `${next.theme}/${next.accent}`;
+			if (next.theme !== theme || next.accent !== accent) setAppearance(next);
+			if (!saved.theme || !saved.accent)
+				save({ variables: { patch: next } }).catch(() => {});
+			return;
+		}
+		const key = `${theme}/${accent}`;
+		if (key === last.current) return;
+		last.current = key;
+		save({ variables: { patch: { theme, accent } } }).catch(() => {});
+	}, [saved, theme, accent, save]);
+	return null;
 }
 
 /** Saves this browser's time zone once per change, so emails on "Automatic" arrive on local time. */

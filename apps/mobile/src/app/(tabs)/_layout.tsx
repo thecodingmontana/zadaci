@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NOTIFICATION_COUNTS } from "@zadaci/shared/graphql/operations";
+import { followAccount } from "@/lib/theme";
 import { Icon, type IconName } from "@/icons";
 import { useQuery } from "@/lib/query";
 import { useTimerNotification } from "@/lib/use-timer";
@@ -32,6 +33,10 @@ function TabBar({
 	const onAccent = useThemeColor("accent-foreground");
 	const slug = useWorkspace();
 	const counts = useQuery(NOTIFICATION_COUNTS, slug ? { slug } : null);
+	// theme and accent follow the account, as on the website
+	useEffect(() => {
+		void followAccount();
+	}, []);
 	const unread = counts.data?.workspace?.unreadNotifications ?? 0;
 	// the bar never leaves the screen, so the badge reloads on each tab change (reads made elsewhere)
 	const reloadCounts = counts.reload;

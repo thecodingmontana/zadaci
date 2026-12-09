@@ -474,6 +474,21 @@ export const UNREGISTER_APP_PUSH: TypedDocumentNode<
 	}
 `;
 
+/** The account's saved theme and accent (in its preferences), for every device to follow. */
+export const APPEARANCE: TypedDocumentNode<
+	{
+		me: { id: string; preferences: { theme?: string; accent?: string } } | null;
+	},
+	Record<string, never>
+> = gql`
+	query Appearance {
+		me {
+			id
+			preferences
+		}
+	}
+`;
+
 export const UPDATE_PREFERENCES: TypedDocumentNode<
 	{ updatePreferences: unknown },
 	{ patch: unknown }
