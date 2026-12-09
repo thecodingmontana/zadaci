@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title: "App images open full screen in the app instead of a browser",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
 		title: 'Custom labels: add your own from any label picker\'s "New label"',
