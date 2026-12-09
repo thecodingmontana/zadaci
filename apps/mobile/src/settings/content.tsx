@@ -5,18 +5,16 @@ import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button, Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { type ReactNode, useState } from "react";
-import { Modal, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import {
 	ARCHIVE_BOOKMARK,
 	BOOKMARK_COLLECTIONS,
 	BOOKMARKS,
 	type BookmarkCollectionItem,
 	type BookmarkItem,
-	CREATE_BOOKMARK_COLLECTION,
 	DELETE_BOOKMARK,
 	DELETE_BOOKMARK_COLLECTION,
 	IMPORT_BOOKMARKS,
-	UPDATE_BOOKMARK_COLLECTION,
 } from "@zadaci/shared/graphql/bookmark-operations";
 import {
 	DELETE_NOTE,
@@ -24,23 +22,19 @@ import {
 	NOTES,
 	type NoteItem,
 } from "@zadaci/shared/graphql/note-operations";
-import {
-	SHELL,
-	type ShellProject,
-	type WorkspaceSummary,
-} from "@zadaci/shared/graphql/operations";
+import { SHELL } from "@zadaci/shared/graphql/operations";
 import { parseBookmarkExport } from "@zadaci/shared/lib/export";
 import { can, hasRight } from "@zadaci/shared/lib/permissions";
 import { toast } from "@zadaci/shared/lib/toast";
+import { CollectionSheet } from "@/bookmarks/collections";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { useQuery } from "@/lib/query";
-import { Sheet } from "@/workspace/sheet";
-import { noOutline, PickPill, useQ } from "@/workspace/task-bits";
+import { PickPill, useQ } from "@/workspace/task-bits";
 import { ConfirmModal } from "./confirm";
 import type { SectionProps } from "./general";
-import { SBlock, Select, SettingsHeader, SRow } from "./ui";
+import { SBlock, SettingsHeader, SRow } from "./ui";
 
 // The website's settings for notes, bookmarks and collections (components/settings/
 // content-sections.tsx): what's there, who can add to it, and the cleanup that would otherwise
@@ -608,9 +602,7 @@ export function CollectionsSection({ slug, workspace, title }: SectionProps) {
 				<CollectionSheet
 					slug={slug}
 					collection={editing === "new" ? undefined : editing}
-					shell={shell}
 					onClose={() => setEditing(undefined)}
-					onSaved={() => void cols.reload()}
 				/>
 			)}
 			<ConfirmModal
@@ -641,177 +633,5 @@ export function CollectionsSection({ slug, workspace, title }: SectionProps) {
 				}
 			/>
 		</>
-	);
-}
-
-const WORKSPACE = "__workspace";
-const PRIVATE = "__private";
-
-/** "New collection" / "Edit collection", as the website's collection modal. */
-function CollectionSheet({
-	slug,
-	collection,
-	shell,
-	onClose,
-	onSaved,
-}: {
-	slug: string;
-	collection?: BookmarkCollectionItem;
-	shell: (WorkspaceSummary & { projects: ShellProject[] }) | null | undefined;
-	onClose: () => void;
-	onSaved: () => void;
-}) {
-	const q = useQ();
-	const danger = useThemeColor("danger");
-	const onAccent = useThemeColor("accent-foreground");
-	// guests only work inside projects
-	const openToAll = can(shell?.role, "workspaceContent", shell?.settings);
-	const projects = (shell?.projects ?? []).filter((p) =>
-		hasRight(p.myAccess, "edit"),
-	);
-	const [name, setName] = useState(collection?.name ?? "");
-	const [share, setShare] = useState(
-		collection?.projectId ??
-			(collection?.isPrivate ? PRIVATE : openToAll ? WORKSPACE : ""),
-	);
-	const [err, setErr] = useState("");
-	const [busy, setBusy] = useState(false);
-	// only the author can make a collection private
-	const canPrivate = !collection || collection.isAuthor;
-	const options = [
-		...(openToAll ? [[WORKSPACE, "Everyone in the workspace"] as const] : []),
-		...(canPrivate ? [[PRIVATE, "Only me"] as const] : []),
-		...projects.map((p) => [p.id, `People in ${p.title}`] as const),
-	];
-	const locked = !!collection && !collection.canDelete && !canPrivate;
-
-	const submit = async () => {
-		if (!name.trim()) return setErr("Name the collection");
-		if (!share) return setErr("Pick a project to share it with");
-		setBusy(true);
-		const fields = {
-			name: name.trim(),
-			icon: collection?.icon ?? null,
-			isPrivate: share === PRIVATE,
-			projectId: share === WORKSPACE || share === PRIVATE ? null : share,
-		};
-		try {
-			if (collection) {
-				await graphql(UPDATE_BOOKMARK_COLLECTION, {
-					slug,
-					id: collection.id,
-					patch: {
-						name: fields.name,
-						icon: fields.icon,
-						...(collection.canDelete && { projectId: fields.projectId }),
-						...(canPrivate && { isPrivate: fields.isPrivate }),
-					},
-				});
-				toast.success("Collection saved");
-			} else {
-				await graphql(CREATE_BOOKMARK_COLLECTION, { slug, input: fields });
-				toast.success("Collection created");
-			}
-			onSaved();
-			onClose();
-		} catch (error) {
-			setErr((error as Error).message);
-			setBusy(false);
-		}
-	};
-
-	return (
-		<Modal transparent visible animationType="none" onRequestClose={onClose}>
-			<Sheet
-				title={collection ? "Edit collection" : "New collection"}
-				busy={busy}
-				onClose={onClose}
-				footer={
-					<>
-						<Button size="lg" onPress={() => void submit()} isDisabled={busy}>
-							{busy ? (
-								<Spinner color={onAccent} />
-							) : (
-								<Button.Label>
-									{collection ? "Save changes" : "Create collection"}
-								</Button.Label>
-							)}
-						</Button>
-						<Button
-							size="lg"
-							variant="outline"
-							onPress={onClose}
-							isDisabled={busy}
-						>
-							<Button.Label>Cancel</Button.Label>
-						</Button>
-					</>
-				}
-			>
-				<View className="gap-4 px-4 pb-4">
-					{!collection && (
-						<Text
-							className="-mt-1 font-normal text-sm"
-							style={{ color: q.text2 }}
-						>
-							Group saved links, for yourself or the team.
-						</Text>
-					)}
-					<View className="gap-1.5">
-						<Text className="font-medium text-sm text-foreground">Name</Text>
-						<TextInput
-							accessibilityLabel="Name"
-							value={name}
-							maxLength={100}
-							placeholder="e.g. Design inspiration"
-							placeholderTextColor={q.text3}
-							autoFocus
-							onChangeText={(v) => {
-								setName(v);
-								if (err) setErr("");
-							}}
-							className="h-11 rounded-lg border border-border bg-field px-3 font-normal text-[14px] text-foreground"
-							style={{ ...noOutline, ...(err && { borderColor: danger }) }}
-						/>
-						{!!err && (
-							<View
-								className="flex-row items-center gap-1"
-								accessibilityLiveRegion="polite"
-							>
-								<Icon
-									name="solar:danger-circle-linear"
-									size={12}
-									color={danger}
-								/>
-								<Text className="font-normal text-xs text-danger">{err}</Text>
-							</View>
-						)}
-					</View>
-					<View className="gap-1.5">
-						<Text className="font-medium text-sm text-foreground">
-							Who can see it
-						</Text>
-						{locked ? (
-							<Text
-								className="font-normal text-[14px]"
-								style={{ color: q.text2 }}
-							>
-								{options.find(([k]) => k === share)?.[1] ?? "—"}
-							</Text>
-						) : (
-							<Select
-								label="Who can see it"
-								value={share}
-								options={share ? options : [["", "Pick a project"], ...options]}
-								onChange={(v) => {
-									setShare(v);
-									if (err) setErr("");
-								}}
-							/>
-						)}
-					</View>
-				</View>
-			</Sheet>
-		</Modal>
 	);
 }
