@@ -45,6 +45,13 @@
 			"expo-secure-store",
 			"expo-font",
 			[
+				"expo-audio",
+				{
+					"microphonePermission": "Allow $(PRODUCT_NAME) to record voice notes for chat.",
+					"enableBackgroundPlayback": false
+				}
+			],
+			[
 				"expo-notifications",
 				{
 					"color": "#ea5a32",

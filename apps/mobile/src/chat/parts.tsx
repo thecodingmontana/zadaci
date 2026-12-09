@@ -22,6 +22,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { escapeRe, maxUpload } from "@zadaci/shared/lib/files";
 import { ImageViewer } from "@/image-viewer";
 import { EmojiPicker } from "@/chat/emoji";
+import { clock, RecordingBar, useVoiceNote, VoicePlayer } from "@/chat/voice";
 import { ShareCard } from "@/chat/share-card";
 import { Icon, type IconName } from "@/icons";
 import { ConfirmModal } from "@/settings/confirm";
@@ -307,6 +308,8 @@ export function MessageRow({
 				{m.attachments.map((a) =>
 					a.type.startsWith("image/") ? (
 						<ChatImage key={a.url} url={a.url} name={a.name} />
+					) : a.type.startsWith("audio/") ? (
+						<VoicePlayer key={a.url} a={a} />
 					) : (
 						<Pressable
 							key={a.url}
@@ -551,7 +554,16 @@ export function MessageMenu({
  * a message puts it here with "Save".
  */
 /** A file picked for the next message. */
-export type Picked = DocumentPicker.DocumentPickerAsset;
+export type Picked = {
+	uri: string;
+	name: string;
+	size?: number;
+	mimeType?: string;
+	/** the web preview's own file, which the upload needs */
+	file?: Blob;
+	/** a voice note's length */
+	seconds?: number;
+};
 // as the website's chat box
 const MAX_FILES = 10;
 
@@ -579,6 +591,9 @@ export function Composer({
 	const [picked, setPicked] = useState<string[]>([]);
 	const [editingId, setEditingId] = useState<string | null>(null);
 	const [files, setFiles] = useState<Picked[]>([]);
+	const voice = useVoiceNote((note) =>
+		setFiles((fs) => [...fs, note].slice(0, MAX_FILES)),
+	);
 	// starting an edit fills the box with that message
 	if ((editing?.id ?? null) !== editingId) {
 		setEditingId(editing?.id ?? null);
@@ -620,7 +635,8 @@ export function Composer({
 		});
 		setFiles((fs) => [...fs, ...ok].slice(0, MAX_FILES));
 	};
-	const ready = !!text.trim() || (!editing && files.length > 0);
+	const ready =
+		!voice.recording && (!!text.trim() || (!editing && files.length > 0));
 	const submit = () => {
 		const body = text.trim();
 		if (!ready) return;
@@ -694,7 +710,15 @@ export function Composer({
 								/>
 							) : (
 								<View className="max-w-40 flex-row items-center gap-2 pl-3">
-									<Icon name="solar:file-linear" size={18} color={q.text2} />
+									<Icon
+										name={
+											f.seconds != null
+												? "solar:microphone-linear"
+												: "solar:file-linear"
+										}
+										size={18}
+										color={q.text2}
+									/>
 									<View className="min-w-0">
 										<Text
 											numberOfLines={1}
@@ -703,7 +727,7 @@ export function Composer({
 											{f.name}
 										</Text>
 										<Text className="text-[11px]" style={{ color: q.text3 }}>
-											{kb(f.size ?? 0)}
+											{f.seconds != null ? clock(f.seconds) : kb(f.size ?? 0)}
 										</Text>
 									</View>
 								</View>
@@ -737,21 +761,39 @@ export function Composer({
 						<Icon name="solar:paperclip-linear" size={22} color={q.text2} />
 					</Pressable>
 				)}
-				<TextInput
-					accessibilityLabel="Message"
-					placeholder={placeholder}
-					placeholderTextColor={q.text3}
-					value={text}
-					onChangeText={(v) => {
-						setText(v);
-						setCaret(v.length);
-						if (v) onTyping();
-					}}
-					onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)}
-					multiline
-					style={{ ...noOutline, maxHeight: 140 }}
-					className="min-h-10 flex-1 rounded-2xl border border-border bg-field px-3 py-2.5 font-normal text-[15px] text-foreground"
-				/>
+				{voice.recording ? (
+					<RecordingBar
+						seconds={voice.seconds}
+						onStop={(k) => void voice.stop(k)}
+					/>
+				) : (
+					<TextInput
+						accessibilityLabel="Message"
+						placeholder={placeholder}
+						placeholderTextColor={q.text3}
+						value={text}
+						onChangeText={(v) => {
+							setText(v);
+							setCaret(v.length);
+							if (v) onTyping();
+						}}
+						onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)}
+						multiline
+						style={{ ...noOutline, maxHeight: 140 }}
+						className="min-h-10 flex-1 rounded-2xl border border-border bg-field px-3 py-2.5 font-normal text-[15px] text-foreground"
+					/>
+				)}
+				{!editing && !voice.recording && !text.trim() && (
+					<Pressable
+						accessibilityRole="button"
+						accessibilityLabel="Record a voice note"
+						onPress={() => void voice.start()}
+						disabled={files.length >= MAX_FILES}
+						className="size-10 items-center justify-center"
+					>
+						<Icon name="solar:microphone-linear" size={22} color={q.text2} />
+					</Pressable>
+				)}
 				<Pressable
 					accessibilityRole="button"
 					accessibilityLabel={editing ? "Save" : "Send"}
