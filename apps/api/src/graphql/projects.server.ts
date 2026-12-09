@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { intakeFormUrl, setIntakeForm } from "../lib/intake.server";
 import { GraphQLError } from "graphql";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
@@ -37,6 +38,8 @@ export const projectsTypeDefs = /* GraphQL */ `
 		myAccess: String
 		"offered in New project: a new project can start as a copy of it"
 		isTemplate: Boolean!
+		"the project's public intake form link; null while it's off"
+		intakeForm: String
 	}
 
 	extend type Workspace {
@@ -53,6 +56,8 @@ export const projectsTypeDefs = /* GraphQL */ `
 			projectId: ID!
 			template: Boolean!
 		): Project!
+		"turns the project's public intake form on (answers become tasks made as the viewer) or off"
+		setIntakeForm(slug: String!, projectId: ID!, on: Boolean!): String
 		moveProject(slug: String!, projectId: ID!, direction: String!): Boolean!
 		archiveProject(slug: String!, projectId: ID!, archived: Boolean!): Project!
 		deleteProject(slug: String!, projectId: ID!): Boolean!
@@ -241,6 +246,7 @@ export const projectsResolvers = {
 		},
 		archivedAt: (p: Project) => p.archived_at?.toISOString() ?? null,
 		isTemplate: (p: Project) => p.is_template,
+		intakeForm: (p: Project) => intakeFormUrl(p.id),
 		teamId: (p: Project) => p.team_id,
 		leadId: (p: Project) => p.lead_id,
 		// precomputed by Workspace.projects; looked up for projects returned elsewhere
@@ -482,6 +488,21 @@ export const projectsResolvers = {
 				`as “${copy.title}”`,
 			);
 			return copy;
+		},
+
+		setIntakeForm: async (
+			_: unknown,
+			args: { slug: string; projectId: string; on: boolean },
+			ctx: GraphQLContext,
+		) => {
+			const { workspace, project } = await requireProject(
+				ctx,
+				args.slug,
+				args.projectId,
+				{ right: "edit" },
+			);
+			if (!workspace.memberId) forbidden();
+			return setIntakeForm(project.id, workspace.memberId, args.on);
 		},
 
 		setProjectTemplate: async (

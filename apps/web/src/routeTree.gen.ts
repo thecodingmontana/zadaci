@@ -20,6 +20,7 @@ import { Route as VersionDotjsonRouteImport } from './routes/version[.]json'
 import { Route as AuthedOnboardingRouteImport } from './routes/_authed/onboarding'
 import { Route as AuthConfirmSignInRouteImport } from './routes/auth/confirm-sign-in'
 import { Route as AuthSigninRouteImport } from './routes/auth/signin'
+import { Route as FTokenRouteImport } from './routes/f.$token'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as OauthSigninRouteImport } from './routes/oauth/signin'
 import { Route as STokenRouteImport } from './routes/s.$token'
@@ -103,6 +104,11 @@ const AuthConfirmSignInRoute = AuthConfirmSignInRouteImport.update({
 const AuthSigninRoute = AuthSigninRouteImport.update({
   id: '/auth/signin',
   path: '/auth/signin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FTokenRoute = FTokenRouteImport.update({
+  id: '/f/$token',
+  path: '/f/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthConsentRoute = OauthConsentRouteImport.update({
@@ -269,6 +275,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AuthedOnboardingRoute
   '/auth/confirm-sign-in': typeof AuthConfirmSignInRoute
   '/auth/signin': typeof AuthSigninRoute
+  '/f/$token': typeof FTokenRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/signin': typeof OauthSigninRoute
   '/s/$token': typeof STokenRoute
@@ -311,6 +318,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AuthedOnboardingRoute
   '/auth/confirm-sign-in': typeof AuthConfirmSignInRoute
   '/auth/signin': typeof AuthSigninRoute
+  '/f/$token': typeof FTokenRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/signin': typeof OauthSigninRoute
   '/s/$token': typeof STokenRoute
@@ -354,6 +362,7 @@ export interface FileRoutesById {
   '/_authed/onboarding': typeof AuthedOnboardingRoute
   '/auth/confirm-sign-in': typeof AuthConfirmSignInRoute
   '/auth/signin': typeof AuthSigninRoute
+  '/f/$token': typeof FTokenRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/oauth/signin': typeof OauthSigninRoute
   '/s/$token': typeof STokenRoute
@@ -398,6 +407,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/auth/confirm-sign-in'
     | '/auth/signin'
+    | '/f/$token'
     | '/oauth/consent'
     | '/oauth/signin'
     | '/s/$token'
@@ -440,6 +450,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/auth/confirm-sign-in'
     | '/auth/signin'
+    | '/f/$token'
     | '/oauth/consent'
     | '/oauth/signin'
     | '/s/$token'
@@ -482,6 +493,7 @@ export interface FileRouteTypes {
     | '/_authed/onboarding'
     | '/auth/confirm-sign-in'
     | '/auth/signin'
+    | '/f/$token'
     | '/oauth/consent'
     | '/oauth/signin'
     | '/s/$token'
@@ -525,6 +537,7 @@ export interface RootRouteChildren {
   VersionDotjsonRoute: typeof VersionDotjsonRoute
   AuthConfirmSignInRoute: typeof AuthConfirmSignInRoute
   AuthSigninRoute: typeof AuthSigninRoute
+  FTokenRoute: typeof FTokenRoute
   OauthConsentRoute: typeof OauthConsentRoute
   OauthSigninRoute: typeof OauthSigninRoute
   STokenRoute: typeof STokenRoute
@@ -608,6 +621,13 @@ declare module '@tanstack/react-router' {
       path: '/auth/signin'
       fullPath: '/auth/signin'
       preLoaderRoute: typeof AuthSigninRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/f/$token': {
+      id: '/f/$token'
+      path: '/f/$token'
+      fullPath: '/f/$token'
+      preLoaderRoute: typeof FTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/consent': {
@@ -907,6 +927,7 @@ const rootRouteChildren: RootRouteChildren = {
   VersionDotjsonRoute: VersionDotjsonRoute,
   AuthConfirmSignInRoute: AuthConfirmSignInRoute,
   AuthSigninRoute: AuthSigninRoute,
+  FTokenRoute: FTokenRoute,
   OauthConsentRoute: OauthConsentRoute,
   OauthSigninRoute: OauthSigninRoute,
   STokenRoute: STokenRoute,
