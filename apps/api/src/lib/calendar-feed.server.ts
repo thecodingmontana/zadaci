@@ -49,7 +49,14 @@ export async function calendarIcs(token: string) {
 			tables.workspace,
 			eq(tables.workspace.id, tables.workspace_members.workspace_id),
 		)
-		.where(eq(tables.calendar_feed.token, token));
+		.where(
+			and(
+				eq(tables.calendar_feed.token, token),
+				// a removed member's (or a deleted workspace's) link stops working
+				isNull(tables.workspace_members.deleted_at),
+				isNull(tables.workspace.deleted_at),
+			),
+		);
 	if (!feed) return null;
 	const rows = await db
 		.select({
@@ -65,6 +72,7 @@ export async function calendarIcs(token: string) {
 		.where(
 			and(
 				eq(tables.task_assignees.member_id, feed.memberId),
+				isNull(tables.task_assignees.deleted_at),
 				isNotNull(t.due_date),
 				notInArray(t.status, [STATUS.COMPLETED, STATUS.ABANDONED]),
 				isNull(t.deleted_at),
