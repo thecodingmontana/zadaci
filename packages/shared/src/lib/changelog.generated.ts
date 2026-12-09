@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A note or chat you can't open says so in the app instead of loading forever",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "everywhere",
 		title:
