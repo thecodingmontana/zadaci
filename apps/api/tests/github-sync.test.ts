@@ -2,7 +2,7 @@ import "./env/github-app";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { after, test } from "node:test";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { sealKey } from "../src/lib/ai/keys.server";
 import { withEmails } from "../src/lib/email.server";
@@ -1089,6 +1089,33 @@ test("github comments: task comments go onto the issue, issue comments come back
 		.where(eq(tables.comment.id, theirs.comment_id));
 	assert.match(added.content, /@reviewer.*Looks good to me/s);
 	assert.equal(writes().length, 0, "nothing written back to GitHub");
+
+	// GitHub retrying a delivery (two at once) adds it once
+	const retry = {
+		action: "created",
+		repository,
+		issue: { number },
+		comment: { id: 99_002, body: "Ship it", user: { login: "reviewer" } },
+	};
+	await Promise.all([
+		deliver("issue_comment", retry),
+		deliver("issue_comment", retry),
+	]);
+	assert.equal(
+		(
+			await db
+				.select()
+				.from(tables.comment)
+				.where(
+					and(
+						eq(tables.comment.entity_id, task),
+						sql`${tables.comment.content} like '%Ship it%'`,
+					),
+				)
+		).length,
+		1,
+		"one comment for a retried delivery",
+	);
 
 	// edited and deleted on GitHub follow
 	await deliver("issue_comment", {
