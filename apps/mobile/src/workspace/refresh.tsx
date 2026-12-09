@@ -4,10 +4,19 @@ import {
 	Platform,
 	RefreshControl,
 	type RefreshControlProps,
-	Text,
+	View,
 } from "react-native";
 import { useThemeColor } from "heroui-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+	FadeIn,
+	FadeOut,
+	useAnimatedStyle,
+	useSharedValue,
+	withDelay,
+	withRepeat,
+	withSequence,
+	withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "@/icons";
 import { useQ } from "@/workspace/task-bits";
@@ -43,7 +52,7 @@ function report(refreshing: boolean) {
 
 /**
  * The app's pull-to-refresh: the native ring, which fills as you pull and refreshes once full,
- * in the accent colour; the top bar says "Refreshing…", then "Up to date".
+ * in the accent colour; the top bar shows three pulsing dots, then a tick.
  */
 export function Refresh(props: RefreshControlProps) {
 	const accent = useThemeColor("accent");
@@ -59,7 +68,7 @@ export function Refresh(props: RefreshControlProps) {
 	);
 }
 
-/** In the top bar while a page reloads: "Refreshing…", then "Up to date". */
+/** In the top bar while a page reloads: three pulsing dots, then a tick (no words over the title). */
 export function SyncPill() {
 	const state = useSyncExternalStore(
 		(l) => {
@@ -78,25 +87,46 @@ export function SyncPill() {
 			exiting={FadeOut.duration(200)}
 			pointerEvents="none"
 			style={{ top: insets.top + 17 }} // the top bar's empty middle, level with its icons
-			className="absolute self-center h-5 flex-row items-center gap-1.5"
+			className="absolute self-center h-5 flex-row items-center gap-1"
 			accessibilityLiveRegion="polite"
 			accessibilityLabel={state === "done" ? "Up to date" : "Refreshing"}
 		>
 			{state === "done" ? (
-				<Animated.View
-					entering={FadeIn.duration(150)}
-					className="flex-row items-center gap-1.5"
-				>
+				<Animated.View entering={FadeIn.duration(150)}>
 					<Icon name="solar:check-circle-bold" size={14} color={q.done} />
-					<Text className="font-medium text-[12px]" style={{ color: muted }}>
-						Up to date
-					</Text>
 				</Animated.View>
 			) : (
-				<Text className="font-medium text-[12px]" style={{ color: muted }}>
-					Refreshing…
-				</Text>
+				[0, 1, 2].map((i) => <Dot key={i} delay={i * 160} color={muted} />)
 			)}
+		</Animated.View>
+	);
+}
+
+/** One of the three dots: fades and lifts in turn with the others. */
+function Dot({ delay, color }: { delay: number; color: string }) {
+	const on = useSharedValue(0);
+	useEffect(() => {
+		on.value = withDelay(
+			delay,
+			withRepeat(
+				withSequence(
+					withTiming(1, { duration: 320 }),
+					withTiming(0, { duration: 320 }),
+				),
+				-1,
+			),
+		);
+	}, [on, delay]);
+	const style = useAnimatedStyle(() => ({
+		opacity: 0.35 + on.value * 0.65,
+		transform: [{ translateY: -2 * on.value }],
+	}));
+	return (
+		<Animated.View style={style}>
+			<View
+				className="size-1.5 rounded-full"
+				style={{ backgroundColor: color }}
+			/>
 		</Animated.View>
 	);
 }
