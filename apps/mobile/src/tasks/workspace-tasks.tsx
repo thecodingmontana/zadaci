@@ -1,7 +1,6 @@
-import * as SecureStore from "expo-secure-store";
 import { useThemeColor } from "heroui-native";
-import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { useStored } from "@/lib/stored";
 import { Icon, type IconName } from "@/icons";
 import { OVERVIEW } from "@zadaci/shared/graphql/operations";
 import { useQuery } from "@/lib/query";
@@ -29,18 +28,8 @@ const HEAD: Record<WorkspaceKind, [string, string]> = {
 
 /** Which layout a page shows, remembered on the phone (the website's per-browser one). */
 export function useMode<T extends string>(key: string, modes: T[]) {
-	const [mode, setMode] = useState<T>(modes[0] as T);
-	const storage = `zadaci.mode.${key}`;
-	useEffect(() => {
-		SecureStore.getItemAsync(storage)
-			.then((m) => m && modes.includes(m as T) && setMode(m as T))
-			.catch(() => {});
-		// oxlint-disable-next-line react-hooks/exhaustive-deps -- read once per key
-	}, [storage]);
-	const pick = (m: T) => {
-		setMode(m);
-		void SecureStore.setItemAsync(storage, m).catch(() => {});
-	};
+	const [saved, pick] = useStored<T>(`zadaci.mode.${key}`, modes[0] as T);
+	const mode = modes.includes(saved) ? saved : (modes[0] as T);
 	return [mode, pick] as const;
 }
 

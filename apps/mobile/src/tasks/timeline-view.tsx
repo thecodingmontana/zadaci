@@ -19,8 +19,8 @@ import Svg, { Path } from "react-native-svg";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { type GroupBy, groupTasks } from "@zadaci/shared/lib/view-engine";
 import { taskProgress } from "@zadaci/shared/lib/tasks";
+import { useStored } from "@/lib/stored";
 import { Icon } from "@/icons";
-import * as SecureStore from "@/lib/storage";
 import { Empty, projectColor } from "@/workspace/parts";
 import {
 	Av,
@@ -60,26 +60,12 @@ const STATUS_TONE = {
 
 /** The timeline's zoom and grouping, remembered per project on this phone. */
 export function useTimelineState(key: string, defaultGroup: GroupBy) {
-	const storage = `zadaci.tl.${key}`;
-	const [state, setState] = useState<TimelineState>({
+	const [state, setState] = useStored<TimelineState>(`zadaci.tl.${key}`, {
 		zoom: "week",
 		group: defaultGroup,
 	});
-	useEffect(() => {
-		SecureStore.getItemAsync(storage)
-			.then(
-				(saved) => saved && setState((s) => ({ ...s, ...JSON.parse(saved) })),
-			)
-			.catch(() => {});
-	}, [storage]);
 	const update = (patch: Partial<TimelineState>) =>
-		setState((s) => {
-			const next = { ...s, ...patch };
-			void SecureStore.setItemAsync(storage, JSON.stringify(next)).catch(
-				() => {},
-			);
-			return next;
-		});
+		setState((s) => ({ ...s, ...patch }));
 	return [state, update] as const;
 }
 

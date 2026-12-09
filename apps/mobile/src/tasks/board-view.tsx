@@ -29,9 +29,9 @@ import {
 	planDrop,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
+import { useStored } from "@/lib/stored";
 import { useLabels } from "@/lib/labels";
 import { Icon } from "@/icons";
-import * as SecureStore from "@/lib/storage";
 import { projectColor } from "@/workspace/parts";
 import {
 	Av,
@@ -232,24 +232,14 @@ type Drag = {
 
 /** Collapsed columns, remembered per board on this phone. */
 function useCollapsed(key: string) {
-	const storage = `zadaci.board.${key.replace(/[^\w.-]/g, "_")}`;
-	const [set, setSet] = useState<Set<string>>(new Set());
-	useEffect(() => {
-		SecureStore.getItemAsync(storage)
-			.then((v) => setSet(new Set(JSON.parse(v ?? "[]") as string[])))
-			.catch(() => {});
-	}, [storage]);
+	const [list, setList] = useStored<string[]>(`zadaci.board.${key}`, []);
 	const change = (col: string, on: boolean) =>
-		setSet((prev) => {
-			const next = new Set(prev);
-			if (on) next.add(col);
-			else next.delete(col);
-			void SecureStore.setItemAsync(storage, JSON.stringify([...next])).catch(
-				() => {},
-			);
-			return next;
-		});
-	return [set, change] as const;
+		setList((prev) =>
+			on
+				? [...prev.filter((c) => c !== col), col]
+				: prev.filter((c) => c !== col),
+		);
+	return [new Set(list), change] as const;
 }
 
 function CollapsedColumn({
