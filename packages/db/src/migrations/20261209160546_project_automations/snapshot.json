@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2a53afb8-ae9e-4a72-bd10-91a2ac522f61",
+  "prevIds": [
+    "a1a8758d-41be-4c84-8ef6-bf30a1e78716"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "app_project",
+        "automations"
+      ],
+      "writes": [
+        "s|col|public.app_project.automations",
+        "n|col|public.app_project.automations",
+        "e|col|public.app_project.automations"
+      ],
+      "reads": [
+        "n|tbl|public.app_project",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project",
+        "name": "automations",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
