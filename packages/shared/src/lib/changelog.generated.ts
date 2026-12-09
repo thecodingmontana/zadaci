@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Open at once with the saved session, offline or on a slow connection",
+	},
+	{
+		date: "2026-12-09",
 		kind: "new",
 		area: "app",
 		title: "Open or start a project's and task's own chat",
