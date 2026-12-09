@@ -67,6 +67,11 @@ export const ARCHIVE_NAV: NavItem = {
 	label: "Archive",
 	icon: "icon-[solar--archive-linear]",
 };
+export const PROGRESS_NAV: NavItem = {
+	path: "progress",
+	label: "Your progress",
+	icon: "icon-[solar--cup-star-linear]",
+};
 export const SETTINGS_NAV: NavItem = {
 	path: "settings",
 	label: "Settings",
@@ -110,6 +115,7 @@ const ALL = [
 	ARCHIVE_NAV,
 	SETTINGS_NAV,
 	TEAMS_NAV,
+	PROGRESS_NAV,
 ];
 export const navItem = (path: string) => ALL.find((item) => item.path === path);
 

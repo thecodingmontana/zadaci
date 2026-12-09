@@ -41,6 +41,7 @@ import { Route as AuthedWSlugInboxRouteImport } from './routes/_authed/w/$slug/i
 import { Route as AuthedWSlugMyTasksRouteImport } from './routes/_authed/w/$slug/my-tasks'
 import { Route as AuthedWSlugNotificationsRouteImport } from './routes/_authed/w/$slug/notifications'
 import { Route as AuthedWSlugOverviewRouteImport } from './routes/_authed/w/$slug/overview'
+import { Route as AuthedWSlugProgressRouteImport } from './routes/_authed/w/$slug/progress'
 import { Route as AuthedWSlugProjectsRouteImport } from './routes/_authed/w/$slug/projects'
 import { Route as AuthedWSlugSettingsRouteImport } from './routes/_authed/w/$slug/settings'
 import { Route as AuthedWSlugTasksRouteImport } from './routes/_authed/w/$slug/tasks'
@@ -212,6 +213,11 @@ const AuthedWSlugOverviewRoute = AuthedWSlugOverviewRouteImport.update({
   path: '/overview',
   getParentRoute: () => AuthedWSlugRoute,
 } as any)
+const AuthedWSlugProgressRoute = AuthedWSlugProgressRouteImport.update({
+  id: '/progress',
+  path: '/progress',
+  getParentRoute: () => AuthedWSlugRoute,
+} as any)
 const AuthedWSlugProjectsRoute = AuthedWSlugProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
@@ -295,6 +301,7 @@ export interface FileRoutesByFullPath {
   '/w/$slug/my-tasks': typeof AuthedWSlugMyTasksRoute
   '/w/$slug/notifications': typeof AuthedWSlugNotificationsRoute
   '/w/$slug/overview': typeof AuthedWSlugOverviewRoute
+  '/w/$slug/progress': typeof AuthedWSlugProgressRoute
   '/w/$slug/projects': typeof AuthedWSlugProjectsRoute
   '/w/$slug/settings': typeof AuthedWSlugSettingsRoute
   '/w/$slug/tasks': typeof AuthedWSlugTasksRoute
@@ -337,6 +344,7 @@ export interface FileRoutesByTo {
   '/w/$slug/my-tasks': typeof AuthedWSlugMyTasksRoute
   '/w/$slug/notifications': typeof AuthedWSlugNotificationsRoute
   '/w/$slug/overview': typeof AuthedWSlugOverviewRoute
+  '/w/$slug/progress': typeof AuthedWSlugProgressRoute
   '/w/$slug/projects': typeof AuthedWSlugProjectsRoute
   '/w/$slug/settings': typeof AuthedWSlugSettingsRoute
   '/w/$slug/tasks': typeof AuthedWSlugTasksRoute
@@ -382,6 +390,7 @@ export interface FileRoutesById {
   '/_authed/w/$slug/my-tasks': typeof AuthedWSlugMyTasksRoute
   '/_authed/w/$slug/notifications': typeof AuthedWSlugNotificationsRoute
   '/_authed/w/$slug/overview': typeof AuthedWSlugOverviewRoute
+  '/_authed/w/$slug/progress': typeof AuthedWSlugProgressRoute
   '/_authed/w/$slug/projects': typeof AuthedWSlugProjectsRoute
   '/_authed/w/$slug/settings': typeof AuthedWSlugSettingsRoute
   '/_authed/w/$slug/tasks': typeof AuthedWSlugTasksRoute
@@ -427,6 +436,7 @@ export interface FileRouteTypes {
     | '/w/$slug/my-tasks'
     | '/w/$slug/notifications'
     | '/w/$slug/overview'
+    | '/w/$slug/progress'
     | '/w/$slug/projects'
     | '/w/$slug/settings'
     | '/w/$slug/tasks'
@@ -469,6 +479,7 @@ export interface FileRouteTypes {
     | '/w/$slug/my-tasks'
     | '/w/$slug/notifications'
     | '/w/$slug/overview'
+    | '/w/$slug/progress'
     | '/w/$slug/projects'
     | '/w/$slug/settings'
     | '/w/$slug/tasks'
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/_authed/w/$slug/my-tasks'
     | '/_authed/w/$slug/notifications'
     | '/_authed/w/$slug/overview'
+    | '/_authed/w/$slug/progress'
     | '/_authed/w/$slug/projects'
     | '/_authed/w/$slug/settings'
     | '/_authed/w/$slug/tasks'
@@ -770,6 +782,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedWSlugOverviewRouteImport
       parentRoute: typeof AuthedWSlugRoute
     }
+    '/_authed/w/$slug/progress': {
+      id: '/_authed/w/$slug/progress'
+      path: '/progress'
+      fullPath: '/w/$slug/progress'
+      preLoaderRoute: typeof AuthedWSlugProgressRouteImport
+      parentRoute: typeof AuthedWSlugRoute
+    }
     '/_authed/w/$slug/projects': {
       id: '/_authed/w/$slug/projects'
       path: '/projects'
@@ -855,6 +874,7 @@ interface AuthedWSlugRouteChildren {
   AuthedWSlugMyTasksRoute: typeof AuthedWSlugMyTasksRoute
   AuthedWSlugNotificationsRoute: typeof AuthedWSlugNotificationsRoute
   AuthedWSlugOverviewRoute: typeof AuthedWSlugOverviewRoute
+  AuthedWSlugProgressRoute: typeof AuthedWSlugProgressRoute
   AuthedWSlugProjectsRoute: typeof AuthedWSlugProjectsRoute
   AuthedWSlugSettingsRoute: typeof AuthedWSlugSettingsRoute
   AuthedWSlugTasksRoute: typeof AuthedWSlugTasksRoute
@@ -880,6 +900,7 @@ const AuthedWSlugRouteChildren: AuthedWSlugRouteChildren = {
   AuthedWSlugMyTasksRoute: AuthedWSlugMyTasksRoute,
   AuthedWSlugNotificationsRoute: AuthedWSlugNotificationsRoute,
   AuthedWSlugOverviewRoute: AuthedWSlugOverviewRoute,
+  AuthedWSlugProgressRoute: AuthedWSlugProgressRoute,
   AuthedWSlugProjectsRoute: AuthedWSlugProjectsRoute,
   AuthedWSlugSettingsRoute: AuthedWSlugSettingsRoute,
   AuthedWSlugTasksRoute: AuthedWSlugTasksRoute,

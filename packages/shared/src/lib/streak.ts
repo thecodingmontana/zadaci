@@ -81,3 +81,16 @@ export function streakNote(
 		: "";
 	return `${today}${ice} ${s.freezeLeft ? "This week's freeze is ready." : "This week's freeze is used."}`;
 }
+
+/**
+ * The progress page's calendar: `weeks` columns of Monday-to-Sunday days, the last one holding
+ * today (and the rest of its week, still to come).
+ */
+export function calendarWeeks(today: string, weeks = 12) {
+	const monday = at(weekOf(today));
+	return Array.from({ length: weeks }, (_, w) =>
+		Array.from({ length: 7 }, (_, d) =>
+			iso(monday - (weeks - 1 - w) * 7 * DAY + d * DAY),
+		),
+	);
+}

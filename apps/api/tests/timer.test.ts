@@ -188,7 +188,7 @@ test("a focus session ends on its own at focusUntil and counts toward today's fo
 test("streaks: off until the workspace turns them on, then days with a finished task or focus session", async () => {
 	const owner = await makeUser("owner");
 	const { slug } = await makeWorkspace(owner);
-	const STREAK = `query($s: String!, $tz: String!) { workspace(slug: $s) { myStreak(tz: $tz) { days activeToday freezeLeft } } }`;
+	const STREAK = `query($s: String!, $tz: String!) { workspace(slug: $s) { myStreak(tz: $tz) { days activeToday freezeLeft best recent } } }`;
 	assert.equal(
 		(await gql(owner, STREAK, { s: slug, tz: "Africa/Nairobi" })).data
 			?.workspace.myStreak,
@@ -205,7 +205,13 @@ test("streaks: off until the workspace turns them on, then days with a finished 
 		.where(eq(tables.workspace.slug, slug));
 	const off = (await gql(owner, STREAK, { s: slug, tz: "Africa/Nairobi" })).data
 		?.workspace.myStreak;
-	assert.deepEqual(off, { days: 0, activeToday: false, freezeLeft: true });
+	assert.deepEqual(off, {
+		days: 0,
+		activeToday: false,
+		freezeLeft: true,
+		best: 0,
+		recent: [],
+	});
 
 	const [a] = (
 		await gql(
@@ -227,6 +233,12 @@ test("streaks: off until the workspace turns them on, then days with a finished 
 		"finishing a task today counts (an unknown zone counts in UTC)",
 	);
 	assert.equal(on.activeToday, true);
+	assert.equal(on.best, 1);
+	assert.deepEqual(
+		on.recent,
+		[new Date().toISOString().slice(0, 10)],
+		"today is on the calendar",
+	);
 });
 
 test("badges: off until turned on, then earned from real work and kept", async () => {

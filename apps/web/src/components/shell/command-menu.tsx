@@ -36,6 +36,7 @@ import { FeedbackModal } from "./feedback-modal";
 import {
 	ARCHIVE_NAV,
 	MAIN_NAV,
+	PROGRESS_NAV,
 	SETTINGS_SECTIONS,
 	TEAMS_NAV,
 	WORKSPACE_NAV,
@@ -294,7 +295,13 @@ export function CommandMenuProvider({
 			["G", key.toUpperCase()],
 		]),
 	);
-	const pages = [...MAIN_NAV, ...WORKSPACE_NAV, TEAMS_NAV, ARCHIVE_NAV];
+	const pages = [
+		...MAIN_NAV,
+		...WORKSPACE_NAV,
+		TEAMS_NAV,
+		ARCHIVE_NAV,
+		PROGRESS_NAV,
+	];
 	const settings = (sec: string) => () => go("settings", `sec=${sec}`);
 
 	const commands: Item[] = [
