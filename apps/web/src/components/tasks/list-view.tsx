@@ -132,7 +132,8 @@ export function ListView({
 		}),
 	);
 	const tpl = `18px 30px minmax(220px,1fr) ${cols.map((c) => COLS[c][1]).join(" ")} 40px`;
-	const listed = groups.flatMap((g) => g.tasks);
+	// a task in two groups (two assignees) is still one task
+	const listed = [...new Set(groups.flatMap((g) => g.tasks))];
 	// only tasks the viewer can edit can be picked for bulk changes
 	const all = listed.filter((t) => canEdit(t.projectId));
 	const nSel = all.filter((t) => selected.has(t.id)).length;
@@ -144,7 +145,7 @@ export function ListView({
 
 	function onDragEnd({ active, over }: DragEndEvent) {
 		setDragging(null);
-		const task = all.find((t) => t.id === active.id);
+		const task = all.find((t) => t.id === taskOf(active.id));
 		if (!over || !task) return;
 		const fromGroup = String(active.data.current?.group ?? "");
 		const toGroup = String(
@@ -155,12 +156,24 @@ export function ListView({
 			task.id,
 			fromGroup,
 			toGroup,
-			String(over.id),
+			taskOf(over.id),
 			view.sort,
 		);
 		if (!plan) return;
+		// onto another person: they take the place of the one it was dragged from
+		const set =
+			plan.set.assigneeId && task.assigneeIds.length
+				? {
+						assigneeIds: [
+							...new Set([
+								...task.assigneeIds.filter((id) => id !== fromGroup),
+								plan.set.assigneeId,
+							]),
+						],
+					}
+				: plan.set;
 		const patch = {
-			...plan.set,
+			...set,
 			...(plan.sortOrder !== undefined && { sortOrder: plan.sortOrder }),
 		};
 		if (Object.keys(patch).length) update(task, patch);
@@ -172,7 +185,7 @@ export function ListView({
 				sensors={sensors}
 				collisionDetection={closestCenter}
 				onDragStart={({ active }: DragStartEvent) =>
-					setDragging(all.find((t) => t.id === active.id) ?? null)
+					setDragging(all.find((t) => t.id === taskOf(active.id)) ?? null)
 				}
 				onDragEnd={onDragEnd}
 				onDragCancel={() => setDragging(null)}
@@ -225,7 +238,7 @@ export function ListView({
 						return (
 							<SortableContext
 								key={g.key}
-								items={g.tasks.map((t) => t.id)}
+								items={g.tasks.map((t) => rowId(g.key, t.id))}
 								strategy={verticalListSortingStrategy}
 							>
 								{showHeaders && (
@@ -304,6 +317,10 @@ export function ListView({
 		</>
 	);
 }
+
+// a row's drag id: one task can sit in two groups (two assignees), and ids must be unique
+const rowId = (group: string, taskId: string) => `${group}|${taskId}`;
+const taskOf = (id: string | number) => String(id).split("|").pop() as string;
 
 function SortHead({
 	label,
@@ -453,7 +470,7 @@ function Row({
 		transition,
 		isDragging,
 	} = useSortable({
-		id: t.id,
+		id: rowId(group, t.id),
 		data: { group },
 		disabled: !editable || !drag,
 	});

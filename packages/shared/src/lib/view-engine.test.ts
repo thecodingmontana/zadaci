@@ -137,6 +137,23 @@ assert.deepEqual(
 	"empty people groups hide",
 );
 assert.deepEqual(byAssignee[1]?.set, { assigneeId: null });
+// a task with two people shows under both
+assert.deepEqual(
+	groupTasks(
+		[t({ id: "pair", assigneeId: "m1", assigneeIds: ["m1", "m2"] })],
+		"assignee",
+		{
+			members: [
+				{ id: "m1", name: "Ana" },
+				{ id: "m2", name: "Ben" },
+			],
+		},
+	).map((g) => [g.key, g.tasks.map((x) => x.id)]),
+	[
+		["m1", ["pair"]],
+		["m2", ["pair"]],
+	],
+);
 
 assert.equal(orderBetween(1, 2), 1.5);
 assert.equal(orderBetween(undefined, 1), 0);
