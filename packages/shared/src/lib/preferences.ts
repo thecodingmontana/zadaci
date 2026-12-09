@@ -158,6 +158,8 @@ export const workspaceSettingsPatch = z
 		badges: z.boolean(),
 		// playful Zadaci: XP and levels on member pages (opt-in)
 		xp: z.boolean(),
+		// playful Zadaci: the team's weekly goal of tasks to close, 0 = off
+		quest: z.number().int().min(0).max(1000),
 		// custom role permissions: permission key -> roles allowed (see lib/permissions)
 		permOverrides: z
 			.record(
@@ -177,6 +179,7 @@ export const WS_SETTINGS_DEFAULTS = {
 	streaks: false,
 	badges: false,
 	xp: false,
+	quest: 0,
 	permOverrides: {} as Record<string, string[]>,
 };
 

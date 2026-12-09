@@ -356,6 +356,36 @@ export function WorkspaceSection({ slug, workspace, title }: SectionProps) {
 						disabled={!canAdmin}
 					/>
 				</SRow>
+				<SRow
+					t="Team quest"
+					d="A goal of tasks to close together each week, with progress on Overview and a cheer in #general when it's reached."
+				>
+					<Select
+						value={String(workspace.settings.quest ?? 0)}
+						options={QUEST_GOALS}
+						onChange={(v) =>
+							toast
+								.promise(
+									updateWorkspace({
+										variables: {
+											slug,
+											input: { settings: { quest: Number(v) } },
+										},
+									}),
+									{
+										loading: "Saving…",
+										success: Number(v)
+											? `Quest: ${v} tasks a week`
+											: "Quest is off",
+										error: "Couldn't save that",
+									},
+								)
+								.catch(() => {})
+						}
+						label="Team quest"
+						disabled={!canAdmin}
+					/>
+				</SRow>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>
@@ -452,6 +482,14 @@ function ThemePreview({ c }: { c: typeof LIGHT }) {
 		</>
 	);
 }
+
+/** Team quest goals: tasks to close each week (ZAD-151). */
+const QUEST_GOALS = [
+	["0", "Off"],
+	...[10, 20, 30, 50, 100].map(
+		(n) => [String(n), `${n} tasks a week`] as const,
+	),
+] as const;
 
 const ACCENTS = [
 	["orange", "#EA5A32"],

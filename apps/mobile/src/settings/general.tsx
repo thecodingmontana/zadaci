@@ -58,6 +58,14 @@ export type SectionProps = {
 };
 
 /** Saves part of the signed-in person's preferences and confirms with a toast. */
+/** Team quest goals: tasks to close each week (the website's QUEST_GOALS). */
+const QUEST_GOALS = [
+	["0", "Off"],
+	...[10, 20, 30, 50, 100].map(
+		(n) => [String(n), `${n} tasks a week`] as const,
+	),
+] as const;
+
 export function usePrefs(reload: () => Promise<unknown>) {
 	return (patch: Record<string, unknown>, message = "Preference saved") =>
 		toast
@@ -388,6 +396,43 @@ export function WorkspaceSection({
 					}
 					disabled={!canAdmin}
 				/>
+				<SRow
+					t="Team quest"
+					d="A goal of tasks to close together each week, with progress on Overview and a cheer in #general when it's reached."
+				>
+					{canAdmin ? (
+						<Select
+							value={String(workspace.settings.quest ?? 0)}
+							options={QUEST_GOALS}
+							label="Team quest"
+							onChange={(v) =>
+								toast
+									.promise(
+										graphql(UPDATE_WORKSPACE, {
+											slug,
+											input: { settings: { quest: Number(v) } },
+										}).then(() => reload()),
+										{
+											loading: "Saving…",
+											success: Number(v)
+												? `Quest: ${v} tasks a week`
+												: "Quest is off",
+											error: "Couldn't save that",
+										},
+									)
+									.catch(() => {})
+							}
+						/>
+					) : (
+						<Text className="text-sm text-muted">
+							{
+								QUEST_GOALS.find(
+									([k]) => k === String(workspace.settings.quest ?? 0),
+								)?.[1]
+							}
+						</Text>
+					)}
+				</SRow>
 			</SBlock>
 			{can(workspace.role, "deleteWorkspace", workspace.settings) && (
 				<SBlock title="Danger zone" danger>

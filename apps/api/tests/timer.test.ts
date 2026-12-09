@@ -404,3 +404,42 @@ test("XP: off until turned on; a finished task counts once it has stayed done a 
 		{ coins: 70, unlocks: ["gift", "gold"] },
 	);
 });
+
+test("team quest: off until set; reaching the goal cheers once in #general", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const Q = `query($s: String!) { workspace(slug: $s) { id quest { goal done } tasks { id status parentId } } }`;
+	const SET = `mutation($s: String!, $n: Int!) { updateWorkspace(slug: $s, input: { settings: { quest: $n } }) { id } }`;
+	const DONE = `mutation($s: String!, $id: ID!) { updateTask(slug: $s, id: $id, patch: { status: "completed" }) { id } }`;
+	let ws = (await gql(owner, Q, { s: slug })).data?.workspace;
+	assert.equal(ws.quest, null, "off by default");
+	await gql(owner, SET, { s: slug, n: 1000 });
+	const before = (await gql(owner, Q, { s: slug })).data?.workspace.quest.done;
+	await gql(owner, SET, { s: slug, n: before + 1 });
+	const open = ws.tasks.filter(
+		(t: { status: string; parentId: string | null }) =>
+			t.status !== "completed" && !t.parentId,
+	);
+	assert.ok(open.length >= 2, "the sample workspace has open tasks");
+	const cheers = async () =>
+		(
+			await db
+				.select({ body: tables.chat_message.body })
+				.from(tables.chat_message)
+				.innerJoin(
+					tables.chat_channel,
+					eq(tables.chat_channel.id, tables.chat_message.channel_id),
+				)
+				.where(eq(tables.chat_channel.workspace_id, ws.id))
+		).filter((m) => m.body.startsWith("🎉 Team quest done"));
+	await gql(owner, DONE, { s: slug, id: open[0].id });
+	ws = (await gql(owner, Q, { s: slug })).data?.workspace;
+	assert.deepEqual(ws.quest, { goal: before + 1, done: before + 1 });
+	assert.equal((await cheers()).length, 1, "cheered in #general");
+	await gql(owner, DONE, { s: slug, id: open[1].id });
+	assert.equal((await cheers()).length, 1, "once a week");
+	assert.ok(
+		(await gql(owner, SET, { s: slug, n: -1 })).errors,
+		"a goal can't be negative",
+	);
+});
