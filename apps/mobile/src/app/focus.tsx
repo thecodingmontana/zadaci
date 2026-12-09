@@ -5,7 +5,8 @@ import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { isClosed } from "@zadaci/shared/lib/tasks";
 import { fmtClock, fmtDuration } from "@zadaci/shared/lib/time";
 import { Icon } from "@/icons";
-import { type Lengths, useFocus } from "@/lib/focus";
+import { type Lengths, midnight } from "@zadaci/shared/lib/focus";
+import { useFocus } from "@/lib/focus";
 import { useWorkspace } from "@/lib/workspaces";
 import { Ring } from "@/focus/ring";
 import { SkeletonRows } from "@/workspace/parts";
@@ -16,12 +17,6 @@ import { useTasks } from "@/workspace/tasks";
 // Focus: the website's focus widget as a screen. The task on the clock, the clock in a ring, Stop
 // and Pause (or Start / Resume) and Skip, then your tasks in To do / Completed: tap one to put
 // it on the clock, its play button starts it, the circle ticks it off.
-
-const midnight = () => {
-	const d = new Date();
-	d.setHours(0, 0, 0, 0);
-	return d.toISOString();
-};
 
 export default function Focus() {
 	const slug = useWorkspace();
