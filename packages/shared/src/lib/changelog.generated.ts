@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
+		kind: "new",
+		area: "app",
+		title:
+			"Focus screen with the ring clock, pause and resume, and today's tasks",
+	},
+	{
+		date: "2026-12-09",
 		kind: "fixed",
 		area: "app",
 		title: "Your own messages to Zad show their text again",
