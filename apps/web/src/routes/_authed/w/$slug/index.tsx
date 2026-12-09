@@ -1,3 +1,4 @@
+import { BadgeWatch } from "#/components/badges";
 import { StreakChip } from "#/components/streak";
 import { useSuspenseQuery } from "@apollo/client/react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -145,6 +146,7 @@ function Home({ slug, tasks }: { slug: string; tasks: TaskItem[] }) {
 					<h1 suppressHydrationWarning className="home-hello">
 						{greet}, {user.name.split(" ")[0]}
 						<StreakChip slug={slug} />
+						<BadgeWatch slug={slug} />
 					</h1>
 					<p>
 						<span className="num" suppressHydrationWarning>

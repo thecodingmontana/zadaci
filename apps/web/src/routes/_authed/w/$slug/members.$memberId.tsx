@@ -1,3 +1,4 @@
+import { MemberBadges } from "#/components/badges";
 import { useSuspenseQuery } from "@apollo/client/react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { z } from "zod";
@@ -188,6 +189,7 @@ function MemberPage() {
 					/>
 				</div>
 			</div>
+			<MemberBadges slug={slug} memberId={m.id} />
 			<div className="stats" style={{ marginBottom: 18 }}>
 				<div className="stat">
 					<span className="k">Active projects</span>

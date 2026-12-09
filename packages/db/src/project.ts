@@ -5,6 +5,7 @@ import {
 	index,
 	integer,
 	jsonb,
+	primaryKey,
 	text,
 	timestamp,
 	uniqueIndex,
@@ -333,4 +334,19 @@ export const time_entry = pgTable(
 			.on(table.member_id)
 			.where(sql`${table.ended_at} is null`),
 	],
+);
+
+// Badges a member earned (ZAD-147). Kept once earned, so a badge never disappears.
+export const member_badge = pgTable(
+	"member_badge",
+	{
+		member_id: varchar("member_id", { length: 16 })
+			.notNull()
+			.references(() => workspace_members.id, { onDelete: "cascade" }),
+		badge: varchar("badge", { length: 24 }).notNull(),
+		earned_at: timestamp("earned_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.member_id, table.badge] })],
 );

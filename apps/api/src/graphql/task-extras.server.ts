@@ -18,6 +18,7 @@ import { isUploadUrl, MAX_BYTES } from "@zadaci/shared/lib/files";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { fmtDuration } from "@zadaci/shared/lib/time";
 import { isZone, localDay, streak } from "@zadaci/shared/lib/streak";
+import { longestRun } from "@zadaci/shared/lib/badges";
 import { env } from "../env";
 import { sendPushes } from "../lib/push.server";
 import { queueCommentSync } from "../lib/github-comments.server";
@@ -53,6 +54,91 @@ const LIVE = and(
 	isNull(e.ended_at),
 	sql`(${e.focus_until} is null or ${e.focus_until} > now())`,
 );
+// the days (YYYY-MM-DD in tz) with a finished task or a full focus session, the last 400 days
+async function activeDays(
+	workspaceId: string,
+	userId: string,
+	memberId: string,
+	tz: string,
+) {
+	const a = tables.activity;
+	const day = (col: typeof a.created_at | typeof e.started_at) =>
+		sql<string>`(${col} at time zone ${tz})::date::text`;
+	const [done, focused] = await Promise.all([
+		db
+			.selectDistinct({ d: day(a.created_at) })
+			.from(a)
+			.where(
+				and(
+					eq(a.workspace_id, workspaceId),
+					eq(a.actor_id, userId),
+					eq(a.verb, "completed"),
+					sql`${a.created_at} > now() - interval '400 days'`,
+				),
+			),
+		db
+			.selectDistinct({ d: day(e.started_at) })
+			.from(e)
+			.where(
+				and(
+					eq(e.member_id, memberId),
+					isNotNull(e.focus_until),
+					sql`${ENDED} >= ${e.focus_until}`,
+					sql`${e.started_at} > now() - interval '400 days'`,
+				),
+			),
+	]);
+	return [...done, ...focused].map((r) => r.d);
+}
+
+// which badges the viewer has earned by now (lib/badges has the rules in words)
+async function earnedBadges(
+	workspaceId: string,
+	userId: string,
+	memberId: string,
+	tz: string,
+) {
+	const a = tables.activity;
+	const n = tables.notification;
+	const t = tables.task;
+	const done = sql`${a.workspace_id} = ${workspaceId} and ${a.actor_id} = ${userId} and ${a.verb} = 'completed'`;
+	const hour = sql`extract(hour from ${a.created_at} at time zone ${tz})`;
+	const [[row], days] = await Promise.all([
+		db.execute<Record<string, boolean>>(sql`select
+			(select count(*) from ${e} where ${e.member_id} = ${memberId} and ${e.focus_until} is not null
+				and ${ENDED} >= ${e.focus_until}) >= 100 as focus100,
+			(select count(*) >= 10 and count(*) filter (where ${n.read_at} is null) = 0 from ${n}
+				where ${n.user_id} = ${userId} and ${n.workspace_id} = ${workspaceId}) as inbox0,
+			exists (select 1 from ${a} join ${t} on ${t.id} = ${a.task_id} where ${done}
+				and ('bug' = any(${t.labels}) or exists (select 1 from ${tables.task_github_pr} pr
+					where pr.task_id = ${t.id} and pr.state = 'merged'))) as bug,
+			exists (select 1 from ${a} where ${done} and ${hour} between 4 and 6) as early,
+			exists (select 1 from ${a} where ${done} and (${hour} >= 23 or ${hour} < 4)) as owl,
+			exists (select 1 from ${tables.project} where ${tables.project.workspace_id} = ${workspaceId}
+				and ${tables.project.lead_id} = ${memberId} and ${tables.project.status} = 'complete') as shipped,
+			exists (select 1 from ${a} join ${tables.task_dependency} d on d.depends_on_id = ${a.task_id}
+				join ${tables.task_assignees} ta on ta.task_id = d.task_id
+				where ${done} and ta.member_id <> ${memberId}) as helper`),
+		activeDays(workspaceId, userId, memberId, tz),
+	]);
+	const earned = Object.keys(row ?? {}).filter((k) => row![k]);
+	if (longestRun(days) >= 7) earned.push("streak7");
+	return earned;
+}
+
+const badgesOf = (memberId: string) =>
+	db
+		.select({
+			id: tables.member_badge.badge,
+			earnedAt: tables.member_badge.earned_at,
+		})
+		.from(tables.member_badge)
+		.where(eq(tables.member_badge.member_id, memberId))
+		.orderBy(asc(tables.member_badge.earned_at))
+		.then((rows) =>
+			rows.map((r) => ({ ...r, earnedAt: r.earnedAt.toISOString() })),
+		);
+
 const stopRunning = (q: Q, memberId: string) =>
 	q
 		.update(tables.time_entry)
@@ -195,6 +281,12 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		freezeLeft: Boolean!
 	}
 
+	type Badge {
+		"an id from lib/badges (streak7, focus100, inbox0, bug, early, owl, shipped, helper)"
+		id: String!
+		earnedAt: String!
+	}
+
 	type FocusTotal {
 		seconds: Int!
 		sessions: Int!
@@ -207,6 +299,10 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		myFocus(since: String!): FocusTotal!
 		"the viewer's streak, counted in their time zone; null unless the workspace turned streaks on"
 		myStreak(tz: String!): Streak
+		"checks for newly earned badges and returns all of the viewer's; null unless badges are on"
+		myBadges(tz: String!): [Badge!]
+		"a member's badges; null unless the workspace turned badges on"
+		memberBadges(memberId: ID!): [Badge!]
 	}
 
 	extend type Project {
@@ -642,39 +738,49 @@ export const taskExtrasResolvers = {
 		) => {
 			const on = (w.settings as { streaks?: boolean } | null)?.streaks;
 			if (!on || !w.memberId) return null;
-			// a zone this server doesn't know counts in UTC (and never reaches the query)
 			const tz = isZone(args.tz) ? args.tz : "UTC";
-			const a = tables.activity;
-			const day = (col: typeof a.created_at | typeof e.started_at) =>
-				sql<string>`(${col} at time zone ${tz})::date::text`;
-			const [done, focused] = await Promise.all([
-				db
-					.selectDistinct({ d: day(a.created_at) })
-					.from(a)
-					.where(
-						and(
-							eq(a.workspace_id, w.id),
-							eq(a.actor_id, requireUser(ctx).id),
-							eq(a.verb, "completed"),
-							sql`${a.created_at} > now() - interval '400 days'`,
-						),
-					),
-				db
-					.selectDistinct({ d: day(e.started_at) })
-					.from(e)
-					.where(
-						and(
-							eq(e.member_id, w.memberId),
-							isNotNull(e.focus_until),
-							sql`${ENDED} >= ${e.focus_until}`,
-							sql`${e.started_at} > now() - interval '400 days'`,
-						),
-					),
-			]);
 			return streak(
-				[...done, ...focused].map((r) => r.d),
+				await activeDays(w.id, requireUser(ctx).id, w.memberId, tz),
 				localDay(tz),
 			);
+		},
+		myBadges: async (
+			w: { id: string; memberId?: string; settings?: unknown },
+			args: { tz: string },
+			ctx: GraphQLContext,
+		) => {
+			const on = (w.settings as { badges?: boolean } | null)?.badges;
+			if (!on || !w.memberId) return null;
+			const tz = isZone(args.tz) ? args.tz : "UTC";
+			const earned = await earnedBadges(
+				w.id,
+				requireUser(ctx).id,
+				w.memberId,
+				tz,
+			);
+			if (earned.length)
+				await db
+					.insert(tables.member_badge)
+					.values(earned.map((badge) => ({ member_id: w.memberId!, badge })))
+					.onConflictDoNothing();
+			return badgesOf(w.memberId);
+		},
+		memberBadges: async (
+			w: { id: string; settings?: unknown },
+			args: { memberId: string },
+		) => {
+			const on = (w.settings as { badges?: boolean } | null)?.badges;
+			if (!on) return null;
+			const [member] = await db
+				.select({ id: tables.workspace_members.id })
+				.from(tables.workspace_members)
+				.where(
+					and(
+						eq(tables.workspace_members.id, args.memberId),
+						eq(tables.workspace_members.workspace_id, w.id),
+					),
+				);
+			return member ? badgesOf(member.id) : [];
 		},
 		myFocus: async (w: { memberId?: string }, args: { since: string }) => {
 			const since = new Date(args.since);

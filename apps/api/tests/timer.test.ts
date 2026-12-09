@@ -228,3 +228,62 @@ test("streaks: off until the workspace turns them on, then days with a finished 
 	);
 	assert.equal(on.activeToday, true);
 });
+
+test("badges: off until turned on, then earned from real work and kept", async () => {
+	const owner = await makeUser("owner");
+	const { slug } = await makeWorkspace(owner);
+	const MINE = `query($s: String!) { workspace(slug: $s) { memberId myBadges(tz: "Africa/Nairobi") { id earnedAt } } }`;
+	assert.equal(
+		(await gql(owner, MINE, { s: slug })).data?.workspace.myBadges,
+		null,
+		"off by default",
+	);
+	const [w] = await db
+		.select()
+		.from(tables.workspace)
+		.where(eq(tables.workspace.slug, slug));
+	await db
+		.update(tables.workspace)
+		.set({ settings: { ...(w?.settings ?? {}), badges: true } })
+		.where(eq(tables.workspace.slug, slug));
+	assert.deepEqual(
+		(await gql(owner, MINE, { s: slug })).data?.workspace.myBadges,
+		[],
+	);
+
+	const [a] = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { tasks { id } } }`,
+			{ s: slug },
+		)
+	).data?.workspace.tasks;
+	await db
+		.update(tables.task)
+		.set({ labels: ["bug"] })
+		.where(eq(tables.task.id, a.id));
+	await gql(
+		owner,
+		`mutation($s: String!, $id: ID!) { updateTask(slug: $s, id: $id, patch: { status: "completed" }) { id } }`,
+		{ s: slug, id: a.id },
+	);
+	const mine = (await gql(owner, MINE, { s: slug })).data?.workspace;
+	assert.ok(
+		mine.myBadges.some((b: { id: string }) => b.id === "bug"),
+		"finishing a Bug task earns Bug squasher",
+	);
+	const theirs = (
+		await gql(
+			owner,
+			`query($s: String!, $m: ID!) { workspace(slug: $s) { memberBadges(memberId: $m) { id } } }`,
+			{
+				s: slug,
+				m: mine.memberId,
+			},
+		)
+	).data?.workspace.memberBadges;
+	assert.deepEqual(
+		theirs.map((b: { id: string }) => b.id),
+		mine.myBadges.map((b: { id: string }) => b.id),
+	);
+});
