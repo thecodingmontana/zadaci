@@ -14,6 +14,7 @@ import {
 	PROJECT_SHARE,
 	type ProjectDetail,
 	SET_PROJECT_ACCESS,
+	SET_PROJECT_TEMPLATE,
 	type SettingsMember,
 	type SettingsTeam,
 	SHARE_PROJECT,
@@ -39,7 +40,7 @@ import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { useQuery } from "@/lib/query";
-import { Swatches } from "@/settings/ui";
+import { SToggle, Swatches } from "@/settings/ui";
 import { projectColor, SkeletonRows } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
 import {
@@ -151,6 +152,7 @@ export function ProjectEditSheet({
 		(m) => m.role !== "guest" || m.id === form.leadId,
 	);
 	const canChangeLead = project.myAccess === "full";
+	const [template, setTemplate] = useState(!!project.isTemplate);
 	useBackCloses(onClose, busy);
 
 	async function submit() {
@@ -373,6 +375,33 @@ export function ProjectEditSheet({
 							)}
 						/>
 					</View>
+
+					{canChangeLead && (
+						<SToggle
+							t="Use as template"
+							d="Offered in New project: a new project starts as a copy of this one."
+							value={template}
+							onChange={(on) => {
+								setTemplate(on);
+								toast
+									.promise(
+										graphql(SET_PROJECT_TEMPLATE, {
+											slug,
+											projectId: project.id,
+											template: on,
+										}),
+										{
+											loading: "Saving…",
+											success: on
+												? "Offered in New project as a template"
+												: "No longer offered as a template",
+											error: "Couldn't change that",
+										},
+									)
+									.catch(() => setTemplate(!on));
+							}}
+						/>
+					)}
 				</ScrollView>
 			</Sheet>
 		</View>

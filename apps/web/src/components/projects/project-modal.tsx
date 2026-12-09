@@ -5,10 +5,12 @@ import { Modal } from "#/components/q/modal";
 import { Select, Swatches } from "#/components/settings/ui";
 import {
 	CREATE_PROJECT,
+	DUPLICATE_PROJECT,
 	PROJECTS,
 	type ProjectSummary,
 	type SettingsMember,
 	type SettingsTeam,
+	SHELL,
 	UPDATE_PROJECT,
 } from "@zadaci/shared/graphql/operations";
 import { PCOLORS } from "@zadaci/shared/lib/onboarding";
@@ -55,6 +57,12 @@ export function ProjectModal({
 	const [err, setErr] = useState("");
 	const [create, { loading: creating }] = useMutation(CREATE_PROJECT, REFETCH);
 	const [update, { loading: saving }] = useMutation(UPDATE_PROJECT, REFETCH);
+	const [fromTemplate, { loading: copying }] = useMutation(DUPLICATE_PROJECT);
+	// the workspace's own templates: projects marked "Use as template" (the sidebar has them)
+	const mine = (
+		useQuery(SHELL, { variables: { slug }, fetchPolicy: "cache-only" }).data
+			?.workspace?.projects ?? []
+	).filter((p) => p.isTemplate);
 
 	// oxlint-disable-next-line react-hooks/exhaustive-deps -- reset only when the modal opens
 	useEffect(() => {
@@ -102,6 +110,32 @@ export function ProjectModal({
 				onOpenChange(false);
 				return;
 			}
+			const own = mine.find((p) => p.id === form.template);
+			if (own) {
+				// a copy of the template under the new name, then this form's choices on top
+				const { data } = await toast.promise(
+					(async () => {
+						const made = await fromTemplate({
+							variables: { slug, projectId: own.id, title },
+						});
+						const id = made.data?.duplicateProject.id;
+						if (id) await update({ variables: { slug, projectId: id, input } });
+						return made;
+					})(),
+					{
+						loading: `Creating ${title}…`,
+						success: `Created ${title} from ${own.title}`,
+						error: "Couldn't create the project",
+					},
+				);
+				onOpenChange(false);
+				if (data)
+					navigate({
+						to: "/w/$slug/p/$projectId",
+						params: { slug, projectId: data.duplicateProject.id },
+					});
+				return;
+			}
 			const template = PROJECT_TEMPLATES.find((t) => t.id === form.template);
 			const n = template?.tasks.length ?? 0;
 			const { data } = await toast.promise(
@@ -126,7 +160,7 @@ export function ProjectModal({
 		}
 	}
 
-	const busy = creating || saving;
+	const busy = creating || saving || copying;
 	return (
 		<Modal
 			busy={busy}
@@ -327,6 +361,30 @@ export function ProjectModal({
 											? `${t.tasks.length} starter tasks`
 											: t.desc}
 									</span>
+								</label>
+							))}
+							{mine.map((p) => (
+								<label
+									key={p.id}
+									className={cn("opt", form.template === p.id && "on")}
+									style={{ padding: 10, cursor: "pointer" }}
+								>
+									<input
+										type="radio"
+										className="sr"
+										name="project-template"
+										checked={form.template === p.id}
+										onChange={() => set("template", p.id)}
+									/>
+									<span
+										className={cn(
+											p.icon ?? "icon-[solar--folder-linear]",
+											"i size-4",
+										)}
+										aria-hidden="true"
+									/>
+									<b style={{ fontSize: 12.5 }}>{p.title}</b>
+									<span>Your template</span>
 								</label>
 							))}
 						</div>

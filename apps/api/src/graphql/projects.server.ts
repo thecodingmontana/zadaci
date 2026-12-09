@@ -35,6 +35,8 @@ export const projectsTypeDefs = /* GraphQL */ `
 		leadId: ID
 		"the viewer's right here: view, comment, edit or full"
 		myAccess: String
+		"offered in New project: a new project can start as a copy of it"
+		isTemplate: Boolean!
 	}
 
 	extend type Workspace {
@@ -44,7 +46,13 @@ export const projectsTypeDefs = /* GraphQL */ `
 	extend type Mutation {
 		toggleFavorite(slug: String!, projectId: ID!): Boolean!
 		renameProject(slug: String!, projectId: ID!, title: String!): Project!
-		duplicateProject(slug: String!, projectId: ID!): Project!
+		"a copy of the project; with a title, a new project made from a template"
+		duplicateProject(slug: String!, projectId: ID!, title: String): Project!
+		setProjectTemplate(
+			slug: String!
+			projectId: ID!
+			template: Boolean!
+		): Project!
 		moveProject(slug: String!, projectId: ID!, direction: String!): Boolean!
 		archiveProject(slug: String!, projectId: ID!, archived: Boolean!): Project!
 		deleteProject(slug: String!, projectId: ID!): Boolean!
@@ -232,6 +240,7 @@ export const projectsResolvers = {
 			return !!row;
 		},
 		archivedAt: (p: Project) => p.archived_at?.toISOString() ?? null,
+		isTemplate: (p: Project) => p.is_template,
 		teamId: (p: Project) => p.team_id,
 		leadId: (p: Project) => p.lead_id,
 		// precomputed by Workspace.projects; looked up for projects returned elsewhere
@@ -357,15 +366,23 @@ export const projectsResolvers = {
 
 		duplicateProject: async (
 			_: unknown,
-			args: { slug: string; projectId: string },
+			args: { slug: string; projectId: string; title?: string | null },
 			ctx: GraphQLContext,
 		) => {
-			const { user, workspace, project } = await requireProject(
+			const { user, workspace, project, right } = await requireProject(
 				ctx,
 				args.slug,
 				args.projectId,
-				{ permission: "createProjects", right: "full" },
+				{ permission: "createProjects" },
 			);
+			// From a template: anyone who can see it may start from it, and only they join the
+			// new project. A plain copy keeps the original's people, so it needs full access.
+			const fromTemplate = args.title != null;
+			if (fromTemplate && !project.is_template)
+				badInput("That isn't a template");
+			if (!fromTemplate && !hasRight(right, "full")) forbidden();
+			const newTitle = args.title?.trim().slice(0, 200);
+			if (fromTemplate && !newTitle) badInput("Give the project a name");
 			// A duplicate is a new project, so it follows "Members can create projects", and
 			// copying everything in it needs full access there, as sharing it does: the copier
 			// leads the copy, so an editor's copy would otherwise be theirs to share with anyone.
@@ -385,7 +402,7 @@ export const projectsResolvers = {
 							isNull(tables.project.deleted_at),
 						),
 					);
-				const title = `${project.title} (copy)`;
+				const title = newTitle || `${project.title} (copy)`;
 				const [copy] = await tx
 					.insert(tables.project)
 					.values({
@@ -396,6 +413,7 @@ export const projectsResolvers = {
 							taken.map((t) => t.key),
 						),
 						sort_order: project.sort_order + 1,
+						is_template: false,
 						// whoever duplicates it leads the copy
 						lead_id: workspace.memberId ?? null,
 					})
@@ -428,18 +446,20 @@ export const projectsResolvers = {
 				}));
 				for (let i = 0; i < rows.length; i += 500)
 					await tx.insert(tables.task).values(rows.slice(i, i + 500));
-				const members = await tx
-					.select({
-						member_id: tables.project_members.member_id,
-						permission: tables.project_members.permission,
-					})
-					.from(tables.project_members)
-					.where(
-						and(
-							eq(tables.project_members.project_id, project.id),
-							isNull(tables.project_members.deleted_at),
-						),
-					);
+				const members = fromTemplate
+					? []
+					: await tx
+							.select({
+								member_id: tables.project_members.member_id,
+								permission: tables.project_members.permission,
+							})
+							.from(tables.project_members)
+							.where(
+								and(
+									eq(tables.project_members.project_id, project.id),
+									isNull(tables.project_members.deleted_at),
+								),
+							);
 				if (
 					workspace.memberId &&
 					!members.some((m) => m.member_id === workspace.memberId)
@@ -458,10 +478,26 @@ export const projectsResolvers = {
 				workspace.id,
 				user.id,
 				project,
-				"duplicated project",
+				fromTemplate ? "made a project from template" : "duplicated project",
 				`as “${copy.title}”`,
 			);
 			return copy;
+		},
+
+		setProjectTemplate: async (
+			_: unknown,
+			args: { slug: string; projectId: string; template: boolean },
+			ctx: GraphQLContext,
+		) => {
+			const { project } = await requireProject(ctx, args.slug, args.projectId, {
+				right: "full",
+			});
+			const [row] = await db
+				.update(tables.project)
+				.set({ is_template: args.template })
+				.where(eq(tables.project.id, project.id))
+				.returning();
+			return row ?? project;
 		},
 
 		moveProject: async (

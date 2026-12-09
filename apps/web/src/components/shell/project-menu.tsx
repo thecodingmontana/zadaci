@@ -18,6 +18,7 @@ import {
 	DELETE_PROJECT,
 	DUPLICATE_PROJECT,
 	MOVE_PROJECT,
+	SET_PROJECT_TEMPLATE,
 	type ShellProject,
 	TASK_EMAIL,
 	TASKS,
@@ -69,6 +70,7 @@ export function ProjectMenu({
 			}),
 	});
 	const [duplicate] = useMutation(DUPLICATE_PROJECT, refetch);
+	const [setTemplate] = useMutation(SET_PROJECT_TEMPLATE, refetch);
 	const [move] = useMutation(MOVE_PROJECT, refetch);
 	const [archive] = useMutation(ARCHIVE_PROJECT, refetch);
 	const [remove] = useMutation(DELETE_PROJECT, refetch);
@@ -264,6 +266,28 @@ export function ProjectMenu({
 							})}
 						>
 							Duplicate
+						</MenuItem>
+					)}
+					{hasRight(project.myAccess, "full") && (
+						<MenuItem
+							icon="icon-[solar--documents-linear]"
+							onSelect={run(
+								() =>
+									setTemplate({
+										variables: { ...vars, template: !project.isTemplate },
+									}),
+								{
+									loading: "Saving…",
+									success: project.isTemplate
+										? "No longer offered as a template"
+										: "Offered in New project as a template",
+									error: "Couldn't change that",
+								},
+							)}
+						>
+							{project.isTemplate
+								? "Stop using as template"
+								: "Use as template"}
 						</MenuItem>
 					)}
 					{canReorder && count > 1 && <MenuSeparator />}

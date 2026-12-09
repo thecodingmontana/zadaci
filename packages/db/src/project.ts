@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
 	type AnyPgColumn,
+	boolean,
 	doublePrecision,
 	index,
 	integer,
@@ -58,6 +59,8 @@ export const project = pgTable(
 		task_seq: integer("task_seq").notNull().default(0),
 		// "workspace": everyone can view and comment; "private": only people invited
 		access: varchar("access", { length: 20 }).notNull().default("workspace"),
+		// offered in New project: a new project starts as a copy of it (ZAD-157)
+		is_template: boolean("is_template").notNull().default(false),
 		// the project lead always has full access
 		lead_id: varchar("lead_id", { length: 16 }).references(
 			() => workspace_members.id,
