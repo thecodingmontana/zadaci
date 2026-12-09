@@ -16,12 +16,7 @@ import Animated, {
 	useSharedValue,
 } from "react-native-reanimated";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
-import {
-	isClosed,
-	PRIORITIES,
-	priority,
-	TASK_STATUSES,
-} from "@zadaci/shared/lib/tasks";
+import { isClosed, PRIORITIES, priority } from "@zadaci/shared/lib/tasks";
 import { daysUntil, relDay } from "@zadaci/shared/lib/time";
 import {
 	type Group,
@@ -44,6 +39,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { useTaskView } from "./context";
+import { RowTaskMenu } from "./task-menu";
 import { Refresh } from "@/workspace/refresh";
 
 // The Board view (the website's tasks/board-view.tsx): one column per status, side by side and
@@ -563,7 +559,7 @@ function Card({
 				>
 					{t.name}
 				</Text>
-				{editable && <CardMenu t={t} />}
+				<CardMenu t={t} />
 			</View>
 			{!!t.subtaskCount && (
 				<View className={meta}>
@@ -727,34 +723,23 @@ function Faces({
 	);
 }
 
-/** A card's …: complete or reopen, move to another column, or open it (the hover actions). */
+/** A card's …: the task menu, as on the website's cards. */
 function CardMenu({ t }: { t: TaskItem }) {
-	const { update, openTask } = useTaskView();
 	const q = useQ();
-	const done = t.status === "completed";
+	const [open, setOpen] = useState(false);
 	return (
-		<PickPill
-			label="Task options"
-			width={230}
-			className="-mt-0.5 -mr-1 size-6 items-center justify-center rounded-md"
-			pill={<Icon name="solar:menu-dots-bold" size={13} color={q.text3} />}
-			items={[
-				{ id: "open", name: "Open" },
-				{ id: "done", name: done ? "Reopen" : "Mark complete" },
-				...TASK_STATUSES.filter((s) => s.id !== t.status).map((s, i) => ({
-					id: `to:${s.id}`,
-					name: `Move to ${s.name}`,
-					icon: <StatusIcon status={s.id} />,
-					separator: i === 0,
-				})),
-			]}
-			onPick={(id) => {
-				if (id === "open") openTask(t.id);
-				else if (id === "done")
-					void update(t, { status: done ? "todo" : "completed" });
-				else void update(t, { status: id.slice(3) });
-			}}
-		/>
+		<>
+			<Pressable
+				accessibilityRole="button"
+				accessibilityLabel="Task options"
+				onPress={() => setOpen(true)}
+				hitSlop={8}
+				className="-mt-0.5 -mr-1 size-6 items-center justify-center rounded-md"
+			>
+				<Icon name="solar:menu-dots-bold" size={13} color={q.text3} />
+			</Pressable>
+			{open && <RowTaskMenu t={t} onClose={() => setOpen(false)} />}
+		</>
 	);
 }
 

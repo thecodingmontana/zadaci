@@ -32,8 +32,8 @@ import { useWorkspace } from "@/lib/workspaces";
 import { DateContent, PickPill, useQ } from "@/workspace/task-bits";
 import { Composer, Conversation } from "./task-conversation";
 import { Breadcrumb, type TaskCtx, TaskFields } from "./task-fields";
-import { useChatFor } from "@/chat/open-for";
 import { TaskMenu } from "./task-menu";
+import { openChatFor } from "@/chat/open-for";
 import {
 	Attachments,
 	Description,
@@ -63,7 +63,6 @@ const SKELETON_PROPS: [IconName, string, number][] = [
 
 export function TaskPage({ id }: { id: string }) {
 	const slug = useWorkspace();
-	const chat = useChatFor(slug);
 	const insets = useSafeAreaInsets();
 	const q = useQ();
 	const head = useCollapsingTitle();
@@ -239,6 +238,12 @@ export function TaskPage({ id }: { id: string }) {
 							</Button>
 						)}
 						{iconBtn(
+							"solar:chat-round-dots-linear",
+							"Chat about this task",
+							() =>
+								openChatFor({ kind: "task", id: ctx.t.id, title: ctx.t.name }),
+						)}
+						{iconBtn(
 							ctx.t.isFavorite ? "solar:star-bold" : "solar:star-linear",
 							ctx.t.isFavorite ? "Unfavorite" : "Favorite",
 							() =>
@@ -353,16 +358,9 @@ export function TaskPage({ id }: { id: string }) {
 					<Composer {...ctx} />
 				</View>
 			)}
-			{chat.modal}
 			{ctx && menu && (
 				<View style={StyleSheet.absoluteFill}>
-					<TaskMenu
-						{...ctx}
-						onClose={() => setMenu(false)}
-						onChat={() =>
-							chat.open({ kind: "task", id: ctx.t.id, title: ctx.t.name })
-						}
-					/>
+					<TaskMenu {...ctx} onClose={() => setMenu(false)} />
 				</View>
 			)}
 		</KeyboardAvoidingView>
