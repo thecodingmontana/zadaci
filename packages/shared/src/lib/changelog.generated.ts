@@ -5,6 +5,72 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-09",
 		kind: "fixed",
+		area: "app",
+		title:
+			"An update whose file doesn't match GitHub's hash is never installed",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "website",
+		title: "A deleted or archived subtask leaves the open task at once",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Many drops into the same spot renumber the list instead of tying",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Grouping by assignee shows a task under each of its people",
+	},
+	{
+		date: "2026-12-09",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Bookmarks and pages check project rights in one query, not one per project",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A GitHub comment delivered twice at once is added once, never to a deleted task",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Zad's free messages can't be stretched by leaving early, time zones or edits",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Project counts leave out private projects the viewer can't see",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Two project moves at once both stick, and a move writes only what changed",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Two saves at once can't pass the label cap or take one team name twice",
+	},
+	{
+		date: "2026-12-09",
+		kind: "fixed",
 		area: "everywhere",
 		title: "Search leaves out pages of deleted projects",
 	},
