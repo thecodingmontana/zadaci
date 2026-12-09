@@ -6,6 +6,18 @@ export const CHANGES: Change[] = [
 		date: "2026-12-09",
 		kind: "new",
 		area: "app",
+		title: "Open or start a project's and task's own chat",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "everywhere",
+		title: "Project automations, when a task moves or gets a label",
+	},
+	{
+		date: "2026-12-09",
+		kind: "new",
+		area: "app",
 		title: "Record and play voice notes in chat",
 	},
 	{
