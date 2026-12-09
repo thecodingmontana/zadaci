@@ -1,4 +1,6 @@
+import { NOTIFICATION_COUNTS } from "@zadaci/shared/graphql/operations";
 import { inboxData, projectData, taskData } from "@/lib/db";
+import { loadQuery } from "@/lib/query";
 import { useOwner, useReload, useRows } from "@/lib/use-data";
 
 // The website's queries, answered from the phone's collections (lib/db.ts) in the same shape, so
@@ -77,7 +79,11 @@ export function useInboxData(slug: string | null) {
 		const tx = c.notifications.update(ids, (drafts) => {
 			for (const d of drafts) d.read = read;
 		});
-		return tx.when("settled").then(() => {});
+		// the tab bar's Alerts badge is its own answer, so it's fetched again
+		return tx.when("settled").then(() => {
+			if (owner && slug)
+				loadQuery(owner, NOTIFICATION_COUNTS, { slug }).catch(() => {});
+		});
 	};
 	return {
 		data: notifications && { workspace: { notifications } },

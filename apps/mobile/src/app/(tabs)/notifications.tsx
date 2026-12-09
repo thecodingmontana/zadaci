@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
 	MARK_ALL_NOTIFICATIONS_READ,
+	NOTIFICATION_COUNTS,
 	NOTIFICATIONS,
 	type NotificationItem,
 	SET_NOTIFICATION_READ,
@@ -12,7 +13,8 @@ import { ago, byDay } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
-import { useQuery } from "@/lib/query";
+import { loadQuery, useQuery } from "@/lib/query";
+import { useOwner } from "@/lib/use-data";
 import { openTask } from "@/tasks/context";
 import { useWorkspace } from "@/lib/workspaces";
 import { NotificationIcon, NotificationText } from "@/workspace/notifications";
@@ -25,6 +27,7 @@ export default function Notifications() {
 	const slug = useWorkspace();
 	const q = useQ();
 	const accent = useThemeColor("accent");
+	const owner = useOwner();
 	const [filter, setFilter] = useState<"all" | "unread">("all");
 	const n = useQuery(
 		NOTIFICATIONS,
@@ -49,6 +52,11 @@ export default function Notifications() {
 						x.read = read;
 						w.unreadNotifications += read ? -1 : 1;
 					}
+			})
+			// the tab bar's Alerts badge is its own answer, so it's fetched again
+			.then(() => {
+				if (owner && slug)
+					loadQuery(owner, NOTIFICATION_COUNTS, { slug }).catch(() => {});
 			})
 			.catch((e: Error) =>
 				toast.error("Couldn't update the notification", { desc: e.message }),

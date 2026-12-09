@@ -1,7 +1,7 @@
 import { Tabs } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { useThemeColor } from "heroui-native";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NOTIFICATION_COUNTS } from "@zadaci/shared/graphql/operations";
@@ -31,9 +31,13 @@ function TabBar({
 	const muted = useThemeColor("muted");
 	const onAccent = useThemeColor("accent-foreground");
 	const slug = useWorkspace();
-	const unread =
-		useQuery(NOTIFICATION_COUNTS, slug ? { slug } : null).data?.workspace
-			?.unreadNotifications ?? 0;
+	const counts = useQuery(NOTIFICATION_COUNTS, slug ? { slug } : null);
+	const unread = counts.data?.workspace?.unreadNotifications ?? 0;
+	// the bar never leaves the screen, so the badge reloads on each tab change (reads made elsewhere)
+	const reloadCounts = counts.reload;
+	useEffect(() => {
+		void reloadCounts();
+	}, [state.index, reloadCounts]);
 	useTimerNotification(slug);
 	useTodayWidget(slug);
 
