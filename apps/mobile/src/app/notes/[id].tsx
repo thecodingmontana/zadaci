@@ -245,6 +245,10 @@ export default function NotePage() {
 				<Text className="px-5 pt-6 text-sm text-muted">
 					Couldn't open this page. {note.error}
 				</Text>
+			) : note.data && !data ? (
+				<Text className="px-5 pt-6 text-sm text-muted">
+					This page doesn't exist or you can't see it.
+				</Text>
 			) : (
 				skeleton
 			)}

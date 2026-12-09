@@ -61,7 +61,9 @@ export default function Conversation() {
 	const channel = useRows(chats?.channels).rows?.find((c) => c.id === id);
 	const c = owner && slug ? messageData(owner, slug, id, thread) : null;
 	const main = owner && slug && thread ? messageData(owner, slug, id) : null;
-	const { rows } = useRows(c?.messages);
+	const { rows, failed } = useRows(c?.messages);
+	// the server refuses a chat you're not in (private, removed from it) or one that's gone
+	const unseen = failed;
 	const parent = useRows(main?.messages).rows?.find((m) => m.id === thread);
 	const r = useReload(c);
 	const members = useTasksData(slug).data?.workspace?.members;
@@ -283,7 +285,11 @@ export default function Conversation() {
 				</View>
 			)}
 
-			{!rows ? (
+			{unseen && !rows?.length ? (
+				<Text className="px-5 pt-6 text-sm" style={{ color: q.text3 }}>
+					This chat doesn't exist or you can't see it.
+				</Text>
+			) : !rows ? (
 				<View className="flex-1 justify-end px-4 pb-4">
 					<SkeletonRows rows={6} avatar />
 				</View>
