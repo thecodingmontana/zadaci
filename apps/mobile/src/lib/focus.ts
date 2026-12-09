@@ -84,6 +84,12 @@ const unring = () =>
 let ended = "";
 
 /** The focus timer: what's on the clock, and its buttons. */
+/** Signing out: the account's paused session, break and its ring stay off the next account's phone. */
+export function forgetFocus() {
+	set({ rest: null, paused: null, carry: null });
+	void Notifications.cancelScheduledNotificationAsync(DONE_ID).catch(() => {});
+}
+
 export function useFocus(slug: string | null) {
 	const vars = slug ? { slug } : null;
 	const timerQ = useQuery(MY_TIMER, vars);

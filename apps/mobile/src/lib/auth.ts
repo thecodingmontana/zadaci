@@ -46,6 +46,9 @@ export async function signOut(): Promise<string | null> {
 		return "Couldn't reach Zadaci. Check your connection and try again.";
 	}
 	forgetWorkspace();
+	// the next account mustn't see this one's focus session or running-timer notification
+	void import("./focus").then((m) => m.forgetFocus()).catch(() => {});
+	void import("./timer").then((m) => m.showTimer("", null)).catch(() => {});
 	// the next "Continue with Google" asks which account again
 	if (Platform.OS === "android") void GoogleSignin.signOut().catch(() => {});
 	return null;
