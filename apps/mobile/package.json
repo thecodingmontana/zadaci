@@ -14,7 +14,7 @@
 	},
 	"dependencies": {
 		"@better-auth/expo": "1.7.18",
-		"@expo/ui": "~58.1.1",
+		"@expo/ui": "~59.0.0",
 		"@react-native-firebase/analytics": "27.2.0",
 		"@react-native-firebase/app": "27.2.0",
 		"@react-native-google-signin/google-signin": "17.0.0",
