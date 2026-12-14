@@ -467,10 +467,10 @@ importers:
         version: 5.108.6
       '@tanstack/query-db-collection':
         specifier: 1.5.4
-        version: 1.5.4(@tanstack/db@1.0.0-rc.1.7(typescript@7.0.2))(@tanstack/query-core@5.108.6)(typescript@7.0.2)
+        version: 1.5.4(@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2))(@tanstack/query-core@5.108.6)(typescript@7.0.2)
       '@tanstack/react-db':
-        specifier: 1.0.0-rc.1.7
-        version: 1.0.0-rc.1.7(react@19.3.1)(typescript@7.0.2)
+        specifier: 1.0.0-rc.1.8
+        version: 1.0.0-rc.1.8(react@19.3.1)(typescript@7.0.2)
       '@tiptap/extension-details':
         specifier: catalog:tiptap
         version: 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/extension-text-style@3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1)))(@tiptap/pm@3.35.1)
@@ -5898,6 +5898,14 @@ packages:
       typescript:
         optional: true
 
+  '@tanstack/db-ivm@1.0.0-rc.1.6':
+    resolution: {integrity: sha512-dMuXUsama1Cr1l2oC7Vyhzd6kxF3GUO6Cgz/Ur8KJ/ekX8M3UWSp8LsSpGes6N7HgGGqElbQigxAoHWFhSZasg==}
+    peerDependencies:
+      typescript: '>=4.7'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
   '@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.7':
     resolution: {integrity: sha512-yugizvSAVKelam2qZMuP6X2cOsdmlASj9OZUuMrxGNmTaL79t55jjDNP3aa9+XG30R6LKG8kDzGpG6J+mvGMkg==}
     peerDependencies:
@@ -5908,6 +5916,14 @@ packages:
 
   '@tanstack/db@1.0.0-rc.1.7':
     resolution: {integrity: sha512-Su40m34/IhJv+EUZHGbS5Qc9/3HQt559c9CexmvUSKfLzZclTzmmZ2lO4VGMAzp5DyxTZzgpRP2aQKve+FDxiA==}
+    peerDependencies:
+      typescript: '>=4.7'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@tanstack/db@1.0.0-rc.1.8':
+    resolution: {integrity: sha512-DvYb2YwXb8/O+tNR7GTtyaRmxPil3xYHxEdcTx8xYJR87jqBbdL76ahjdjswlJXUyFDo/eByQuW/QIrNIPxj8w==}
     peerDependencies:
       typescript: '>=4.7'
     peerDependenciesMeta:
@@ -6030,8 +6046,8 @@ packages:
       '@types/react': ^17.0.0 || ^18.0.0 || ^19.0.0
       react: ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  '@tanstack/react-db@1.0.0-rc.1.7':
-    resolution: {integrity: sha512-KHoipZyXyBHpVZdIfmsQllCLOf81avs3F/2wzqeGFC8VARrY/tmq1ZRoaiVzStEtM84QrT80OxhIs3tY15JXng==}
+  '@tanstack/react-db@1.0.0-rc.1.8':
+    resolution: {integrity: sha512-YzjVC335bCogHIU1oZOmAjolbe3asswJ8SLFn1aFX6yd82j8MigiPfPXV03UwFjvjk1hEes9kdSxuvihKlvGkA==}
     peerDependencies:
       react: '>=18.0.0'
 
@@ -15717,6 +15733,10 @@ snapshots:
     optionalDependencies:
       typescript: 7.0.2
 
+  '@tanstack/db-ivm@1.0.0-rc.1.6(typescript@7.0.2)':
+    optionalDependencies:
+      typescript: 7.0.2
+
   '@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.7(typescript@7.0.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
@@ -15728,6 +15748,14 @@ snapshots:
     dependencies:
       '@standard-schema/spec': 1.1.0
       '@tanstack/db-ivm': 1.0.0-rc.1.5(typescript@7.0.2)
+      '@tanstack/pacer-lite': 0.3.0
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2)':
+    dependencies:
+      '@standard-schema/spec': 1.1.0
+      '@tanstack/db-ivm': 1.0.0-rc.1.6(typescript@7.0.2)
       '@tanstack/pacer-lite': 0.3.0
     optionalDependencies:
       typescript: 7.0.2
@@ -15833,10 +15861,10 @@ snapshots:
 
   '@tanstack/query-core@5.108.6': {}
 
-  '@tanstack/query-db-collection@1.5.4(@tanstack/db@1.0.0-rc.1.7(typescript@7.0.2))(@tanstack/query-core@5.108.6)(typescript@7.0.2)':
+  '@tanstack/query-db-collection@1.5.4(@tanstack/db@1.0.0-rc.1.8(typescript@7.0.2))(@tanstack/query-core@5.108.6)(typescript@7.0.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      '@tanstack/db': 1.0.0-rc.1.7(typescript@7.0.2)
+      '@tanstack/db': 1.0.0-rc.1.8(typescript@7.0.2)
       '@tanstack/query-core': 5.108.6
     optionalDependencies:
       typescript: 7.0.2
@@ -15857,9 +15885,9 @@ snapshots:
       - vue
       - zod
 
-  '@tanstack/react-db@1.0.0-rc.1.7(react@19.3.1)(typescript@7.0.2)':
+  '@tanstack/react-db@1.0.0-rc.1.8(react@19.3.1)(typescript@7.0.2)':
     dependencies:
-      '@tanstack/db': 1.0.0-rc.1.7(typescript@7.0.2)
+      '@tanstack/db': 1.0.0-rc.1.8(typescript@7.0.2)
       react: 19.3.1
     transitivePeerDependencies:
       - typescript
