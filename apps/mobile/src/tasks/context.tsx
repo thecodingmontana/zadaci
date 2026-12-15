@@ -78,9 +78,28 @@ export function TaskViewProvider({
 }) {
 	const owner = useOwner();
 	const c = owner ? taskData(owner, slug, projectId) : null;
-	const tasksR = useRows(c?.tasks);
-	const membersR = useRows(c?.members);
-	const projectsR = useRows(c?.projects);
+	// a project's own copy is empty until its first visit answers: meanwhile its tasks come from
+	// the workspace's copy (Home keeps it on the phone), so the board opens at once
+	const ws = owner && projectId ? taskData(owner, slug) : null;
+	const own = useRows(c?.tasks);
+	const wsTasks = useRows(ws?.tasks);
+	const ownMembers = useRows(c?.members);
+	const wsMembers = useRows(ws?.members);
+	const ownProjects = useRows(c?.projects);
+	const wsProjects = useRows(ws?.projects);
+	const borrowed = !own.rows && !!wsTasks.rows;
+	const tasksR = useMemo(
+		() =>
+			borrowed
+				? {
+						...own,
+						rows: wsTasks.rows?.filter((t) => t.projectId === projectId),
+					}
+				: own,
+		[borrowed, own, wsTasks, projectId],
+	);
+	const membersR = ownMembers.rows || !borrowed ? ownMembers : wsMembers;
+	const projectsR = ownProjects.rows || !borrowed ? ownProjects : wsProjects;
 	const { refreshing, refresh, reload } = useReload(c);
 
 	const value = useMemo<Ctx>(() => {
@@ -114,7 +133,8 @@ export function TaskViewProvider({
 			else if (rest.assigneeId !== undefined)
 				rest.assigneeIds = rest.assigneeId ? [rest.assigneeId] : [];
 			// shown at once; put back by itself if the server refuses
-			const tx = c.tasks.update(task.id, (d) => {
+			const home = c.tasks.has(task.id) ? c : ws?.tasks.has(task.id) ? ws : c;
+			const tx = home.tasks.update(task.id, (d) => {
 				Object.assign(d, rest, title !== undefined && { name: title });
 			});
 			await tx
@@ -190,6 +210,7 @@ export function TaskViewProvider({
 	}, [
 		slug,
 		c,
+		ws,
 		owner,
 		tasksR,
 		membersR,

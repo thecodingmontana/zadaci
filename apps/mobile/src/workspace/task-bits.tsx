@@ -393,7 +393,7 @@ export function PickPill({
 				/>
 				{at && (
 					<View
-						className="absolute rounded-xl bg-surface p-1"
+						className="absolute overflow-hidden rounded-xl bg-surface p-1"
 						onLayout={(e) => setCardH(e.nativeEvent.layout.height)}
 						style={{
 							opacity: cardH ? 1 : 0,
@@ -411,7 +411,13 @@ export function PickPill({
 						}}
 					>
 						{content ? (
-							content(close)
+							// taller than the card (many labels): it scrolls inside it, never spills past it
+							<ScrollView
+								style={{ flexGrow: 0, flexShrink: 1 }}
+								keyboardShouldPersistTaps="handled"
+							>
+								{content(close)}
+							</ScrollView>
 						) : (
 							<>
 								{search && (
