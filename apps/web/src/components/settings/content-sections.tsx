@@ -325,7 +325,7 @@ function Bookmarklet({ slug }: { slug: string }) {
 		);
 	}, [slug]);
 	return (
-		// its javascript: href is set in the effect above (React refuses one)
+		// oxlint-disable-next-line jsx-a11y/anchor-is-valid -- its javascript: href is set in the effect above (React refuses one)
 		<a
 			ref={ref}
 			className="btn btn-primary btn-sm"

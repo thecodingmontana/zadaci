@@ -10,7 +10,7 @@
 		"es2024": true
 	},
 	"rules": {
-		"react/no-array-index-key": "warn",
+		"react/no-array-index-key": "error",
 		"react/set-state-in-effect": "off",
 		"react/refs": "off",
 		"react/purity": "off",
@@ -37,14 +37,14 @@
 			}
 		],
 		"react-hooks/exhaustive-deps": "warn",
-		"jsx-a11y/anchor-is-valid": "warn",
-		"jsx-a11y/control-has-associated-label": "warn",
-		"jsx-a11y/role-has-required-aria-props": "warn",
-		"jsx-a11y/media-has-caption": "warn",
-		"unicorn/no-useless-spread": "warn",
-		"unicorn/no-useless-length-check": "warn",
-		"unicorn/no-useless-fallback-in-spread": "warn",
-		"unicorn/prefer-string-starts-ends-with": "warn"
+		"jsx-a11y/anchor-is-valid": "error",
+		"jsx-a11y/control-has-associated-label": ["error", { "depth": 3 }],
+		"jsx-a11y/role-has-required-aria-props": "error",
+		"jsx-a11y/media-has-caption": "error",
+		"unicorn/no-useless-spread": "error",
+		"unicorn/no-useless-length-check": "error",
+		"unicorn/no-useless-fallback-in-spread": "error",
+		"unicorn/prefer-string-starts-ends-with": "error"
 	},
 	"ignorePatterns": [
 		"**/routeTree.gen.ts",

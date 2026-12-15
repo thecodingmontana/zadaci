@@ -100,7 +100,7 @@ export function chatStore(opts: {
 			return rows.map(
 				(r) =>
 					({
-						...((r.extra as object | null) ?? {}),
+						...(r.extra as object | null),
 						role: r.role,
 						content: r.content,
 						...(r.tool_calls ? { toolCalls: r.tool_calls } : {}),

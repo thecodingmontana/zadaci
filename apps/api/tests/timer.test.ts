@@ -201,7 +201,7 @@ test("streaks: off until the workspace turns them on, then days with a finished 
 		.where(eq(tables.workspace.slug, slug));
 	await db
 		.update(tables.workspace)
-		.set({ settings: { ...(w?.settings ?? {}), streaks: true } })
+		.set({ settings: { ...w?.settings, streaks: true } })
 		.where(eq(tables.workspace.slug, slug));
 	const off = (await gql(owner, STREAK, { s: slug, tz: "Africa/Nairobi" })).data
 		?.workspace.myStreak;
@@ -256,7 +256,7 @@ test("badges: off until turned on, then earned from real work and kept", async (
 		.where(eq(tables.workspace.slug, slug));
 	await db
 		.update(tables.workspace)
-		.set({ settings: { ...(w?.settings ?? {}), badges: true } })
+		.set({ settings: { ...w?.settings, badges: true } })
 		.where(eq(tables.workspace.slug, slug));
 	assert.deepEqual(
 		(await gql(owner, MINE, { s: slug })).data?.workspace.myBadges,
@@ -370,7 +370,7 @@ test("XP: off until turned on; a finished task counts once it has stayed done a 
 		.where(eq(tables.workspace.slug, slug));
 	await db
 		.update(tables.workspace)
-		.set({ settings: { ...(w?.settings ?? {}), xp: true } })
+		.set({ settings: { ...w?.settings, xp: true } })
 		.where(eq(tables.workspace.slug, slug));
 	const [a] = ws.tasks;
 	await db

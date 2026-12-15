@@ -150,7 +150,7 @@ export function flushOutbox(owner: string): Promise<number> {
 				const made = (Object.values(data as object)[0] as { id?: string })?.id;
 				// a task made offline has its id now: edits queued for it use that one
 				if (e.creates && made)
-					for (const later of [...box.values()])
+					for (const later of Array.from(box.values()))
 						if (
 							later.id !== e.id &&
 							JSON.stringify(later.variables).includes(e.creates)

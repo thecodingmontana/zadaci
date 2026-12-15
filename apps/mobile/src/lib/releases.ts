@@ -51,7 +51,7 @@ function notesOf(body: string): Note[] {
 	let kind: Note["kind"] = "new";
 	for (const line of body.split("\n")) {
 		if (/^##\s*fix/i.test(line)) kind = "fix";
-		else if (/^##/.test(line)) kind = "new";
+		else if (line.startsWith("##")) kind = "new";
 		else if (line.startsWith("- "))
 			notes.push({ kind, text: line.slice(2).trim() });
 	}

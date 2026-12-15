@@ -308,7 +308,7 @@ export function Attachments({ files }: { files: ChatAttachment[] }) {
 			)}
 			{rest.map((f) =>
 				f.type.startsWith("video/") ? (
-					// people's own clips have no captions
+					// oxlint-disable-next-line jsx-a11y/media-has-caption -- people's own clips have no captions
 					<video
 						key={f.url}
 						className="chat-video"
@@ -322,7 +322,7 @@ export function Attachments({ files }: { files: ChatAttachment[] }) {
 							className="icon-[solar--microphone-linear] size-4 shrink-0"
 							aria-hidden="true"
 						/>
-						{/* voice notes have no captions */}
+						{/* oxlint-disable-next-line jsx-a11y/media-has-caption -- voice notes have no captions */}
 						<audio src={f.url} controls preload="metadata" />
 						{f.seconds != null && (
 							<span className="faint">{clock(f.seconds)}</span>

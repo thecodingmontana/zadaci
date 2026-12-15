@@ -474,7 +474,9 @@ function TagInput({
 					{suggestions
 						.filter((s) => !tags.includes(s))
 						.map((s) => (
-							<option key={s} value={s} />
+							<option key={s} value={s}>
+								{s}
+							</option>
 						))}
 				</datalist>
 			</div>
