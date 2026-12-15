@@ -45,6 +45,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # Gradle's downloads (wrapper, plugins, libraries) kept between runs: faster, and a
+          # plugin-portal hiccup can't fail a build. Keyed on the lockfile, which pins React Native
+          # (the android/ project is generated later). Caches ~/.gradle/caches and wrapper only,
+          # never the gradle.properties the signing step writes.
+          cache: gradle
+          cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
 
       - name: Firebase config
