@@ -456,8 +456,7 @@
 }
 @keyframes lp-word {
   from {
-    /* not 0: Chrome doesn't count invisible text, so LCP waited for the last word to fade in */
-    opacity: 0.01;
+    opacity: 0;
     transform: translateY(0.35em);
   }
 }
