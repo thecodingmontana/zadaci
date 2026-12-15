@@ -251,6 +251,7 @@ export function GitHubModal({
 						<Button
 							type="button"
 							variant="outline"
+							// oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix's trigger adds aria-controls
 							role="combobox"
 							aria-expanded={picking}
 							aria-labelledby="gh-pick-l"

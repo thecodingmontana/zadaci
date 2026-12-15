@@ -31,7 +31,7 @@ export const track = (work: Promise<unknown>) => {
 	return work;
 };
 /** For tests: wait for every queued GitHub write to finish. */
-export const githubSyncSettled = () => Promise.allSettled([...running]);
+export const githubSyncSettled = () => Promise.allSettled(running);
 
 /** After this request: write the task's issue (once per task, however many changes it had). */
 export function queueGitHubSync(taskId: string) {

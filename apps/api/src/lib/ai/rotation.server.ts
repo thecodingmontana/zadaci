@@ -122,11 +122,9 @@ export async function candidates(ownKey = false): Promise<string[] | null> {
 	const ranked = rows
 		.filter((r) => r.rank !== null && r.id !== ACCOUNT_ROW)
 		.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
-	const fresh =
-		ranked.length > 0 &&
-		ranked.some(
-			(r) => r.ranked_at && now - r.ranked_at.getTime() < RANK_TTL_MS,
-		);
+	const fresh = ranked.some(
+		(r) => r.ranked_at && now - r.ranked_at.getTime() < RANK_TTL_MS,
+	);
 	let ids = ranked.map((r) => r.id);
 	// after a failed discovery, wait a while before trying again so messages don't each wait
 	if (!fresh && now - discoveryFailedAt > DISCOVERY_RETRY_MS) {
