@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Automations editor in the project menu, on the website and the app",
+	},
+	{
+		date: "2026-12-15",
 		kind: "fixed",
 		area: "everywhere",
 		title: "Live project chats follow the workspace's custom permissions",
