@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-15",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Calendar feed and export hide projects you lost access to; cap email-to-task",
+	},
+	{
+		date: "2026-12-15",
 		kind: "faster",
 		area: "website",
 		title: "Icon stylesheet no longer holds up the first paint",
