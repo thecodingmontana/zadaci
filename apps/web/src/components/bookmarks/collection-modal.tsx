@@ -201,7 +201,7 @@ export function CollectionModal({
 							}}
 							aria-invalid={!!err}
 							aria-describedby={err ? `${id}-err` : undefined}
-							// the dialog opens to type a name
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens to type a name
 							autoFocus
 						/>
 					</div>

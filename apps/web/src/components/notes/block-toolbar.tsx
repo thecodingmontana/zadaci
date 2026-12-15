@@ -167,7 +167,7 @@ export function BlockToolbar({ editor }: { editor: Editor }) {
 					>
 						<input
 							className="input input-sm"
-							// the field opens because you asked to write a caption
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- the field opens because you asked to write a caption
 							autoFocus
 							aria-label="Caption"
 							placeholder="Write a caption"

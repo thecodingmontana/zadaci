@@ -107,7 +107,7 @@ export function ItemPicker({
 				className="input"
 				placeholder={placeholder}
 				value={q}
-				// the search is the only thing to fill in
+				// oxlint-disable-next-line jsx-a11y/no-autofocus -- the search is the only thing to fill in
 				autoFocus
 				onChange={(e) => setQ(e.target.value)}
 				onKeyDown={(e) => {

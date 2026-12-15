@@ -584,7 +584,7 @@ function Row({
 								}
 							}}
 							onClick={(e) => e.stopPropagation()}
-							// double-click opens the title for typing
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- double-click opens the title for typing
 							autoFocus
 						/>
 					) : (
@@ -718,7 +718,7 @@ function Composer({
 					}
 				}}
 				onBlur={() => !title.trim() && setOpen(false)}
-				// the composer opens to type a task name
+				// oxlint-disable-next-line jsx-a11y/no-autofocus -- the composer opens to type a task name
 				autoFocus
 			/>
 		</div>

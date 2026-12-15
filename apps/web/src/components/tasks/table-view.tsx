@@ -359,7 +359,7 @@ function Cell({
 								update(t, { title: title.trim() });
 						}}
 						onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-						// double-click opens the title for typing
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- double-click opens the title for typing
 						autoFocus
 					/>
 				</td>

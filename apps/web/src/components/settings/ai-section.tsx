@@ -332,7 +332,7 @@ function ConnectDialog({
 							type={show ? "text" : "password"}
 							autoComplete="off"
 							spellCheck={false}
-							// the dialog exists to take this one value
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog exists to take this one value
 							autoFocus
 							placeholder={provider.keyExample}
 							value={key}

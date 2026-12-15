@@ -207,7 +207,7 @@ export function InsertDialog({
 							className="input"
 							placeholder={copy.placeholder}
 							value={link}
-							// the link is the only thing to fill in
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- the link is the only thing to fill in
 							autoFocus
 							onChange={(e) => setLink(e.target.value)}
 						/>

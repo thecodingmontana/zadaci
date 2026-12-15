@@ -127,7 +127,7 @@ export function PickList({
 							if (list[0]) onPick(list[0].id);
 							else create();
 						}}
-						// the picker opens to type straight away
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- the picker opens to type straight away
 						autoFocus
 					/>
 				</div>
