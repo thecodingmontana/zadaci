@@ -887,13 +887,30 @@ async function automate(
 								)
 						).map((r) => r.id)
 					: [v];
-		const people = (await Promise.all(memberIds.map(memberName))).filter(
-			(m) => m && m.userId !== actor.userId,
-		);
+		// the notice names the task, so only current members who can see the project get it
+		const sees = await projectAudience(task.project_id);
+		const people = memberIds.length
+			? (
+					await db
+						.select({
+							memberId: tables.workspace_members.id,
+							role: tables.workspace_members.role,
+							userId: tables.workspace_members.user_id,
+						})
+						.from(tables.workspace_members)
+						.where(
+							and(
+								inArray(tables.workspace_members.id, memberIds),
+								eq(tables.workspace_members.workspace_id, actor.workspace.id),
+								isNull(tables.workspace_members.deleted_at),
+							),
+						)
+				).filter((m) => m.userId !== actor.userId && sees(m))
+			: [];
 		await notify(
 			db,
 			people.map((m) => ({
-				user_id: m!.userId,
+				user_id: m.userId,
 				workspace_id: actor.workspace.id,
 				actor_id: actor.userId,
 				type: "update",

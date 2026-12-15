@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { and, eq } from "drizzle-orm";
+import { db, tables } from "@zadaci/db";
 import { cleanup, gql, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
@@ -120,4 +122,57 @@ test("a project's automations run when a task moves or gets a label", async () =
 		{ s: slug, ids: [c], p: { status: "completed" } },
 	);
 	assert.equal(await told(), 2);
+});
+
+test("an automation's notice skips people who can't see the project", async () => {
+	const owner = await makeUser("auto-private-owner");
+	const member = await makeUser("auto-private-member");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(member, inviteCode);
+	const ws = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { projects { id } members { id isMe } } }`,
+			{ s: slug },
+		)
+	).data?.workspace;
+	const p = ws.projects[0].id;
+	const them = ws.members.find((m: { isMe: boolean }) => !m.isMe).id;
+	await gql(owner, SET, {
+		s: slug,
+		p,
+		a: [
+			{
+				trigger: "status",
+				triggerValue: "completed",
+				action: "notify",
+				actionValue: them,
+			},
+		],
+	});
+	// the project goes private without them after the rule was saved
+	await db
+		.update(tables.project)
+		.set({ access: "private" as never })
+		.where(eq(tables.project.id, p));
+
+	const id = (
+		await gql(
+			owner,
+			`mutation($s: String!, $i: TaskInput!) { createTask(slug: $s, input: $i) { id } }`,
+			{ s: slug, i: { projectId: p, title: "Secret plan", status: "todo" } },
+		)
+	).data?.createTask.id as string;
+	await gql(owner, UPDATE, { s: slug, id, p: { status: "completed" } });
+	// the stored notice is what becomes the email and push, not just the in-app list
+	const stored = await db
+		.select({ id: tables.notification.id })
+		.from(tables.notification)
+		.where(
+			and(
+				eq(tables.notification.user_id, member.id),
+				eq(tables.notification.task_id, id),
+			),
+		);
+	assert.equal(stored.length, 0);
 });
