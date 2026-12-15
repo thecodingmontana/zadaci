@@ -29,6 +29,8 @@
   src: url("/fonts/ibm-plex-mono-600.woff2") format("woff2");
 }
 
+/* "icons" holds src/icons-late.css (a separate stylesheet): above components, below utilities */
+@layer theme, base, components, icons, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@zadaci/shared/ui.css" layer(components);
@@ -36,7 +38,7 @@
 @plugin "@iconify/tailwind4";
 /* the shared package names icons too (onboarding choices, team icons): scan it, or they're never drawn */
 @source "../../../packages/shared/src";
-@import "./logos.css";
+@import "./icons.css";
 
 @custom-variant dark (&:is(.dark *));
 
