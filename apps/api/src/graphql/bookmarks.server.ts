@@ -619,17 +619,26 @@ export const bookmarksResolvers = {
 				!can(workspace.role, "workspaceContent", workspace.settings)
 			)
 				forbidden();
+			// only links the importer can see count as saved, so the skip count can't reveal private ones
 			const saved = new Set(
 				(
-					await db
-						.select({ url: tables.bookmark.url })
-						.from(tables.bookmark)
-						.where(
-							and(
-								eq(tables.bookmark.workspace_id, workspace.id),
-								isNull(tables.bookmark.deleted_at),
+					await visibleBookmarks(
+						workspace,
+						await db
+							.select({
+								id: tables.bookmark.id,
+								url: tables.bookmark.url,
+								created_by: tables.bookmark.created_by,
+								private: tables.bookmark.private,
+							})
+							.from(tables.bookmark)
+							.where(
+								and(
+									eq(tables.bookmark.workspace_id, workspace.id),
+									isNull(tables.bookmark.deleted_at),
+								),
 							),
-						)
+					)
 				).map((b) => b.url),
 			);
 			const rows: (typeof tables.bookmark.$inferInsert)[] = [];

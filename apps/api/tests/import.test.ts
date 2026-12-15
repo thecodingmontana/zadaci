@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { cleanup, gql, makeUser, makeWorkspace } from "./helpers";
+import { eq } from "drizzle-orm";
+import { db, tables } from "@zadaci/db";
+import { cleanup, gql, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
 
@@ -53,4 +55,28 @@ test("importing bookmarks adds new links once, turns folders into tags and skips
 		(await gql(await makeUser("outsider"), IMPORT, { s: slug, i: [] })).errors,
 		"outsiders can't import",
 	);
+});
+
+test("someone else's private link doesn't count as saved, so the skip count can't reveal it", async () => {
+	const owner = await makeUser("import-owner");
+	const member = await makeUser("import-member");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(member, inviteCode);
+	const id = (
+		await gql(
+			owner,
+			`mutation($s: String!) { createBookmark(slug: $s, input: { url: "https://secret.example.com/", title: "Secret" }) { id } }`,
+			{ s: slug },
+		)
+	).data?.createBookmark.id as string;
+	await db
+		.update(tables.bookmark)
+		.set({ private: true })
+		.where(eq(tables.bookmark.id, id));
+
+	const res = await gql(member, IMPORT, {
+		s: slug,
+		i: [{ url: "https://secret.example.com/", title: "Mine too" }],
+	});
+	assert.deepEqual(res.data?.importBookmarks, { added: 1, skipped: 0 });
 });
