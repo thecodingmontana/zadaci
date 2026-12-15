@@ -16,10 +16,13 @@ import { wsTitle } from "@zadaci/shared/lib/seo";
 import { calendarWeeks, localDay, streakNote } from "@zadaci/shared/lib/streak";
 import {
 	DAILY_CAP,
+	type LookItem,
+	looksOf,
 	SHOP_ACCENTS,
-	type ShopItem,
+	type AccentItem,
 	XP_WAYS,
 } from "@zadaci/shared/lib/xp";
+import { celebrate, useMyLooks, useSetLook } from "#/lib/looks";
 import { setAppearance, useAppearance } from "#/lib/appearance";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
@@ -400,7 +403,7 @@ function ShopPanel({
 			</div>
 			<div className="panel-b">
 				<ul className="shop">
-					{(Object.keys(SHOP_ACCENTS) as ShopItem[]).map((k) => {
+					{(Object.keys(SHOP_ACCENTS) as AccentItem[]).map((k) => {
 						const { price, colors } = SHOP_ACCENTS[k];
 						const owned = level?.unlocks.includes(k);
 						return (
@@ -453,7 +456,135 @@ function ShopPanel({
 						);
 					})}
 				</ul>
+				{LOOK_KINDS.map(([kind, heading, note]) => (
+					<div key={kind}>
+						<h3 className="shop-h">
+							{heading}
+							{note && <span className="faint"> · {note}</span>}
+						</h3>
+						<ul className="shop">
+							{looksOf(kind).map(([k, look]) => (
+								<LookRow
+									key={k}
+									slug={slug}
+									level={level}
+									item={k}
+									look={look}
+								/>
+							))}
+						</ul>
+					</div>
+				))}
 			</div>
 		</section>
+	);
+}
+
+const LOOK_KINDS = [
+	["frame", "Avatar frames", "others see it on your profile"],
+	["confetti", "Confetti when you finish a task", ""],
+	["voice", "Zad's voice", ""],
+	["icon", "App icons", "in the Android app"],
+] as const;
+const PREF_OF = {
+	frame: "frame",
+	confetti: "confetti",
+	voice: "voice",
+	icon: "appIcon",
+} as const;
+
+function LookRow({
+	slug,
+	level,
+	item,
+	look,
+}: {
+	slug: string;
+	level: LevelData | undefined;
+	item: LookItem;
+	look: ReturnType<typeof looksOf>[number][1];
+}) {
+	const mine = useMyLooks();
+	const setLook = useSetLook();
+	const [buy, { loading }] = useMutation(UNLOCK_LOOK, {
+		refetchQueries: ["MemberXp"],
+		awaitRefetchQueries: true,
+	});
+	const pref = PREF_OF[look.kind];
+	const inUse = mine[pref] === item;
+	const owned = level?.unlocks.includes(item);
+	// app icons only change in the Android app; the website just sells them
+	const usable = look.kind !== "icon";
+	const use = (on: boolean) =>
+		setLook({ [pref]: on ? item : "none" })
+			.then(() => {
+				if (on && look.kind === "confetti") celebrate(item);
+			})
+			.catch((e: Error) => toast.error(e.message));
+	const ring = look.colors ?? [];
+	return (
+		<li>
+			{look.kind === "confetti" || look.kind === "voice" ? (
+				<span className="sw shop-glyph" aria-hidden="true">
+					{look.kind === "voice" ? (
+						<span className="icon-[solar--chat-round-dots-linear] size-4" />
+					) : (
+						(look.shapes?.[0] ?? "■")
+					)}
+				</span>
+			) : (
+				<span
+					className="sw"
+					style={
+						{
+							"--c": ring[0],
+							background:
+								look.kind === "frame"
+									? `conic-gradient(${[...ring, ring[0]].join(", ")})`
+									: undefined,
+						} as CSSProperties
+					}
+					aria-hidden="true"
+				/>
+			)}
+			<span className="what">{look.name}</span>
+			<span className="faint num">
+				{owned ? "Yours" : `${look.price} coins`}
+			</span>
+			{!level ? (
+				<Sk w={64} h={24} r={6} />
+			) : owned ? (
+				usable && (
+					<button
+						type="button"
+						className="btn btn-secondary btn-sm"
+						onClick={() => use(!inUse)}
+					>
+						{inUse ? "Stop using" : "Use"}
+					</button>
+				)
+			) : (
+				<button
+					type="button"
+					className="btn btn-secondary btn-sm"
+					disabled={loading || level.coins < look.price}
+					title={
+						level.coins < look.price
+							? `${look.price - level.coins} more coins`
+							: undefined
+					}
+					onClick={() =>
+						buy({ variables: { slug, item } })
+							.then(() => {
+								toast.success(`${look.name} unlocked`);
+								if (usable) void use(true);
+							})
+							.catch((e: Error) => toast.error(e.message))
+					}
+				>
+					Unlock
+				</button>
+			)}
+		</li>
 	);
 }

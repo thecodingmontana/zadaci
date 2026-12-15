@@ -27,6 +27,7 @@ import {
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { toast } from "#/lib/toast";
 import { count } from "@zadaci/shared/lib/utils";
+import { celebrate, useMyLooks } from "#/lib/looks";
 
 // What every task view needs: people and projects to show, who may edit what, and the
 // actions views take. Edits are optimistic so drag and drop and pickers feel instant.
@@ -167,6 +168,7 @@ export function TaskViewProvider({
 	} | null>(null);
 	const [updateTask] = useMutation(UPDATE_TASK);
 	const [createTask] = useMutation(CREATE_TASK);
+	const { confetti } = useMyLooks();
 
 	const value = useMemo<Ctx>(() => {
 		const byProject = new Map(projects.map((p) => [p.id, p]));
@@ -184,6 +186,14 @@ export function TaskViewProvider({
 				!(await new Promise<boolean>((answer) => setAsking({ open, answer })))
 			)
 				return;
+			// a finished task gets the confetti picked in the coin shop
+			if (
+				record &&
+				patch.status === "completed" &&
+				task.status !== "completed" &&
+				!task.parentId
+			)
+				celebrate(confetti);
 			const { title, ...rest } = patch;
 			// one list of people; the single assignee is its first entry
 			if (rest.assigneeIds) rest.assigneeId = rest.assigneeIds[0] ?? null;
@@ -397,7 +407,16 @@ export function TaskViewProvider({
 					})) as never,
 				}),
 		};
-	}, [slug, members, projects, assignToMe, router, updateTask, createTask]);
+	}, [
+		slug,
+		members,
+		projects,
+		assignToMe,
+		router,
+		updateTask,
+		createTask,
+		confetti,
+	]);
 
 	return (
 		<TaskContext.Provider value={value}>

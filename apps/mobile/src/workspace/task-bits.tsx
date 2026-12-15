@@ -17,6 +17,8 @@ import { avatarColor } from "@zadaci/shared/lib/preferences";
 import { priority } from "@zadaci/shared/lib/tasks";
 import { Icon, type IconName } from "@/icons";
 import { useNow } from "@/lib/now";
+import { frameColors } from "@zadaci/shared/lib/xp";
+import { FrameRing, ringWidth } from "./frame";
 
 // a text box draws its own border; the browser's focus ring (web preview only) would double it
 export const noOutline =
@@ -204,14 +206,24 @@ export function Av({
 	image,
 	size = 20,
 	empty,
+	frame,
 }: {
 	name: string;
 	image?: string | null;
 	size?: number;
 	/** the "Unassigned" circle */
 	empty?: boolean;
+	/** a coin-shop frame (lib/xp SHOP_LOOKS) */
+	frame?: string | null;
 }) {
 	const q = useQ();
+	const ring = frameColors(frame);
+	if (ring)
+		return (
+			<FrameRing colors={ring} size={size}>
+				<Av name={name} image={image} size={size - 2 * (ringWidth(size) + 1)} />
+			</FrameRing>
+		);
 	if (empty)
 		return (
 			<View

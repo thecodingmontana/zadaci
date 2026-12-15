@@ -17,9 +17,17 @@ export async function userClock(userId: string) {
 		.select({ prefs: tables.user.preferences })
 		.from(tables.user)
 		.where(eq(tables.user.id, userId));
-	const prefs = (me?.prefs ?? {}) as { tz?: string; autoTz?: string };
+	const prefs = (me?.prefs ?? {}) as {
+		tz?: string;
+		autoTz?: string;
+		voice?: string;
+	};
 	const timeZone = prefs.tz || prefs.autoTz || "UTC";
-	return { timeZone, today: localClock(timeZone, new Date()).day };
+	return {
+		timeZone,
+		today: localClock(timeZone, new Date()).day,
+		voice: prefs.voice,
+	};
 }
 
 /** The day a message counts on: UTC, so changing your time zone can't start a fresh day. */

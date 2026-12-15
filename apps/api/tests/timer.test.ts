@@ -415,6 +415,33 @@ test("XP: off until turned on; a finished task counts once it has stayed done a 
 		(await gql(owner, BUY, { s: slug, i: "gold" })).data?.unlockLook,
 		{ coins: 70, unlocks: ["gift", "gold"] },
 	);
+	// a frame picked but not bought doesn't show to others; once bought it does
+	const PREF = `mutation($p: JSON!) { updatePreferences(patch: $p) }`;
+	const FRAME = `query($s: String!) { workspace(slug: $s) { members { isMe frame } } }`;
+	const myFrame = async () =>
+		(await gql(owner, FRAME, { s: slug })).data?.workspace.members.find(
+			(m: { isMe: boolean }) => m.isMe,
+		).frame;
+	await gql(owner, PREF, { p: { frame: "frame-gold" } });
+	assert.equal(await myFrame(), null);
+	assert.match(
+		String(
+			(await gql(owner, BUY, { s: slug, i: "frame-gold" })).errors?.[0]
+				?.message,
+		),
+		/100 coins/,
+	);
+	await db
+		.insert(tables.member_unlock)
+		.values({ member_id: ws.memberId, item: "gift2", cost: -100 });
+	assert.equal(
+		(await gql(owner, BUY, { s: slug, i: "frame-gold" })).data?.unlockLook
+			.coins,
+		70,
+	);
+	assert.equal(await myFrame(), "frame-gold");
+	const bad = await gql(owner, PREF, { p: { frame: "frame-plaid" } });
+	assert.ok(bad.errors?.length, "only shop frames can be picked");
 });
 
 test("team quest: off until set; reaching the goal cheers once in #general", async () => {

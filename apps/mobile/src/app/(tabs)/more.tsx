@@ -17,6 +17,7 @@ import { setWorkspace, useWorkspace } from "@/lib/workspaces";
 import { runUpdateCheck } from "@/update-prompt";
 import { Group, Row, WorkspaceLogo } from "@/workspace/list";
 import { Avatar, TabScreen } from "@/workspace/parts";
+import { useMyLooks } from "@/lib/looks";
 
 // The website's sidebar (components/shell/nav.ts), as a page.
 /** Each section's page in the app. */
@@ -108,6 +109,7 @@ export default function More() {
 	const shell = useQuery(SHELL, slug ? { slug } : null);
 	const counts = useQuery(NOTIFICATION_COUNTS, slug ? { slug } : null);
 	const user = authClient.useSession().data?.user;
+	const { frame } = useMyLooks().looks;
 	const { theme } = useUniwind();
 	const muted = useThemeColor("muted");
 	const [switching, setSwitching] = useState(false);
@@ -222,7 +224,12 @@ export default function More() {
 
 				<Group title="Account">
 					<View className="flex-row items-center gap-3 px-4 py-3">
-						<Avatar name={user?.name ?? ""} image={user?.image} size={32} />
+						<Avatar
+							name={user?.name ?? ""}
+							image={user?.image}
+							size={32}
+							frame={frame}
+						/>
 						<View className="min-w-0 flex-1">
 							<Text
 								numberOfLines={1}

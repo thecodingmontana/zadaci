@@ -29,7 +29,7 @@ import {
 	taskXp,
 	totalXp,
 	isShopItem,
-	SHOP_ACCENTS,
+	shopPrice,
 } from "@zadaci/shared/lib/xp";
 import { env } from "../env";
 import { questOf } from "./quest.server";
@@ -470,7 +470,7 @@ export const taskExtrasTypeDefs = /* GraphQL */ `
 		to: Int!
 		"coins left: one per XP earned, less what unlocks cost"
 		coins: Int!
-		"looks bought with coins (lib/xp SHOP_ACCENTS)"
+		"looks bought with coins (lib/xp SHOP_ACCENTS and SHOP_LOOKS)"
 		unlocks: [String!]!
 	}
 
@@ -1125,7 +1125,7 @@ export const taskExtrasResolvers = {
 			if (!isShopItem(args.item)) badInput("There's no such look");
 			const now = await memberLevel(w.id, user.id, w.memberId);
 			if (now.unlocks.includes(args.item)) return now;
-			const price = SHOP_ACCENTS[args.item].price;
+			const price = shopPrice(args.item);
 			if (now.coins < price) badInput(`That needs ${price} coins`);
 			// shortcut: two buys at the same instant could both pass the balance check; fine for cosmetics
 			await db

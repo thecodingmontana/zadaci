@@ -22,6 +22,7 @@ import {
 import { adapterFor, aiKey, ownAdapter } from "../../lib/ai/model.server";
 import { MORE_TOOLS } from "../../lib/ai/more-tools.server";
 import { assistantThread, systemPrompt } from "@zadaci/shared/lib/ai/prompt";
+import { voicePrompt } from "@zadaci/shared/lib/xp";
 import { providerOf } from "@zadaci/shared/lib/ai/providers";
 import { type Chunk, giveUp, rotate, runError } from "../../lib/ai/rotation";
 import {
@@ -108,7 +109,7 @@ export const handlers = {
 		);
 		const [workspace] = await findWorkspaces(session.user.id, slug);
 		if (!workspace) return json(404, "Workspace not found");
-		const { timeZone, today } = await userClock(session.user.id);
+		const { timeZone, today, voice } = await userClock(session.user.id);
 		// one chat per person per workspace, whatever thread the browser names
 		const threadId = assistantThread(workspace.id, session.user.id);
 		const text = lastUserText(params.messages);
@@ -185,6 +186,8 @@ export const handlers = {
 						workspace: workspace.name,
 						timeZone,
 					}),
+					// a voice bought in the coin shop (lib/xp)
+					...[voicePrompt(voice)].filter((v): v is string => !!v),
 				],
 				tools: [...READ_TOOLS, ...WRITE_TOOLS, ...MORE_TOOLS],
 				// tools run as this person, in this workspace
