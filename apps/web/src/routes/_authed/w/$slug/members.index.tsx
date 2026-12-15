@@ -287,7 +287,12 @@ function MembersTable({
 												className="row"
 												style={{ gap: 10, textAlign: "left" }}
 											>
-												<Av name={m.name} image={m.image} className="md" />
+												<Av
+													name={m.name}
+													image={m.image}
+													frame={m.frame}
+													className="md"
+												/>
 												<span className="col">
 													<b style={{ fontWeight: 500 }}>
 														{m.name}

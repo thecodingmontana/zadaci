@@ -20,6 +20,9 @@ import { useUniwind } from "uniwind";
 import { pstat } from "@zadaci/shared/lib/projects";
 import { Icon, type IconName } from "@/icons";
 import { Refresh } from "@/workspace/refresh";
+import { frameColors } from "@zadaci/shared/lib/xp";
+import { FrameRing, ringWidth } from "./frame";
+import { useMyLooks } from "@/lib/looks";
 
 // The workspace screens' shared pieces, after the website's (Home stats, MiniRow, panels).
 
@@ -291,6 +294,7 @@ export function TabScreen({
 /** The signed-in person's picture or initial. */
 export function Me({ size = 36 }: { size?: number }) {
 	const user = authClient.useSession().data?.user;
+	const { frame } = useMyLooks().looks;
 	return (
 		<Pressable
 			accessibilityRole="button"
@@ -298,7 +302,12 @@ export function Me({ size = 36 }: { size?: number }) {
 			onPress={() => router.navigate("/more")}
 			hitSlop={6}
 		>
-			<Avatar name={user?.name ?? ""} image={user?.image} size={size} />
+			<Avatar
+				name={user?.name ?? ""}
+				image={user?.image}
+				size={size}
+				frame={frame}
+			/>
 		</Pressable>
 	);
 }
@@ -307,11 +316,25 @@ export function Avatar({
 	name,
 	image,
 	size = 28,
+	frame,
 }: {
 	name: string;
 	image?: string | null;
 	size?: number;
+	/** a coin-shop frame (lib/xp SHOP_LOOKS) */
+	frame?: string | null;
 }) {
+	const ring = frameColors(frame);
+	if (ring)
+		return (
+			<FrameRing colors={ring} size={size}>
+				<Avatar
+					name={name}
+					image={image}
+					size={size - 2 * (ringWidth(size) + 1)}
+				/>
+			</FrameRing>
+		);
 	if (image)
 		return /\/svg(\?|$)/.test(image) ? (
 			<View

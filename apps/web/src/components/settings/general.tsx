@@ -19,7 +19,7 @@ import {
 } from "#/lib/appearance";
 import { CAPACITIES, DEFAULT_CAPACITY } from "@zadaci/shared/lib/workload";
 import { can } from "@zadaci/shared/lib/permissions";
-import { SHOP_ACCENTS, type ShopItem } from "@zadaci/shared/lib/xp";
+import { SHOP_ACCENTS, type AccentItem } from "@zadaci/shared/lib/xp";
 import {
 	DATE_FMTS,
 	formatDate,
@@ -724,7 +724,7 @@ function CoinShop({
 		refetchQueries: ["MemberXp"],
 		awaitRefetchQueries: true,
 	});
-	const left = (Object.keys(SHOP_ACCENTS) as ShopItem[]).filter(
+	const left = (Object.keys(SHOP_ACCENTS) as AccentItem[]).filter(
 		(k) => !owned.includes(k),
 	);
 	return (

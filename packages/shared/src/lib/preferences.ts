@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SHOP_ACCENTS } from "./xp";
+import { lookChoices, SHOP_ACCENTS } from "./xp";
 
 // Option lists for Settings, shared by the UI and the GraphQL validation (ported from the reference app).
 
@@ -119,6 +119,11 @@ export const preferencesPatch = z
 		// appearance, so every device signed in to the account looks the same (unset: each keeps its own)
 		theme: z.enum(["light", "dark", "system"]),
 		accent: z.enum(ACCENT_NAMES),
+		// coin-shop looks (lib/xp SHOP_LOOKS): unset or "none" is off
+		frame: z.enum(lookChoices("frame")),
+		confetti: z.enum(lookChoices("confetti")),
+		voice: z.enum(lookChoices("voice")),
+		appIcon: z.enum(lookChoices("icon")),
 		notif: z
 			.object(Object.fromEntries(NOTIF_KEYS.map((k) => [k, z.boolean()])))
 			.partial()
@@ -160,7 +165,12 @@ export const PREF_DEFAULTS = {
 		assign_status: true,
 		assign_over: true,
 	} as Record<(typeof NOTIF_KEYS)[number], boolean>,
-} satisfies Required<Omit<Preferences, "theme" | "accent">>;
+} satisfies Required<
+	Omit<
+		Preferences,
+		"theme" | "accent" | "frame" | "confetti" | "voice" | "appIcon"
+	>
+>;
 
 type NotifKey = (typeof NOTIF_KEYS)[number];
 
@@ -263,7 +273,10 @@ export const WS_SETTINGS_DEFAULTS = {
 };
 
 export type ResolvedPreferences = typeof PREF_DEFAULTS &
-	Pick<Preferences, "theme" | "accent">;
+	Pick<
+		Preferences,
+		"theme" | "accent" | "frame" | "confetti" | "voice" | "appIcon"
+	>;
 
 export const ROLE_LABEL: Record<string, string> = {
 	owner: "Owner",

@@ -16,7 +16,7 @@ import {
 } from "@zadaci/shared/graphql/operations";
 import { CAPACITIES, DEFAULT_CAPACITY } from "@zadaci/shared/lib/workload";
 import { can } from "@zadaci/shared/lib/permissions";
-import { SHOP_ACCENTS, type ShopItem } from "@zadaci/shared/lib/xp";
+import { SHOP_ACCENTS, type AccentItem } from "@zadaci/shared/lib/xp";
 import {
 	DATE_FMTS,
 	formatDate,
@@ -702,7 +702,7 @@ export function AppearanceSection({
 						t={`${level.coins} coins`}
 						d="Every XP you earn is a coin. Spend them on looks; they never buy anything else."
 					/>
-					{(Object.keys(SHOP_ACCENTS) as ShopItem[])
+					{(Object.keys(SHOP_ACCENTS) as AccentItem[])
 						.filter((k) => !level.unlocks.includes(k))
 						.map((k) => {
 							const { price, colors } = SHOP_ACCENTS[k];

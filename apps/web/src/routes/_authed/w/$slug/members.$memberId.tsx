@@ -112,6 +112,7 @@ function MemberPage() {
 				<Av
 					name={m.name}
 					image={m.image}
+					frame={m.frame}
 					className={cn("xl", online && "presence")}
 				/>
 				<div className="grow" style={{ minWidth: 220 }}>

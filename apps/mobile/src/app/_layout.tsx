@@ -44,6 +44,7 @@ import {
 import { loadTheme } from "@/lib/theme";
 import { SyncPill } from "@/workspace/refresh";
 import { Toaster } from "@/toast";
+import { LooksLayer } from "@/workspace/looks-layer";
 import { UpdatePrompt } from "@/update-prompt";
 
 /**
@@ -113,6 +114,7 @@ function RootLayout() {
 				<UpdatePrompt />
 				<Toaster />
 				<SyncPill />
+				<LooksLayer />
 			</HeroUINativeProvider>
 		</GestureHandlerRootView>
 	);

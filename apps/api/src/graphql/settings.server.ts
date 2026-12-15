@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, count, eq, isNull, lt, ne } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, like, lt, ne } from "drizzle-orm";
 import { GraphQLError, GraphQLScalarType } from "graphql";
 import { z } from "zod";
 import { db, tables } from "@zadaci/db";
@@ -55,6 +55,8 @@ export const settingsTypeDefs = /* GraphQL */ `
 		isMe: Boolean!
 		title: String
 		tz: String
+		"the avatar frame they picked from the coin shop (lib/xp SHOP_LOOKS), if any"
+		frame: String
 	}
 
 	type Invite {
@@ -295,13 +297,38 @@ export const settingsResolvers = {
 		}),
 		members: async (w: Workspace, _: unknown, ctx: GraphQLContext) => {
 			const me = requireUser(ctx).id;
-			return (await memberRows(w.id)).map(({ preferences, ...m }) => {
-				const p = (preferences ?? {}) as { title?: string; tz?: string };
+			const rows = await memberRows(w.id);
+			// a frame shows only when it was bought in this workspace
+			const frames = rows.length
+				? await db
+						.select({
+							memberId: tables.member_unlock.member_id,
+							item: tables.member_unlock.item,
+						})
+						.from(tables.member_unlock)
+						.where(
+							and(
+								inArray(
+									tables.member_unlock.member_id,
+									rows.map((r) => r.id),
+								),
+								like(tables.member_unlock.item, "frame-%"),
+							),
+						)
+				: [];
+			const owns = new Set(frames.map((f) => `${f.memberId} ${f.item}`));
+			return rows.map(({ preferences, ...m }) => {
+				const p = (preferences ?? {}) as {
+					title?: string;
+					tz?: string;
+					frame?: string;
+				};
 				return {
 					...m,
 					isMe: m.userId === me,
 					title: p.title || null,
 					tz: p.tz || null,
+					frame: p.frame && owns.has(`${m.id} ${p.frame}`) ? p.frame : null,
 				};
 			});
 		},

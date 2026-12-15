@@ -13,6 +13,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
 import { addTaskOffline, staleTasks, taskData } from "@/lib/db";
 import { useOwner, useReload, useRows } from "@/lib/use-data";
+import { celebrate } from "@/lib/looks";
 
 // The website's task views share one context (components/tasks/context.tsx): the people and
 // projects tasks refer to, and changing, adding and opening a task. The app's version also holds
@@ -127,6 +128,13 @@ export function TaskViewProvider({
 				))
 			)
 				return;
+			// a finished task gets the confetti picked in the coin shop
+			if (
+				patch.status === "completed" &&
+				task.status !== "completed" &&
+				!task.parentId
+			)
+				celebrate();
 			const { title, ...rest } = patch;
 			// one list of people; the single assignee is its first entry
 			if (rest.assigneeIds) rest.assigneeId = rest.assigneeIds[0] ?? null;

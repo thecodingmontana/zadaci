@@ -43,6 +43,7 @@ import {
 	TitleEdit,
 } from "./task-sections";
 import { Refresh } from "@/workspace/refresh";
+import { celebrate } from "@/lib/looks";
 
 // A task, as the website's task drawer (components/tasks/drawer.tsx) laid out as a page: the
 // header, a completed or overdue note, the title, every property, the description, subtasks,
@@ -109,6 +110,14 @@ export function TaskPage({ id }: { id: string }) {
 			))
 		)
 			return;
+		// a finished task gets the confetti picked in the coin shop
+		if (
+			task.id === t.id &&
+			patch.status === "completed" &&
+			t.status !== "completed" &&
+			!t.parentId
+		)
+			celebrate();
 		const { title, ...rest } = patch;
 		// one list of people; the single assignee is its first entry
 		if (rest.assigneeIds) rest.assigneeId = rest.assigneeIds[0] ?? null;

@@ -180,6 +180,22 @@
 							"foregroundImage": "./assets/android-icon-foreground.png",
 							"backgroundColor": "#c22f3c"
 						}
+					},
+					{
+						"name": "Midnight",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#161616"
+						}
+					},
+					{
+						"name": "GoldCoin",
+						"ios": "./assets/icon.png",
+						"android": {
+							"foregroundImage": "./assets/android-icon-foreground.png",
+							"backgroundColor": "#d4a017"
+						}
 					}
 				]
 			]

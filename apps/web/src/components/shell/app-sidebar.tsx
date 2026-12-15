@@ -47,6 +47,7 @@ import {
 import { ProjectMenu } from "./project-menu";
 import { useShell } from "./shell-state";
 import { SideTip } from "./side-tip";
+import { useMyLooks } from "#/lib/looks";
 
 // Sidebar ported from the reference app's renderSidebar (shell.js) and shell.css.
 
@@ -115,6 +116,7 @@ export function UserMenuContent({
 	user: ShellUser;
 	slug: string;
 }) {
+	const { frame } = useMyLooks();
 	const navigate = useNavigate();
 	const { openShortcuts } = useCommandMenu();
 	const { theme } = useAppearance();
@@ -122,7 +124,7 @@ export function UserMenuContent({
 	return (
 		<MenuContent width={260} align="start">
 			<div className="row" style={{ padding: "8px 8px 10px", gap: 10 }}>
-				<Av name={user.name} image={user.image} className="lg" />
+				<Av name={user.name} image={user.image} frame={frame} className="lg" />
 				<div style={{ minWidth: 0 }}>
 					<div style={{ fontWeight: 600 }}>{user.name}</div>
 					<div className="faint trunc" style={{ fontSize: 12 }}>
@@ -212,6 +214,7 @@ export function AppSidebar({
 	user: ShellUser;
 	unread: { all: number; inbox: number; myTasks: number; archive: number };
 }) {
+	const { frame } = useMyLooks();
 	const slug = workspace.slug;
 	const navigate = useNavigate();
 	const allowed = (p: Permission) => can(workspace.role, p, workspace.settings);
@@ -676,7 +679,7 @@ export function AppSidebar({
 							style={{ height: 36 }}
 							aria-label="Account menu"
 						>
-							<Av name={user.name} image={user.image} />
+							<Av name={user.name} image={user.image} frame={frame} />
 							<span
 								className="trunc"
 								style={{ color: "var(--q-text)", fontWeight: 500 }}

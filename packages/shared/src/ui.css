@@ -853,6 +853,14 @@ kbd,
 .av.xl {
 	--sz: 64px;
 }
+/* a frame bought in the coin shop (lib/xp SHOP_LOOKS): a ring drawn in the border */
+.av.framed {
+	--bg: color-mix(in srgb, var(--c, var(--q-gray)) 17%, var(--q-surface));
+	border: max(2px, calc(var(--sz) * 0.08)) solid transparent;
+	background:
+		linear-gradient(var(--bg), var(--bg)) padding-box,
+		conic-gradient(var(--ring)) border-box;
+}
 .av.empty {
 	background: transparent;
 	border: 1.3px dashed var(--q-border-strong);
@@ -2162,6 +2170,17 @@ a.streak:hover {
 .shop {
 	margin-top: 0;
 	border-top: 0;
+}
+.shop-h {
+	margin: 18px 0 2px;
+	font-size: var(--q-fs-sm);
+	font-weight: 600;
+	color: var(--q-text-2);
+}
+.sw.shop-glyph {
+	background: var(--q-surface-2);
+	color: var(--q-text);
+	font-size: 14px;
 }
 .badge-grid {
 	list-style: none;

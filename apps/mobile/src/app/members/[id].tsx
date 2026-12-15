@@ -129,7 +129,7 @@ export default function Member() {
 					<View className="flex-row items-start gap-4">
 						{m ? (
 							<View>
-								<Av name={m.name} image={m.image} size={56} />
+								<Av name={m.name} image={m.image} size={56} frame={m.frame} />
 								{online && (
 									<View
 										className="absolute right-0 bottom-0 size-3.5 rounded-full border-2 border-background"

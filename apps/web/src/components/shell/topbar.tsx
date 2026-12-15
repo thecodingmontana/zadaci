@@ -24,6 +24,7 @@ import { type ShellUser, UserMenuContent } from "./app-sidebar";
 import { useCommandMenu, useModKey } from "./command-menu";
 import { BOTTOM_NAV, navItem } from "./nav";
 import { useShell } from "./shell-state";
+import { useMyLooks } from "#/lib/looks";
 
 // Top bar and mobile bottom nav ported from the reference app's renderTopbar / renderBottomNav.
 
@@ -87,6 +88,7 @@ export function Topbar({
 	unread: number;
 	canCreateProjects: boolean;
 }) {
+	const { frame } = useMyLooks();
 	const crumbs = useCrumbs(slug, projects, teams);
 	const [creatingProject, setCreatingProject] = useState(false);
 	const newTask = useNewTask();
@@ -240,7 +242,12 @@ export function Topbar({
 					aria-label="Account menu"
 					style={{ width: "auto", padding: "0 2px" }}
 				>
-					<Av name={user.name} image={user.image} className="md" />
+					<Av
+						name={user.name}
+						image={user.image}
+						frame={frame}
+						className="md"
+					/>
 				</MenuTrigger>
 				<UserMenuContent user={user} slug={slug} />
 			</Menu>

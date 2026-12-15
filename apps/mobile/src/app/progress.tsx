@@ -15,10 +15,14 @@ import { calendarWeeks, localDay, streakNote } from "@zadaci/shared/lib/streak";
 import { toast } from "@zadaci/shared/lib/toast";
 import {
 	DAILY_CAP,
+	type LookItem,
+	looksOf,
 	SHOP_ACCENTS,
-	type ShopItem,
+	type AccentItem,
 	XP_WAYS,
 } from "@zadaci/shared/lib/xp";
+import { celebrate, useMyLooks } from "@/lib/looks";
+import { FrameRing } from "@/workspace/frame";
 import { Icon, iconOf, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { useQuery } from "@/lib/query";
@@ -495,14 +499,14 @@ function ShopPanel({
 	const q = useQ();
 	const [, redraw] = useState(0);
 	const [busy, setBusy] = useState(false);
-	const use = (k: ShopItem) => {
+	const use = (k: AccentItem) => {
 		setAccent(k as Accent);
 		redraw((x) => x + 1);
 	};
 	return (
 		<Panel title="Coin shop" aside="Looks only">
 			<View>
-				{(Object.keys(SHOP_ACCENTS) as ShopItem[]).map((k) => {
+				{(Object.keys(SHOP_ACCENTS) as AccentItem[]).map((k) => {
 					const { price, colors } = SHOP_ACCENTS[k];
 					const owned = level?.unlocks.includes(k);
 					const inUse = currentAccent() === k;
@@ -558,7 +562,131 @@ function ShopPanel({
 						</View>
 					);
 				})}
+				{LOOK_KINDS.map(([kind, heading]) => (
+					<View key={kind} className="mt-3">
+						<Text
+							className="pb-1 font-semibold text-[13px]"
+							style={{ color: q.text2 }}
+						>
+							{heading}
+						</Text>
+						{looksOf(kind).map(([k, look]) => (
+							<LookRow
+								key={k}
+								slug={slug}
+								level={level}
+								item={k}
+								look={look}
+								buy={buy}
+							/>
+						))}
+					</View>
+				))}
 			</View>
 		</Panel>
+	);
+}
+
+const LOOK_KINDS = [
+	["frame", "Avatar frames"],
+	["confetti", "Confetti when you finish a task"],
+	["voice", "Zad's voice"],
+	["icon", "App icons"],
+] as const;
+const PREF_OF = {
+	frame: "frame",
+	confetti: "confetti",
+	voice: "voice",
+	icon: "appIcon",
+} as const;
+
+function LookRow({
+	slug,
+	level,
+	item,
+	look,
+	buy,
+}: {
+	slug: string;
+	level: LevelData | null | undefined;
+	item: LookItem;
+	look: ReturnType<typeof looksOf>[number][1];
+	buy: (run: () => Promise<unknown>) => Promise<unknown>;
+}) {
+	const q = useQ();
+	const fg = useThemeColor("foreground");
+	const { looks, setLook } = useMyLooks();
+	const [busy, setBusy] = useState(false);
+	const pref = PREF_OF[look.kind];
+	const inUse = looks[pref] === item;
+	const owned = level?.unlocks.includes(item);
+	const use = (on: boolean) =>
+		setLook({ [pref]: on ? item : "none" })
+			.then(() => {
+				if (on && look.kind === "confetti") setTimeout(celebrate, 50);
+				if (on && look.kind === "icon")
+					toast.success("The icon changes when you leave the app");
+			})
+			.catch((e: Error) => toast.error(e.message));
+	const ring = look.colors ?? [];
+	return (
+		<View className="flex-row items-center gap-3 border-t border-border py-2.5">
+			{look.kind === "frame" ? (
+				<FrameRing colors={ring} size={24}>
+					<View />
+				</FrameRing>
+			) : look.kind === "icon" ? (
+				<View
+					className="size-6 rounded-md"
+					style={{ backgroundColor: ring[0] }}
+				/>
+			) : (
+				<View
+					className="size-6 items-center justify-center rounded-full"
+					style={{ backgroundColor: q.surface2 }}
+				>
+					{look.kind === "voice" ? (
+						<Icon name="solar:chat-round-dots-linear" size={14} color={fg} />
+					) : (
+						<Text style={{ color: fg, fontSize: 13 }}>
+							{look.shapes?.[0] ?? "■"}
+						</Text>
+					)}
+				</View>
+			)}
+			<View className="flex-1">
+				<Text className="font-medium text-[14px] text-foreground">
+					{look.name}
+				</Text>
+				<Text className="text-[12px]" style={{ color: q.text3 }}>
+					{owned ? "Yours" : `${look.price} coins`}
+				</Text>
+			</View>
+			{!level ? (
+				<Skeleton className="h-8 w-16 rounded-lg" />
+			) : owned ? (
+				<Button size="sm" variant="secondary" onPress={() => use(!inUse)}>
+					<Button.Label>{inUse ? "Stop using" : "Use"}</Button.Label>
+				</Button>
+			) : (
+				<Button
+					size="sm"
+					variant="secondary"
+					isDisabled={busy || level.coins < look.price}
+					onPress={() => {
+						setBusy(true);
+						buy(() => graphql(UNLOCK_LOOK, { slug, item }))
+							.then(() => {
+								toast.success(`${look.name} unlocked`);
+								return use(true);
+							})
+							.catch((e: Error) => toast.error(e.message))
+							.finally(() => setBusy(false));
+					}}
+				>
+					<Button.Label>Unlock</Button.Label>
+				</Button>
+			)}
+		</View>
 	);
 }

@@ -311,6 +311,7 @@ export type SettingsMember = {
 	isMe: boolean;
 	title: string | null;
 	tz: string | null;
+	frame: string | null;
 };
 export type SettingsTeam = {
 	id: string;
@@ -400,6 +401,7 @@ export const SETTINGS: TypedDocumentNode<SettingsData, { slug: string }> = gql`
 				isMe
 				title
 				tz
+				frame
 			}
 			invites {
 				id
@@ -2474,7 +2476,7 @@ export const MEMBER_XP: TypedDocumentNode<
 	}
 `;
 
-/** Buys a look (lib/xp SHOP_ACCENTS) with the viewer's coins. */
+/** Buys a look (lib/xp SHOP_ACCENTS or SHOP_LOOKS) with the viewer's coins. */
 export const UNLOCK_LOOK: TypedDocumentNode<
 	{ unlockLook: MemberLevel },
 	{ slug: string; item: string }

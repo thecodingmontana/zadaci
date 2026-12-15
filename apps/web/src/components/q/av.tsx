@@ -1,17 +1,26 @@
 import { avatarColor } from "@zadaci/shared/lib/preferences";
 import { cn } from "@zadaci/shared/lib/utils";
+import { frameColors } from "@zadaci/shared/lib/xp";
 
 export function Av({
 	name,
 	image,
 	color,
+	frame,
 	className,
 }: {
 	name: string;
 	image?: string | null;
 	color?: string | null;
+	/** a coin-shop frame (lib/xp SHOP_LOOKS) */
+	frame?: string | null;
 	className?: string;
 }) {
+	const ring = frameColors(frame);
+	const framed = ring && {
+		className: "framed",
+		style: { "--ring": [...ring, ring[0]].join(", ") } as React.CSSProperties,
+	};
 	const initials = name
 		.split(/\s+/)
 		.filter(Boolean)
@@ -25,14 +34,20 @@ export function Av({
 				src={image}
 				alt=""
 				referrerPolicy="no-referrer"
-				className={cn("av object-cover", className)}
+				className={cn("av object-cover", framed?.className, className)}
+				style={framed?.style}
 			/>
 		);
 	}
 	return (
 		<span
-			className={cn("av", className)}
-			style={{ "--c": color ?? avatarColor(name) } as React.CSSProperties}
+			className={cn("av", framed?.className, className)}
+			style={
+				{
+					"--c": color ?? avatarColor(name),
+					...framed?.style,
+				} as React.CSSProperties
+			}
 		>
 			{initials || "?"}
 		</span>
