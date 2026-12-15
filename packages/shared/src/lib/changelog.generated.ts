@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-15",
 		kind: "new",
 		area: "app",
+		title: "Queue new tasks, comments, chat and page saves made offline",
+	},
+	{
+		date: "2026-12-15",
+		kind: "new",
+		area: "app",
 		title: "Open with saved data offline and queue edits until Zadaci answers",
 	},
 	{
