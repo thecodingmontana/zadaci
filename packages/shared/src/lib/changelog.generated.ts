@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-15",
 		kind: "fixed",
 		area: "everywhere",
+		title: "Live project chats follow the workspace's custom permissions",
+	},
+	{
+		date: "2026-12-15",
+		kind: "fixed",
+		area: "everywhere",
 		title:
 			"Keep private tasks and bookmarks out of automation notices and import counts",
 	},
