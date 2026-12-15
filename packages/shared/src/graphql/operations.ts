@@ -2582,3 +2582,61 @@ export const SET_PROJECT_AUTOMATIONS: TypedDocumentNode<
 		}
 	}
 `;
+
+// ---- task templates (ZAD-166) ----
+
+export type TaskTemplate = {
+	id: string;
+	name: string;
+	title: string;
+	priority: string;
+	labels: string[];
+	subtasks: string[];
+	canDelete: boolean;
+};
+
+export const TASK_TEMPLATES: TypedDocumentNode<
+	{ workspace: { id: string; taskTemplates: TaskTemplate[] } | null },
+	{ slug: string }
+> = gql`
+	query TaskTemplates($slug: String!) {
+		workspace(slug: $slug) {
+			id
+			taskTemplates {
+				id
+				name
+				title
+				priority
+				labels
+				subtasks
+				canDelete
+			}
+		}
+	}
+`;
+
+export const SAVE_TASK_TEMPLATE: TypedDocumentNode<
+	{ saveTaskTemplate: TaskTemplate },
+	{ slug: string; taskId: string; name: string }
+> = gql`
+	mutation SaveTaskTemplate($slug: String!, $taskId: ID!, $name: String!) {
+		saveTaskTemplate(slug: $slug, taskId: $taskId, name: $name) {
+			id
+			name
+			title
+			priority
+			labels
+			subtasks
+			canDelete
+		}
+	}
+`;
+
+export const DELETE_TASK_TEMPLATE: TypedDocumentNode<
+	{ deleteTaskTemplate: boolean },
+	{ slug: string; id: string }
+> = gql`
+	mutation DeleteTaskTemplate($slug: String!, $id: ID!) {
+		deleteTaskTemplate(slug: $slug, id: $id)
+	}
+`;

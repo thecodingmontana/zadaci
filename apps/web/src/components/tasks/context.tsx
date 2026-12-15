@@ -60,6 +60,8 @@ type Ctx = {
 			projectId: string;
 			title: string;
 			parentId?: string | null;
+			/** a task template: the server adds its description and subtasks */
+			templateId?: string | null;
 		},
 		/** quiet: no progress or success toast, for inline adds where the card is the feedback */
 		opts?: { quiet?: boolean },

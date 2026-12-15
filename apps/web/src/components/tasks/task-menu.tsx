@@ -19,6 +19,7 @@ import {
 	ARCHIVE_TASK,
 	DELETE_TASKS,
 	DUPLICATE_TASK,
+	SAVE_TASK_TEMPLATE,
 	type TaskItem,
 	TOGGLE_TASK_FAVORITE,
 } from "@zadaci/shared/graphql/operations";
@@ -58,6 +59,9 @@ export function TaskMenu({
 		refetchQueries: TASK_REFETCH,
 	});
 	const [archive] = useMutation(ARCHIVE_TASK);
+	const [saveTemplate] = useMutation(SAVE_TASK_TEMPLATE, {
+		refetchQueries: ["TaskTemplates"],
+	});
 	const [remove] = useMutation(DELETE_TASKS, {
 		// gone from the lists at once; the server's answer confirms (or rolls it back)
 		optimisticResponse: { deleteTasks: 1 },
@@ -273,6 +277,27 @@ export function TaskMenu({
 							>
 								Duplicate
 							</MenuItem>
+							{!t.parentId && (
+								<MenuItem
+									icon="icon-[solar--documents-linear]"
+									onSelect={() =>
+										toast
+											.promise(
+												saveTemplate({
+													variables: { slug, taskId: t.id, name: t.name },
+												}),
+												{
+													loading: "Saving as a template…",
+													success: `Saved “${t.name}” as a template for New task`,
+													error: "Couldn't save the template",
+												},
+											)
+											.catch(() => {})
+									}
+								>
+									Save as template
+								</MenuItem>
+							)}
 							<MenuItem
 								icon="icon-[solar--archive-linear]"
 								onSelect={() => {

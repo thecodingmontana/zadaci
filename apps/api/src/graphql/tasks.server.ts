@@ -46,6 +46,7 @@ import {
 	requireUser,
 } from "./schema.server";
 import { DAY, requireWorkspace } from "./settings.server";
+import { findTemplate } from "./task-templates.server";
 
 // Tasks (reference actions.js createTask / updateTask / applyPatch): the rows every task view
 // reads, and every change those views make. Reading needs view rights on the project,
@@ -102,6 +103,8 @@ export const tasksTypeDefs = /* GraphQL */ `
 		description: String
 		estimate: String
 		recur: String
+		"a task template: fills in what's left blank and adds its subtasks"
+		templateId: ID
 	}
 
 	input TaskPatch {
@@ -167,6 +170,7 @@ const taskInput = z.object({
 	...fields,
 	projectId: z.string(),
 	parentId: z.string().nullish(),
+	templateId: z.string().nullish(),
 });
 const taskPatch = z
 	.object({ ...fields, projectId: z.string(), sortOrder: z.number().finite() })
@@ -1459,7 +1463,31 @@ export const tasksResolvers = {
 					badInput("A subtask belongs to a task in the same project");
 				if (parent.parent_task_id) badInput("Subtasks can't have subtasks");
 			}
-			const task = await insertTask({ workspace, userId: user.id }, input);
+			const actor = { workspace, userId: user.id };
+			const template = input.templateId
+				? await findTemplate(workspace.id, input.templateId)
+				: null;
+			if (input.templateId && !template) badInput("That template is gone");
+			if (template && input.parentId)
+				badInput("Templates make tasks, not subtasks");
+			const task = await insertTask(
+				actor,
+				template
+					? {
+							...input,
+							description: input.description ?? template.description,
+							priority: input.priority ?? template.priority,
+							labels: input.labels ?? template.labels,
+							estimate: input.estimate ?? template.estimate,
+						}
+					: input,
+			);
+			for (const title of template?.subtasks ?? [])
+				await insertTask(actor, {
+					projectId: task.project_id,
+					parentId: task.id,
+					title,
+				});
 			return enrichOne(task.id, user.id);
 		},
 
