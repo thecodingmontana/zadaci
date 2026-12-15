@@ -1,5 +1,4 @@
-import { useReducedMotion } from "motion/react";
-import { useSyncExternalStore } from "react";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 import {
 	getServerSnapshot,
 	getSnapshot,
@@ -8,7 +7,11 @@ import {
 	type ToastPosition,
 } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
-import { ToastStack } from "./toast-stack";
+
+// the animated stack (and motion with it) loads with the first toast, not on every page's first load
+const ToastStack = lazy(() =>
+	import("./toast-stack").then((m) => ({ default: m.ToastStack })),
+);
 
 const ALL_POSITIONS: ToastPosition[] = [
 	"top-left",
@@ -38,7 +41,6 @@ export function Toaster({
 	className?: string;
 }) {
 	const list = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-	const reduce = useReducedMotion() ?? false;
 
 	const groups: Partial<Record<ToastPosition, ToastData[]>> = {};
 	for (const t of list) {
@@ -83,7 +85,9 @@ export function Toaster({
 							className,
 						)}
 					>
-						<ToastStack toasts={toasts} position={pos} reduce={reduce} />
+						<Suspense>
+							<ToastStack toasts={toasts} position={pos} />
+						</Suspense>
 					</section>
 				);
 			})}
