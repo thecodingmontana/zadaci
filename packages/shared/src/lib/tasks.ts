@@ -161,3 +161,13 @@ export const taskProgress = (t: {
 		)[t.status] ?? 0
 	);
 };
+
+/** "Amina", "Amina, Brian" or "Amina +2". */
+export const assigneeLabel = (people: { name: string }[]) =>
+	!people.length
+		? "Unassigned"
+		: people.length === 1
+			? (people[0]?.name ?? "")
+			: people.length === 2
+				? `${people[0]?.name}, ${people[1]?.name}`
+				: `${people[0]?.name} +${people.length - 1}`;

@@ -1,3 +1,4 @@
+import { assigneeLabel } from "@zadaci/shared/lib/tasks";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
@@ -124,15 +125,7 @@ export function useAssignees(ids: string[]) {
 	});
 }
 
-/** "Amina", "Amina, Brian" or "Amina +2". */
-export const assigneeLabel = (people: { name: string }[]) =>
-	!people.length
-		? "Unassigned"
-		: people.length === 1
-			? (people[0]?.name ?? "")
-			: people.length === 2
-				? `${people[0]?.name}, ${people[1]?.name}`
-				: `${people[0]?.name} +${people.length - 1}`;
+export { assigneeLabel };
 
 /** Everyone's avatar side by side, or the grey empty circle. */
 export function Faces({

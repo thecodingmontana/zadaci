@@ -1,3 +1,4 @@
+import { projectColor } from "@zadaci/shared/lib/projects";
 import { Skeleton, useThemeColor } from "heroui-native";
 import { router } from "expo-router";
 import type { ReactNode } from "react";
@@ -16,7 +17,6 @@ import { useQ } from "./task-bits";
 import { UpdateButton } from "@/update-prompt";
 import { SvgUri } from "react-native-svg";
 import { useUniwind } from "uniwind";
-import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { pstat } from "@zadaci/shared/lib/projects";
 import { Icon, type IconName } from "@/icons";
 import { Refresh } from "@/workspace/refresh";
@@ -62,8 +62,7 @@ export function useProjectStatus() {
 	});
 }
 
-export const projectColor = (color: string | null | undefined) =>
-	PCOLORS[color ?? ""] ?? color ?? PCOLORS.indigo;
+export { projectColor };
 
 /** Segmented tabs with counts, as the website's .seg. */
 export function Segments<K extends string>({
