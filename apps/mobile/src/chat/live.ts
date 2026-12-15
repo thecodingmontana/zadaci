@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { realtimeConfig as config, realtimeToken as token } from "@/lib/live";
 
 // A conversation, live, as on the website (components/chat/chat-view.tsx): its private Supabase
@@ -19,7 +19,9 @@ export function useChatRoom(
 	const [typing, setTyping] = useState<Record<string, number>>({});
 	const say = useRef<(event: string, payload: object) => void>(() => {});
 	const latest = useRef(onMessage);
-	latest.current = onMessage;
+	useLayoutEffect(() => {
+		latest.current = onMessage;
+	});
 	const meId = me?.id;
 
 	useEffect(() => {

@@ -30,6 +30,7 @@ import {
 	type ReactNode,
 	useEffect,
 	useEffectEvent,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
@@ -199,10 +200,13 @@ export function NoteEditor({
 	const upload = (file: File, signal?: AbortSignal) =>
 		uploadToNote(client, slug, note.id, file, signal);
 	// the "@" picker reads the latest list each time it opens
-	const people = useRef<NotePerson[]>([]);
-	people.current =
+	const members =
 		useQuery(NOTE_PEOPLE, { variables: { slug } }).data?.workspace?.members ??
 		[];
+	const people = useRef<NotePerson[]>([]);
+	useLayoutEffect(() => {
+		people.current = members;
+	});
 	// a formula is edited by clicking it; the editor isn't made yet when its options are
 	const editorRef = useRef<Editor | null>(null);
 	const editMath =
@@ -261,7 +265,9 @@ export function NoteEditor({
 			UploadPlaceholders,
 			TableOfContents,
 			EmojiSuggest,
+			// oxlint-disable-next-line react/refs -- the editor calls these later, not during render
 			peopleMention(() => people.current),
+			// oxlint-disable-next-line react/refs -- the editor calls these later, not during render
 			Mathematics.configure({
 				inlineOptions: { onClick: editMath("inline") },
 				blockOptions: { onClick: editMath("block") },

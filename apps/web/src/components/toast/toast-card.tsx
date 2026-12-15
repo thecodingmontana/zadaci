@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ToastData, ToastType } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { LOOK } from "#/lib/toast";
@@ -43,9 +43,11 @@ export function ToastCard({
 }) {
 	const measure = useRef<HTMLDivElement>(null);
 	const onHeightRef = useRef(onHeight);
-	onHeightRef.current = onHeight;
 	const onCloseRef = useRef(onClose);
-	onCloseRef.current = onClose;
+	useLayoutEffect(() => {
+		onHeightRef.current = onHeight;
+		onCloseRef.current = onClose;
+	});
 
 	useEffect(() => {
 		const el = measure.current;

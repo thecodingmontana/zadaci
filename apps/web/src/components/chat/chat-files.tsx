@@ -1,5 +1,5 @@
 import type { ApolloClient } from "@apollo/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { sendToCloudinary } from "#/components/tasks/upload";
 import {
 	CHAT_UPLOAD,
@@ -29,7 +29,9 @@ export type Draft = {
 export function useDraftFiles() {
 	const [files, setFiles] = useState<Draft[]>([]);
 	const latest = useRef(files);
-	latest.current = files;
+	useLayoutEffect(() => {
+		latest.current = files;
+	});
 	// leaving without sending: free the previews
 	useEffect(
 		() => () => {

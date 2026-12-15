@@ -120,7 +120,9 @@ export function useDemoLoop(
 	const active = useActive(ref);
 	const reduce = useReducedMotion() ?? false;
 	const fns = useRef({ script, reset, end });
-	fns.current = { script, reset, end };
+	useLayoutEffect(() => {
+		fns.current = { script, reset, end };
+	});
 
 	useEffect(() => {
 		if (reduce) {

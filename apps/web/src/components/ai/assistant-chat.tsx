@@ -73,17 +73,22 @@ export function AssistantChat({
 	// what's typed after "@" (null when no mention is being written)
 	const [mention, setMention] = useState<string | null>(null);
 	// how long each answer worked, for "Worked for 7s" (answers loaded from history show none)
-	const timing = useRef(new Map<string, { start: number; seconds?: number }>());
+	const [timing, setTiming] = useState<
+		Record<string, { start: number; seconds?: number }>
+	>({});
 	const turns = mergeTurns(messages);
 	const answer = turns.at(-1);
 	if (answer?.role === "assistant") {
-		const t = timing.current.get(answer.id);
+		const id = answer.id;
+		const t = timing[id];
 		// the stopwatch starts and stops on the renders where loading flips
 		// oxlint-disable-next-line react/purity
-		if (isLoading && !t) timing.current.set(answer.id, { start: Date.now() });
-		else if (!isLoading && t && t.seconds === undefined)
-			// oxlint-disable-next-line react/purity
-			t.seconds = Math.max(1, Math.round((Date.now() - t.start) / 1000));
+		const now = Date.now();
+		if (isLoading && !t) setTiming((m) => ({ ...m, [id]: { start: now } }));
+		else if (!isLoading && t && t.seconds === undefined) {
+			const seconds = Math.max(1, Math.round((now - t.start) / 1000));
+			setTiming((m) => ({ ...m, [id]: { ...t, seconds } }));
+		}
 	}
 
 	// each change Zad makes shows everywhere as it lands (sidebar, lists, open drawers), not only
@@ -186,7 +191,7 @@ export function AssistantChat({
 							: [],
 					);
 					const live = isLoading && last;
-					const time = timing.current.get(m.id);
+					const time = timing[m.id];
 					return (
 						<div key={m.id} className="ai-msg bot">
 							{calls.length > 0 && (

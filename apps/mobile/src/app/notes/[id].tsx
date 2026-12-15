@@ -360,7 +360,9 @@ function useSave(
 	const pending = useRef<NotePatch>({});
 	const base = useRef<string | undefined>(undefined);
 	const chain = useRef<Promise<void>>(Promise.resolve());
-	if (base.current === undefined && openedAt) base.current = openedAt;
+	useEffect(() => {
+		if (base.current === undefined && openedAt) base.current = openedAt;
+	}, [openedAt]);
 
 	const owner = useOwner();
 	const merge = `note:${id}`;

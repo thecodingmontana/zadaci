@@ -1,5 +1,5 @@
 import { useApolloClient } from "@apollo/client/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Av } from "#/components/q/av";
 import {
 	type ChatAttachment,
@@ -55,7 +55,9 @@ export function useOutbox({
 	const [items, setItems] = useState<Item[]>([]);
 	const busy = useRef(false);
 	const sent = useRef(onSent);
-	sent.current = onSent;
+	useLayoutEffect(() => {
+		sent.current = onSent;
+	});
 	const show = () => setItems([...queue.current]);
 	const patch = (id: string, change: Partial<Item>) => {
 		queue.current = queue.current.map((i) =>

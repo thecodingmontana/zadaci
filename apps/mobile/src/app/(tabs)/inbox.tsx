@@ -54,7 +54,7 @@ export default function Inbox() {
 		all.filter((x) => (k === "all" || x.type === k) && !x.read).length;
 	const { width } = useWindowDimensions();
 	const foreground = useThemeColor("foreground");
-	const pager = useRef(new Animated.Value(0)).current;
+	const [pager] = useState(() => new Animated.Value(0));
 	const pagerRef = useRef<ComponentRef<typeof ScrollView>>(null);
 	const tabsRef = useRef<ComponentRef<typeof ScrollView>>(null);
 	const [tabs, setTabs] = useState<{ x: number; w: number }[]>([]);

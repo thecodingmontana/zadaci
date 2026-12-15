@@ -10,7 +10,13 @@ import {
 	type ToastData,
 	toast,
 } from "@zadaci/shared/lib/toast";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import { Pressable, Text, View } from "react-native";
 import Animated, {
 	Easing,
@@ -288,9 +294,11 @@ function PixelTimer({
 }) {
 	const [spent, setSpent] = useState(0);
 	const pausedRef = useRef(paused);
-	pausedRef.current = paused;
 	const doneRef = useRef(onDone);
-	doneRef.current = onDone;
+	useLayoutEffect(() => {
+		pausedRef.current = paused;
+		doneRef.current = onDone;
+	});
 	useEffect(() => {
 		let elapsed = 0;
 		let prev = Date.now();

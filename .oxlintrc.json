@@ -12,7 +12,7 @@
 	"rules": {
 		"react/no-array-index-key": "error",
 		"react/set-state-in-effect": "off",
-		"react/refs": "off",
+		"react/refs": "error",
 		"react/purity": "error",
 		"react/immutability": "error",
 		"react/globals": "error",
