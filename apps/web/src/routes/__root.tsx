@@ -106,6 +106,18 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 			<head>
 				<HeadContent />
 				<ScriptOnce>{APPEARANCE_SCRIPT}</ScriptOnce>
+				{/* the icons, without holding up the first paint: "print" isn't waited for, and this
+				    script turns the sheet on once it has loaded (it stays "all" after hydration) */}
+				<link
+					rel="stylesheet"
+					href={iconsCss}
+					media="print"
+					id="icons-late"
+					suppressHydrationWarning
+				/>
+				<ScriptOnce>
+					{`(function(l){if(l.sheet)l.media="all";else l.onload=function(){l.media="all"}})(document.getElementById("icons-late"))`}
+				</ScriptOnce>
 			</head>
 			{/* browser extensions (e.g. ColorZilla) add attributes to body before hydration */}
 			<body suppressHydrationWarning>
@@ -125,8 +137,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						aiDevtoolsPlugin(),
 					]}
 				/>
-				{/* after the page, so text and layout paint without waiting for the icons */}
-				<link rel="stylesheet" href={iconsCss} />
 				<Scripts />
 			</body>
 		</html>
