@@ -393,6 +393,8 @@ export const task_email = pgTable(
 			table.member_id,
 			table.project_id,
 		),
+		// the unique index leads with member_id, so deleting a project needs its own
+		index("task_email_project_id_idx").on(table.project_id),
 	],
 );
 
@@ -409,16 +411,20 @@ export const calendar_feed = pgTable("calendar_feed", {
 });
 
 // Intake form (ZAD-160): a project's public form; each answer becomes a task made as member_id
-export const intake_form = pgTable("intake_form", {
-	token: varchar("token", { length: 32 }).primaryKey(),
-	project_id: varchar("project_id", { length: 16 })
-		.notNull()
-		.unique()
-		.references(() => project.id, { onDelete: "cascade" }),
-	member_id: varchar("member_id", { length: 16 })
-		.notNull()
-		.references(() => workspace_members.id, { onDelete: "cascade" }),
-	created_at: timestamp("created_at", { mode: "date", withTimezone: true })
-		.notNull()
-		.defaultNow(),
-});
+export const intake_form = pgTable(
+	"intake_form",
+	{
+		token: varchar("token", { length: 32 }).primaryKey(),
+		project_id: varchar("project_id", { length: 16 })
+			.notNull()
+			.unique()
+			.references(() => project.id, { onDelete: "cascade" }),
+		member_id: varchar("member_id", { length: 16 })
+			.notNull()
+			.references(() => workspace_members.id, { onDelete: "cascade" }),
+		created_at: timestamp("created_at", { mode: "date", withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [index("intake_form_member_id_idx").on(table.member_id)],
+);

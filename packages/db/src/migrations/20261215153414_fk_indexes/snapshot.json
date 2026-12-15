@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "894b9600-161b-4db2-986e-8c2f8b07e379",
+  "prevIds": [
+    "2a53afb8-ae9e-4a72-bd10-91a2ac522f61"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_intake_form",
+        "intake_form_member_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.intake_form_member_id_idx",
+        "n|idx|public.intake_form_member_id_idx",
+        "e|idx|public.intake_form_member_id_idx",
+        "n|rel|public.intake_form_member_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_intake_form",
+        "n|sch|public",
+        "n|col|public.app_intake_form.member_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_task_email",
+        "task_email_project_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_email_project_id_idx",
+        "n|idx|public.task_email_project_id_idx",
+        "e|idx|public.task_email_project_id_idx",
+        "n|rel|public.task_email_project_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_email",
+        "n|sch|public",
+        "n|col|public.app_task_email.project_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_intake_form",
+        "name": "intake_form_member_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "member_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_email",
+        "name": "task_email_project_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}
