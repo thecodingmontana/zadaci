@@ -1,15 +1,12 @@
+import { projectColor } from "@zadaci/shared/lib/projects";
 import type { ReactNode } from "react";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "#/components/q/menu";
-import { PCOLORS } from "@zadaci/shared/lib/onboarding";
 import { type ProjectStatus, PSTAT, pstat } from "@zadaci/shared/lib/projects";
 import { cn } from "@zadaci/shared/lib/utils";
 
 // Small project pieces from the reference helpers (pIcon, pStatus, progBar).
 
-export const projectColor = (
-	color: string | null | undefined,
-	fallback: keyof typeof PCOLORS = "indigo",
-) => PCOLORS[color ?? ""] ?? color ?? PCOLORS[fallback];
+export { projectColor };
 
 export function PIcon({
 	icon,

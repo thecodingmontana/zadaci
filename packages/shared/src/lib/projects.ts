@@ -1,4 +1,4 @@
-import { TEMPLATES } from "./onboarding";
+import { PCOLORS, TEMPLATES } from "./onboarding";
 
 // Project vocabulary shared by the UI and the server (reference app constants.js).
 
@@ -87,3 +87,9 @@ export const ALL_PROJECT_ICONS: readonly string[] = [
 export const toDay = (date: Date | null | undefined) =>
 	date ? date.toISOString().slice(0, 10) : null;
 export const fromDay = (day: string) => new Date(`${day}T00:00:00.000Z`);
+
+/** A project's colour: a named one ("indigo"), a hex as stored, or the fallback when it has none. */
+export const projectColor = (
+	color: string | null | undefined,
+	fallback: keyof typeof PCOLORS = "indigo",
+) => PCOLORS[color ?? ""] ?? color ?? PCOLORS[fallback];
