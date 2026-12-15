@@ -54,6 +54,7 @@ export function ProjectMenu({
 	onEdit,
 	onShare,
 	onGitHub,
+	onAutomations,
 	onClose,
 }: {
 	slug: string;
@@ -68,6 +69,7 @@ export function ProjectMenu({
 	onEdit: () => void;
 	onShare: () => void;
 	onGitHub: () => void;
+	onAutomations: () => void;
 	onClose: () => void;
 }) {
 	const q = useQ();
@@ -250,6 +252,12 @@ export function ProjectMenu({
 				? `GitHub · ${project.githubRepo.split("/")[1]}`
 				: "Connect with GitHub",
 			onPress: run(onGitHub),
+			show: full,
+		},
+		{
+			icon: "solar:bolt-linear",
+			label: "Automations",
+			onPress: run(onAutomations),
 			show: full,
 		},
 		{

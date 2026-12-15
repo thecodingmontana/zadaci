@@ -1,6 +1,7 @@
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { AutomationsModal } from "#/components/projects/automations-modal";
 import { GitHubModal } from "#/components/projects/github-modal";
 import { ProjectModalLoader } from "#/components/projects/project-modal";
 import { ShareModal } from "#/components/projects/share-modal";
@@ -59,6 +60,8 @@ export function ProjectMenu({
 	const [sharing, setSharing] = useState(false);
 	// linking a repo: only people with full access to the project
 	const [github, setGithub] = useState(openGitHub);
+	// automations change what happens to everyone's tasks: full access, as the API asks
+	const [automating, setAutomating] = useState(false);
 	const navigate = useNavigate();
 	const [editing, setEditing] = useState(false);
 	const [deleting, setDeleting] = useState(false);
@@ -186,6 +189,14 @@ export function ProjectMenu({
 							}
 						>
 							{project.githubRepo ? "GitHub" : "Connect with GitHub"}
+						</MenuItem>
+					)}
+					{hasRight(project.myAccess, "full") && (
+						<MenuItem
+							icon="icon-[solar--bolt-linear]"
+							onSelect={() => setAutomating(true)}
+						>
+							Automations
 						</MenuItem>
 					)}
 					<MenuItem
@@ -322,6 +333,14 @@ export function ProjectMenu({
 				slug={slug}
 				projectId={project.id}
 			/>
+			{automating && (
+				<AutomationsModal
+					open={automating}
+					onOpenChange={setAutomating}
+					slug={slug}
+					projectId={project.id}
+				/>
+			)}
 			{github && (
 				<GitHubModal
 					open={github}

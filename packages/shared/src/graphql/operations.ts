@@ -2511,3 +2511,74 @@ export const TEAM_QUEST: TypedDocumentNode<
 		}
 	}
 `;
+
+// ---- automations (ZAD-158) ----
+
+type AutomationRow = {
+	id: string;
+	trigger: string;
+	triggerValue: string;
+	action: string;
+	actionValue: string;
+};
+
+export const PROJECT_AUTOMATIONS: TypedDocumentNode<
+	{
+		workspace: {
+			id: string;
+			members: { id: string; name: string }[];
+			project: { id: string; automations: AutomationRow[] } | null;
+		} | null;
+	},
+	ProjectVars
+> = gql`
+	query ProjectAutomations($slug: String!, $projectId: ID!) {
+		workspace(slug: $slug) {
+			id
+			members {
+				id
+				name
+			}
+			project(id: $projectId) {
+				id
+				automations {
+					id
+					trigger
+					triggerValue
+					action
+					actionValue
+				}
+			}
+		}
+	}
+`;
+
+export const SET_PROJECT_AUTOMATIONS: TypedDocumentNode<
+	{
+		setProjectAutomations: { id: string; automations: AutomationRow[] };
+	},
+	ProjectVars & {
+		automations: (Omit<AutomationRow, "id"> & { id?: string })[];
+	}
+> = gql`
+	mutation SetProjectAutomations(
+		$slug: String!
+		$projectId: ID!
+		$automations: [AutomationInput!]!
+	) {
+		setProjectAutomations(
+			slug: $slug
+			projectId: $projectId
+			automations: $automations
+		) {
+			id
+			automations {
+				id
+				trigger
+				triggerValue
+				action
+				actionValue
+			}
+		}
+	}
+`;
