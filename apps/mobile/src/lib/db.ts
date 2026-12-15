@@ -23,14 +23,27 @@ import {
 	type TaskPatch,
 	UPDATE_TASK,
 } from "@zadaci/shared/graphql/operations";
-import { graphql } from "./api";
+import { graphql, OFFLINE } from "./api";
+import { AppState } from "react-native";
+import { flushOutbox, sendOrQueue, waiting } from "./outbox";
 import { persist, persistLocal } from "./persist";
 
 // The workspace's data as local collections (TanStack DB): screens read them live, edits show at
 // once and are put back by themselves if the server refuses, and on the phone they're kept so
 // the app opens with the last data, offline too.
 
-export const queryClient = new QueryClient();
+// No connection: keep trying (every 30s at most) rather than fail. A failed first load puts a
+// collection in an error state that refuses edits and never recovers, and hides the saved rows.
+export const queryClient = new QueryClient({
+	defaultOptions: {
+		queries: {
+			retry: (count, error) => error.message === OFFLINE || count < 3,
+			retryDelay: (count) => Math.min(1000 * 2 ** count, 30_000),
+		},
+	},
+});
+// pull to refresh stops waiting after this; the retries go on in the background
+const RELOAD_WAIT = 10_000;
 
 type Row = object;
 // what the sets need of any collection: refetching and letting go
@@ -50,15 +63,20 @@ export function source<Data>(
 ) {
 	const key = ["source", owner, name];
 	const answer = () =>
-		queryClient.fetchQuery({ queryKey: key, queryFn: fetch, staleTime: 2000 });
+		queryClient.fetchQuery({
+			queryKey: key,
+			// edits made offline reach the server first, so the answer already has them
+			queryFn: () => flushOutbox(owner).then(fetch, fetch),
+			staleTime: 2000,
+		});
 	const table = <T extends Row>(
 		part: string,
 		select: (d: Data) => T[],
 		getKey: (row: T) => string,
 		on: {
-			onInsert?: (p: InsertMutationFnParams<T, string>) => Promise<void>;
-			onUpdate?: (p: UpdateMutationFnParams<T, string>) => Promise<void>;
-			onDelete?: (p: DeleteMutationFnParams<T, string>) => Promise<void>;
+			onInsert?: (p: InsertMutationFnParams<T, string>) => Promise<unknown>;
+			onUpdate?: (p: UpdateMutationFnParams<T, string>) => Promise<unknown>;
+			onDelete?: (p: DeleteMutationFnParams<T, string>) => Promise<unknown>;
 		} = {},
 	) =>
 		createCollection(
@@ -95,7 +113,10 @@ export function build<C extends Record<string, Rows>>(
 		/** Pull to refresh, coming back to a screen, or a change made elsewhere. */
 		reload: async () => {
 			await stale();
-			await Promise.all(all.map((x) => x.utils.refetch()));
+			await Promise.race([
+				Promise.all(all.map((x) => x.utils.refetch())),
+				new Promise((done) => setTimeout(done, RELOAD_WAIT)),
+			]);
 		},
 	};
 }
@@ -114,24 +135,30 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 			const bulk = (transaction.mutations[0]?.metadata as { bulk?: TaskPatch })
 				?.bulk;
 			// many tasks given one change (the list's bulk bar) go as one request
-			if (bulk)
-				await graphql(BULK_UPDATE_TASKS, {
-					slug,
-					ids: transaction.mutations.map((m) => String(m.key)),
-					patch: bulk,
-				});
-			else
-				await Promise.all(
-					transaction.mutations.map((m) => {
-						// the app's rows call it name; the API's patch calls it title
-						const { name, ...patch } = m.changes;
-						return graphql(UPDATE_TASK, {
+			const sent = bulk
+				? [
+						await sendOrQueue(owner, BULK_UPDATE_TASKS, {
 							slug,
-							id: String(m.key),
-							patch: name === undefined ? patch : { ...patch, title: name },
-						});
-					}),
-				);
+							ids: transaction.mutations.map((m) => String(m.key)),
+							patch: bulk,
+						}),
+					]
+				: await Promise.all(
+						transaction.mutations.map((m) => {
+							// the app's rows call it name; the API's patch calls it title
+							const { name, ...patch } = m.changes;
+							return sendOrQueue(owner, UPDATE_TASK, {
+								slug,
+								id: String(m.key),
+								patch: name === undefined ? patch : { ...patch, title: name },
+							});
+						}),
+					);
+			if (sent.includes("queued")) {
+				// offline: the edit stays as made (and saved) until the server has it
+				tasks.utils.writeUpdate(transaction.mutations.map((m) => m.modified));
+				return { refetch: false };
+			}
 			// what the server works out from the change (completedAt, a repeat's next task) shows
 			// here, and every other list of these tasks catches up
 			await staleTasks(owner, slug, projectsOf(transaction.mutations));
@@ -139,10 +166,13 @@ function tasksSet(owner: string, slug: string, projectId?: string) {
 		onDelete: async ({
 			transaction,
 		}: DeleteMutationFnParams<TaskItem, string>) => {
-			await graphql(DELETE_TASKS, {
-				slug,
-				ids: transaction.mutations.map((m) => String(m.key)),
-			});
+			const ids = transaction.mutations.map((m) => String(m.key));
+			if (
+				(await sendOrQueue(owner, DELETE_TASKS, { slug, ids })) === "queued"
+			) {
+				tasks.utils.writeDelete(ids);
+				return { refetch: false };
+			}
 			await staleTasks(owner, slug, projectsOf(transaction.mutations));
 		},
 	});
@@ -207,14 +237,20 @@ function inboxSet(owner: string, slug: string) {
 					}: UpdateMutationFnParams<NotificationItem, string>) => {
 						const ms = transaction.mutations;
 						// many at once is "mark all as read"
-						if (ms.length > 1)
-							await graphql(MARK_ALL_NOTIFICATIONS_READ, { slug });
-						else
-							await graphql(SET_NOTIFICATION_READ, {
-								slug,
-								id: String(ms[0].key),
-								read: !!ms[0].modified.read,
-							});
+						const sent =
+							ms.length > 1
+								? await sendOrQueue(owner, MARK_ALL_NOTIFICATIONS_READ, {
+										slug,
+									})
+								: await sendOrQueue(owner, SET_NOTIFICATION_READ, {
+										slug,
+										id: String(ms[0].key),
+										read: !!ms[0].modified.read,
+									});
+						if (sent === "queued") {
+							set.notifications.utils.writeUpdate(ms.map((m) => m.modified));
+							return { refetch: false };
+						}
 						await set.reload();
 					},
 				},
@@ -331,3 +367,14 @@ export function keepDataOf(owner: string | null) {
 	queryClient.removeQueries({ predicate: (q) => q.queryKey[1] !== owner });
 	return Promise.allSettled(stopped).then(() => {});
 }
+
+// edits waiting for a connection go out (and everything reloads) every 20s, and on coming back to
+// the app; fetching sends them first
+const sendWaiting = () => {
+	if ([...sets.values()].some((x) => waiting(x.owner) > 0))
+		void reloadWorkspaceData();
+};
+setInterval(sendWaiting, 20_000);
+AppState.addEventListener("change", (state) => {
+	if (state === "active") sendWaiting();
+});

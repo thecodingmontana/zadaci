@@ -20,7 +20,11 @@ export function useRows<T extends object>(
 ) {
 	const r = useLiveQuery({ query: (q) => (c ? q.from({ r: c }) : undefined) });
 	return {
-		rows: r.isReady ? (r.data as WithVirtualProps<T>[]) : undefined,
+		// the saved rows show while the server is still being asked (offline: until it answers)
+		rows:
+			r.isReady || r.data?.length
+				? (r.data as WithVirtualProps<T>[])
+				: undefined,
 		failed: r.isLoadingError,
 	};
 }
