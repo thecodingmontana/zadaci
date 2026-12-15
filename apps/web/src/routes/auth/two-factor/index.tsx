@@ -93,7 +93,7 @@ function VerifyTwoFactor() {
 					/>
 				) : (
 					<input
-						// the code field is the only task on this page
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- the code field is the only task on this page
 						autoFocus
 						aria-label="Backup code"
 						autoComplete="one-time-code"

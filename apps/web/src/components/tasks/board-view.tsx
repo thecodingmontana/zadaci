@@ -644,7 +644,7 @@ function Composer({
 					}
 					if (e.key === "Escape") onClose();
 				}}
-				// the composer opens to type a task name
+				// oxlint-disable-next-line jsx-a11y/no-autofocus -- the composer opens to type a task name
 				autoFocus
 			/>
 			<div className="row">

@@ -209,7 +209,7 @@ function MagicLinkForm({ next, onBack }: { next: string; onBack: () => void }) {
 			</label>
 			<input
 				id="magic-email"
-				// shown only after choosing "Continue with email"
+				// oxlint-disable-next-line jsx-a11y/no-autofocus -- shown only after choosing "Continue with email"
 				autoFocus
 				type="email"
 				required

@@ -337,7 +337,7 @@ function TaskModal({
 						aria-invalid={!!err}
 						aria-describedby={err ? "f-title-err" : undefined}
 						maxLength={500}
-						// the modal opens to type a task name
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- the modal opens to type a task name
 						autoFocus
 					/>
 					{err && (

@@ -286,7 +286,7 @@ export function SaveViewButton({
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							maxLength={100}
-							// the modal opens to type a name
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- the modal opens to type a name
 							autoFocus
 						/>
 					</div>

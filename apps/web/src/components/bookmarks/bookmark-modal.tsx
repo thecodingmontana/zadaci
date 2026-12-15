@@ -260,7 +260,7 @@ export function BookmarkModal({
 							onBlur={(e) => void preview(e.target.value)}
 							aria-invalid={!!err}
 							aria-describedby={err ? `${id}-err` : undefined}
-							// the dialog opens to paste a link
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog opens to paste a link
 							autoFocus={!bookmark}
 						/>
 					</div>

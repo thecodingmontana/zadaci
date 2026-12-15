@@ -535,7 +535,7 @@ function Milestones({
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							maxLength={255}
-							// opened by the Add button to type straight away
+							// oxlint-disable-next-line jsx-a11y/no-autofocus -- opened by the Add button to type straight away
 							autoFocus
 						/>
 						<input

@@ -147,7 +147,7 @@ export function FeedbackModal({
 					placeholder={hint}
 					aria-label="Your feedback"
 					maxLength={5000}
-					// the window opens to write straight away
+					// oxlint-disable-next-line jsx-a11y/no-autofocus -- the window opens to write straight away
 					autoFocus
 				/>
 				<p className="faint" style={{ fontSize: 12, margin: 0 }}>

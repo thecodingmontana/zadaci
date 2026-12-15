@@ -825,7 +825,7 @@ function SelectionMenu({ editor }: { editor: Editor }) {
 						className="input input-sm"
 						placeholder="Paste a link"
 						value={href}
-						// the link field is the only thing in the menu now
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- the link field is the only thing in the menu now
 						autoFocus
 						onChange={(e) => setHref(e.target.value)}
 						onKeyDown={(e) => e.key === "Escape" && setLinking(false)}
