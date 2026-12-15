@@ -306,6 +306,7 @@ function TaskModal({
 				</>
 			}
 		>
+			{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Ctrl/⌘+Enter from any field sends the form */}
 			<form
 				id="task-form"
 				className="modal-b"

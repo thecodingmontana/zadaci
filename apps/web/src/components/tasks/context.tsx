@@ -231,6 +231,7 @@ export function TaskViewProvider({
 						...rest,
 						...(title !== undefined && { name: title }),
 					} as TaskItem;
+					// oxlint-disable-next-line react/globals -- set in the save callback, not during render
 					lastEdit = () => {
 						toast.success(`Undid the change to “${after.name}”`);
 						return apply(after, before, false);

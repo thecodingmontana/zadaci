@@ -128,8 +128,7 @@ function Meta({ b }: { b: BookmarkItem }) {
 export function BookmarkCard(props: CardProps) {
 	const { b } = props;
 	return (
-		// the title link is the keyboard target; the card is a bigger click area
-		// same as above
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title link is the keyboard target; the card is a bigger click area
 		<div className="fcard bcard" onClick={() => openLink(b.url)}>
 			<Thumb b={b} className="fprev" />
 			<div className="fi">
@@ -146,8 +145,7 @@ export function BookmarkCard(props: CardProps) {
 export function BookmarkRow(props: CardProps) {
 	const { b } = props;
 	return (
-		// the title link is the keyboard target
-		// same as above
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title link is the keyboard target
 		<div className="mini brow" onClick={() => openLink(b.url)}>
 			<Thumb b={b} className="sm" />
 			<div className="grow" style={{ minWidth: 0 }}>
@@ -195,8 +193,7 @@ function BookmarkMenu({
 	};
 
 	return (
-		// keeps menu clicks from opening the link
-		// only stops propagation; the trigger handles keys
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keeps menu clicks from opening the link
 		<span onClick={(e) => e.stopPropagation()} className="contents">
 			<Menu>
 				<MenuTrigger

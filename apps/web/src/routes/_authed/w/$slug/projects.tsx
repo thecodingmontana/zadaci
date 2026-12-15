@@ -109,8 +109,7 @@ function ProjectsPage() {
 			params: { slug, projectId: p.id },
 		});
 	const menu = (p: ProjectSummary, className?: string) => (
-		// keeps the menu click from opening the project
-		// only stops propagation; the trigger handles keys
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keeps the menu click from opening the project
 		<span onClick={(e) => e.stopPropagation()}>
 			<ProjectMenu
 				slug={slug}
@@ -199,8 +198,7 @@ function ProjectsPage() {
 					const s = statsOf(p.id);
 					const pct = progressOf(s);
 					return (
-						// the title link is the keyboard target
-						// same as above
+						// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title link is the keyboard target
 						<div
 							key={p.id}
 							className="mini"

@@ -568,8 +568,7 @@ function NoteTail({ editor }: { editor: Editor }) {
 		chain.run();
 	};
 	return (
-		// a pointer shortcut; the button and Enter in the text do the same
-		// same as above
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- a pointer shortcut; the button and Enter in the text do the same
 		<div
 			className="note-tail"
 			onClick={(e) => e.target === e.currentTarget && newLine(false)}
