@@ -16,6 +16,7 @@ import { Toaster } from "#/components/toast/toaster";
 import { APPEARANCE_SCRIPT } from "#/lib/appearance";
 import { startPwa } from "#/lib/install";
 import { SITE_DESCRIPTION, SITE_URL } from "@zadaci/shared/lib/seo";
+import iconsCss from "../icons-late.css?url";
 import appCss from "../styles.css?url";
 
 const pageUrl = (matches: { pathname: string }[]) =>
@@ -124,6 +125,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						aiDevtoolsPlugin(),
 					]}
 				/>
+				{/* after the page, so text and layout paint without waiting for the icons */}
+				<link rel="stylesheet" href={iconsCss} />
 				<Scripts />
 			</body>
 		</html>
