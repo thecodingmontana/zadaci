@@ -1,6 +1,13 @@
 import { useApolloClient, useMutation } from "@apollo/client/react";
 import { Link } from "@tanstack/react-router";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from "react";
 import { ItemCard } from "#/components/notes/item-embed";
 import { ItemPicker } from "#/components/notes/item-picker";
 import { Av } from "#/components/q/av";
@@ -404,8 +411,8 @@ export function Composer({
 		setAt(null);
 	};
 	// Edit: the message moves into the box, text, files, shares and mentions alike
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- load each message once, when its edit starts
-	useEffect(() => {
+	// load each message once, when its edit starts
+	const startEdit = useEffectEvent(() => {
 		if (!editing) return;
 		setText(editing.body);
 		setKept(editing.attachments);
@@ -431,7 +438,8 @@ export function Composer({
 			el?.setSelectionRange(editing.body.length, editing.body.length);
 		});
 		return clear;
-	}, [editing?.id]);
+	});
+	useEffect(() => startEdit(), [editing?.id]);
 	const cancelEdit = () => {
 		clear();
 		for (const f of drafts.take())

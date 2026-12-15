@@ -1,5 +1,5 @@
 import { useApolloClient, useMutation } from "@apollo/client/react";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import {
 	PUSH_PUBLIC_KEY,
 	SUBSCRIBE_PUSH,
@@ -50,8 +50,8 @@ export function PushDevice({ onChange }: { onChange: (on: boolean) => void }) {
 	const [busy, setBusy] = useState(false);
 	useEffect(() => onChange(state === "on"), [state, onChange]);
 
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- checks this device once, on open
-	useEffect(() => {
+	// checks this device once, on open
+	const check = useEffectEvent(() => {
 		if (!supported()) return setState("unsupported");
 		if (Notification.permission === "denied") return setState("denied");
 		currentSubscription()
@@ -61,7 +61,8 @@ export function PushDevice({ onChange }: { onChange: (on: boolean) => void }) {
 				setState(sub ? "on" : "off");
 			})
 			.catch(() => setState("off"));
-	}, []);
+	});
+	useEffect(() => check(), []);
 
 	async function save(sub: PushSubscription) {
 		const { endpoint, keys } = sub.toJSON();

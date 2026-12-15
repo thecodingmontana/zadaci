@@ -4,6 +4,7 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import {
 	type PointerEvent as ReactPointerEvent,
 	useEffect,
+	useEffectEvent,
 	useState,
 } from "react";
 import { createPortal } from "react-dom";
@@ -279,16 +280,17 @@ function ResizeHandles({
 			right: r.right - h.left,
 		});
 	};
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- measure reads the latest pos; re-run when it changes
+	const remeasure = useEffectEvent(measure);
 	useEffect(() => {
-		measure();
+		const onUpdate = () => remeasure();
+		onUpdate();
 		const el = mediaElement(editor, pos);
-		const observer = new ResizeObserver(() => measure());
+		const observer = new ResizeObserver(onUpdate);
 		if (el) observer.observe(el);
-		editor.on("update", measure);
+		editor.on("update", onUpdate);
 		return () => {
 			observer.disconnect();
-			editor.off("update", measure);
+			editor.off("update", onUpdate);
 		};
 	}, [editor, pos]);
 

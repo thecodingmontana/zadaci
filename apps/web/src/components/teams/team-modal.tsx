@@ -1,6 +1,6 @@
 import { useMutation } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useEffectEvent, useState } from "react";
 import { Av } from "#/components/q/av";
 import { ConfirmModal } from "#/components/q/confirm";
 import { Modal } from "#/components/q/modal";
@@ -61,12 +61,13 @@ export function TeamModal({
 	const [update, { loading: saving }] = useMutation(UPDATE_TEAM, REFETCH);
 	const [remove] = useMutation(DELETE_TEAM, REFETCH);
 
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- reset only when the modal opens
+	// reset only when the modal opens
+	const reset = useEffectEvent(() => {
+		setForm(initial());
+		setErr("");
+	});
 	useEffect(() => {
-		if (open) {
-			setForm(initial());
-			setErr("");
-		}
+		if (open) reset();
 	}, [open]);
 
 	const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>

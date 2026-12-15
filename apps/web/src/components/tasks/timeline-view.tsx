@@ -8,7 +8,7 @@ import {
 	parseISO,
 	startOfWeek,
 } from "date-fns";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import { StatusIcon } from "#/components/q/status-icon";
@@ -171,10 +171,10 @@ export function TimelineView({
 	const todayX = differenceInCalendarDays(today, start) * dw;
 
 	// open at today, and again when "Today" is pressed
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- scroll on zoom change and Today presses
-	useEffect(() => {
+	const scrollToToday = useEffectEvent(() => {
 		if (right.current) right.current.scrollLeft = Math.max(0, todayX - 160);
-	}, [zoom, todayTick]);
+	});
+	useEffect(() => scrollToToday(), [zoom, todayTick]);
 
 	// tasks with no due date can't be drawn: list them so they don't silently vanish
 	const tray = (

@@ -7,7 +7,6 @@ import {
 	type ReactNode,
 	useContext,
 	useEffect,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -581,8 +580,7 @@ function PaletteDialog({
 	const results = (data ?? previousData)?.search;
 	const listRef = useRef<HTMLDivElement>(null);
 
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- callbacks are recreated each render; groups only depend on query state and results
-	const groups = useMemo<Group[]>(() => {
+	const groups = ((): Group[] => {
 		const out: Group[] = [];
 		if (pal.mode === "ws") {
 			out.push({
@@ -743,7 +741,7 @@ function PaletteDialog({
 			});
 		}
 		return out.filter((g) => g.items.length);
-	}, [pal.mode, pal.scope, q, ql, results, workspaces, slug]);
+	})();
 
 	const flat = groups.flatMap((g) => g.items);
 	const hl = Math.min(pal.hl, Math.max(flat.length - 1, 0));
