@@ -3,6 +3,13 @@ import type { Change } from "./changelog";
 
 export const CHANGES: Change[] = [
 	{
+		date: "2026-12-15",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Open a project's board at once and keep long filter menus inside their card",
+	},
+	{
 		date: "2026-12-09",
 		kind: "faster",
 		area: "everywhere",
