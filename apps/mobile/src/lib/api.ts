@@ -18,6 +18,7 @@ export async function graphql<Result, Variables>(
 	operation: Operation<Result, Variables>,
 	variables?: Variables,
 ): Promise<Result> {
+	const query = operation.loc?.source.body ?? "";
 	const res = await fetch(`${SITE_URL}/api/graphql`, {
 		method: "POST",
 		headers: {
@@ -25,10 +26,13 @@ export async function graphql<Result, Variables>(
 			cookie: await authClient.getCookie(),
 		},
 		credentials: "omit",
-		body: JSON.stringify({ query: operation.loc?.source.body, variables }),
+		body: JSON.stringify({ query, variables }),
 	}).catch(() => {
-		// no connection (or DNS down): a sentence, not "java.net.UnknownHostException…"
-		throw new Error(OFFLINE);
+		// no connection (or DNS down): a sentence, not "java.net.UnknownHostException…"; an edit
+		// carries what it sent, so lib/outbox.ts can keep it for later
+		throw Object.assign(new Error(OFFLINE), {
+			op: /^\s*mutation\b/m.test(query) ? { query, variables } : undefined,
+		});
 	});
 	const json = (await res.json().catch(() => ({}))) as {
 		data?: Result;

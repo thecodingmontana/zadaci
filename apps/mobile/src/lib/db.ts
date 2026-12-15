@@ -25,7 +25,7 @@ import {
 } from "@zadaci/shared/graphql/operations";
 import { graphql, OFFLINE } from "./api";
 import { AppState } from "react-native";
-import { flushOutbox, sendOrQueue, waiting } from "./outbox";
+import { flushOutbox, queueIfOffline, sendOrQueue, waiting } from "./outbox";
 import { persist, persistLocal } from "./persist";
 
 // The workspace's data as local collections (TanStack DB): screens read them live, edits show at
@@ -378,3 +378,82 @@ setInterval(sendWaiting, 20_000);
 AppState.addEventListener("change", (state) => {
 	if (state === "active") sendWaiting();
 });
+
+type NewTask = {
+	slug: string;
+	input: TaskPatch & {
+		projectId: string;
+		title: string;
+		parentId?: string | null;
+	};
+};
+
+/**
+ * Making a task failed for want of a connection: it's kept to send later and shows at once, under
+ * a stand-in id the outbox swaps for the server's (so edits and subtasks made meanwhile follow it).
+ * Returns that task, or null when it wasn't the connection (the caller's toast then).
+ */
+export async function addTaskOffline(
+	owner: string | null,
+	error: unknown,
+): Promise<TaskItem | null> {
+	const vars = (error as { op?: { variables: NewTask } }).op?.variables;
+	if (!owner || !vars) return null;
+	const id = `offline-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+	if (!(await queueIfOffline(owner, error, { creates: id }))) return null;
+	const { slug, input } = vars;
+	const now = new Date().toISOString();
+	const task: TaskItem = {
+		id,
+		key: "",
+		number: 0,
+		name: input.title,
+		status: input.status ?? "todo",
+		priority: input.priority ?? "none",
+		projectId: input.projectId,
+		parentId: input.parentId ?? null,
+		assigneeId: input.assigneeIds?.[0] ?? input.assigneeId ?? null,
+		assigneeIds:
+			input.assigneeIds ?? (input.assigneeId ? [input.assigneeId] : []),
+		dueDate: input.dueDate ?? null,
+		startDate: input.startDate ?? null,
+		labels: input.labels ?? [],
+		estimate: null,
+		recur: input.recur ?? null,
+		sortOrder: Number.MAX_SAFE_INTEGER,
+		completedAt: null,
+		archivedAt: null,
+		createdAt: now,
+		updatedAt: now,
+		isFavorite: false,
+		subtaskCount: 0,
+		subtaskDone: 0,
+		commentCount: 0,
+		attachmentCount: 0,
+		dependsOn: [],
+	};
+	// into the lists already open that show it (the workspace's, its project's); saved with them
+	for (const p of ["all", input.projectId]) {
+		const set = sets.get(`${owner}:${slug}:tasks:${p}`) as
+			| ReturnType<typeof tasksSet>
+			| undefined;
+		try {
+			set?.tasks.utils.writeInsert(task);
+		} catch {
+			// that list hasn't loaded yet: it gets the task from the server once it's sent
+		}
+	}
+	return task;
+}
+
+/** A task archived or deleted offline: it leaves the lists now (saved so), the server hears later. */
+export function dropTaskOffline(owner: string, slug: string, id: string) {
+	for (const [key, set] of sets)
+		if (key.startsWith(`${owner}:${slug}:tasks:`))
+			try {
+				const tasks = (set as unknown as ReturnType<typeof tasksSet>).tasks;
+				if (tasks.has(id)) tasks.utils.writeDelete(id);
+			} catch {
+				// not loaded: nothing to take out
+			}
+}

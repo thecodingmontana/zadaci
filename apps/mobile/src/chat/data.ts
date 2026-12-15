@@ -21,6 +21,7 @@ import {
 	type ChatAttachment,
 } from "@zadaci/shared/graphql/chat-operations";
 import { graphql } from "@/lib/api";
+import { sendOrQueue } from "@/lib/outbox";
 import { sendToSlot } from "@/lib/upload";
 import { build, byId, memo, source } from "@/lib/db";
 
@@ -145,29 +146,39 @@ function messagesSet(
 				.reload()
 				.catch(() => {});
 	};
+	// no connection: the change is kept for later (lib/outbox.ts) and stays on screen as made
+	const keep = (rows: { modified: ChatMessage }[], gone?: string[]) => {
+		if (gone) messages.utils.writeDelete(gone);
+		else messages.utils.writeUpsert(rows.map((r) => r.modified));
+		return { refetch: false };
+	};
 	const messages = table("messages", (d) => d, byId, {
 		onInsert: async ({
 			transaction,
 		}: InsertMutationFnParams<ChatMessage, string>) => {
+			let queued = false;
 			for (const { modified: m } of transaction.mutations)
-				await graphql(SEND_CHAT_MESSAGE, {
-					slug,
-					channelId,
-					parentId,
-					body: m.body,
-					attachments: (await uploaded(slug, channelId, m.attachments)).map(
-						({ seconds, ...a }) => (seconds == null ? a : { ...a, seconds }),
-					),
-					mentionIds: m.mentions,
-					shares: m.shares,
-					// the server keeps it, so a retried send doesn't post twice
-					clientId: m.id,
-				});
+				queued =
+					(await sendOrQueue(owner, SEND_CHAT_MESSAGE, {
+						slug,
+						channelId,
+						parentId,
+						body: m.body,
+						attachments: (await uploaded(slug, channelId, m.attachments)).map(
+							({ seconds, ...a }) => (seconds == null ? a : { ...a, seconds }),
+						),
+						mentionIds: m.mentions,
+						shares: m.shares,
+						// the server keeps it, so a retried send doesn't post twice
+						clientId: m.id,
+					})) === "queued" || queued;
+			if (queued) return keep(transaction.mutations);
 			await settle();
 		},
 		onUpdate: async ({
 			transaction,
 		}: UpdateMutationFnParams<ChatMessage, string>) => {
+			let queued = false;
 			for (const {
 				key,
 				changes,
@@ -176,31 +187,45 @@ function messagesSet(
 			} of transaction.mutations) {
 				const id = String(key);
 				const emoji = (metadata as { emoji?: string } | undefined)?.emoji;
-				if (emoji) await graphql(REACT_TO_CHAT_MESSAGE, { slug, id, emoji });
-				else if (changes.pinned !== undefined)
-					await graphql(PIN_CHAT_MESSAGE, {
-						slug,
-						id,
-						pinned: !!changes.pinned,
-					});
-				else if (changes.body !== undefined)
-					await graphql(EDIT_CHAT_MESSAGE, {
-						slug,
-						id,
-						body: modified.body,
-						mentionIds: modified.mentions,
-						shares: modified.shares,
-					});
+				const sent = emoji
+					? await sendOrQueue(owner, REACT_TO_CHAT_MESSAGE, { slug, id, emoji })
+					: changes.pinned !== undefined
+						? await sendOrQueue(owner, PIN_CHAT_MESSAGE, {
+								slug,
+								id,
+								pinned: !!changes.pinned,
+							})
+						: changes.body !== undefined
+							? await sendOrQueue(owner, EDIT_CHAT_MESSAGE, {
+									slug,
+									id,
+									body: modified.body,
+									mentionIds: modified.mentions,
+									shares: modified.shares,
+								})
+							: "sent";
+				queued = sent === "queued" || queued;
 			}
+			if (queued) return keep(transaction.mutations);
 			await settle();
 		},
 		onDelete: async ({
 			transaction,
 		}: DeleteMutationFnParams<ChatMessage, string>) => {
+			let queued = false;
 			for (const { key } of transaction.mutations) {
 				older.delete(String(key));
-				await graphql(DELETE_CHAT_MESSAGE, { slug, id: String(key) });
+				queued =
+					(await sendOrQueue(owner, DELETE_CHAT_MESSAGE, {
+						slug,
+						id: String(key),
+					})) === "queued" || queued;
 			}
+			if (queued)
+				return keep(
+					[],
+					transaction.mutations.map((m) => String(m.key)),
+				);
 			await settle();
 		},
 	});

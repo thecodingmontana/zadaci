@@ -11,7 +11,7 @@ import {
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { toast } from "@zadaci/shared/lib/toast";
 import { graphql } from "@/lib/api";
-import { staleTasks, taskData } from "@/lib/db";
+import { addTaskOffline, staleTasks, taskData } from "@/lib/db";
 import { useOwner, useReload, useRows } from "@/lib/use-data";
 
 // The website's task views share one context (components/tasks/context.tsx): the people and
@@ -196,6 +196,9 @@ export function TaskViewProvider({
 					if (owner) await staleTasks(owner, slug);
 					return createTask;
 				} catch (error) {
+					// offline: it shows now and goes to the server once there's a connection
+					const kept = await addTaskOffline(owner, error);
+					if (kept) return kept;
 					toast.error("Couldn't add the task", {
 						desc: (error as Error).message,
 					});
