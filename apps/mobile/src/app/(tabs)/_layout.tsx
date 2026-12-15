@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NOTIFICATION_COUNTS } from "@zadaci/shared/graphql/operations";
 import { followAccount } from "@/lib/theme";
 import { Icon, type IconName } from "@/icons";
+import { useLiveUpdates } from "@/lib/live";
 import { useQuery } from "@/lib/query";
 import { useTimerNotification } from "@/lib/use-timer";
 import { useWorkspace } from "@/lib/workspaces";
@@ -45,6 +46,7 @@ function TabBar({
 	}, [state.index, reloadCounts]);
 	useTimerNotification(slug);
 	useTodayWidget(slug);
+	useLiveUpdates(slug);
 
 	const tab = (index: number) => {
 		const route = state.routes[index];

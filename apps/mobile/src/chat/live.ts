@@ -1,32 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { REALTIME_CONFIG } from "@zadaci/shared/graphql/operations";
-import { graphql } from "@/lib/api";
-import { authClient } from "@/lib/auth";
-import { SITE_URL } from "@/lib/config";
-import { queryClient } from "@/lib/db";
+import { realtimeConfig as config, realtimeToken as token } from "@/lib/live";
 
 // A conversation, live, as on the website (components/chat/chat-view.tsx): its private Supabase
 // Realtime channel says when there's a new message (or reply), and who is typing.
 
 /** "typing…" fades this long after the last keystroke. */
 const TYPING_MS = 4000;
-
-const config = () =>
-	queryClient.fetchQuery({
-		queryKey: ["realtime-config"],
-		queryFn: () => graphql(REALTIME_CONFIG),
-		staleTime: Number.POSITIVE_INFINITY,
-	});
-
-/** The short-lived signed-in token private channels need, fetched again as it runs out. */
-async function token() {
-	const res = await fetch(`${SITE_URL}/api/auth/token`, {
-		headers: { cookie: await authClient.getCookie() },
-		credentials: "omit",
-	}).catch(() => null);
-	if (!res?.ok) return null;
-	return ((await res.json()) as { token?: string }).token ?? null;
-}
 
 /**
  * Joins a conversation's channel while it's open: `onMessage` when one arrives; returns who's

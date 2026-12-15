@@ -1,3 +1,4 @@
+import { TAB_ID } from "@zadaci/shared/lib/tab";
 import { authClient } from "./auth";
 import { SITE_URL } from "./config";
 
@@ -24,6 +25,8 @@ export async function graphql<Result, Variables>(
 		headers: {
 			"content-type": "application/json",
 			cookie: await authClient.getCookie(),
+			// so a live update this phone caused itself doesn't make it reload (lib/live.ts)
+			"x-tab": TAB_ID,
 		},
 		credentials: "omit",
 		body: JSON.stringify({ query, variables }),
