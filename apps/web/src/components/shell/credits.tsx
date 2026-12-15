@@ -5,6 +5,8 @@ import { Modal } from "#/components/q/modal";
 import { MAKER, WEB_BUILT_WITH } from "@zadaci/shared/lib/credits";
 import { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL } from "@zadaci/shared/lib/seo";
 
+const YEAR = new Date().getFullYear();
+
 export { REPO_URL, SPONSOR_URL, SUPPORT_EMAIL };
 
 export const supportMailto = () =>
@@ -99,9 +101,7 @@ export function CreditsModal({
 						Contact support
 					</a>
 				</div>
-				<p className="faint credits-foot">
-					Made with 💚 · © {new Date().getFullYear()} Zadaci
-				</p>
+				<p className="faint credits-foot">Made with 💚 · © {YEAR} Zadaci</p>
 			</div>
 		</Modal>
 	);

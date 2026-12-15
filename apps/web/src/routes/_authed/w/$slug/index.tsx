@@ -35,6 +35,7 @@ import { wsTitle } from "@zadaci/shared/lib/seo";
 import { isClosed } from "@zadaci/shared/lib/tasks";
 import { cn, count } from "@zadaci/shared/lib/utils";
 import { isOverdue, sortTasks } from "@zadaci/shared/lib/view-engine";
+import { useNow } from "#/lib/now";
 
 // Ported from the reference app's Home page: greeting, stats, my tasks, project
 // progress, upcoming deadlines and recent activity.
@@ -93,9 +94,9 @@ function Home({ slug, tasks }: { slug: string; tasks: TaskItem[] }) {
 	const [tab, setTab] = useState<Tab>("upcoming");
 	const [inviting, setInviting] = useState(false);
 	const [creating, setCreating] = useState(false);
+	const now = useNow();
 	if (!ws || !pj) return null;
 
-	const now = new Date();
 	const h = now.getHours();
 	const greet =
 		h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";

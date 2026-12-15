@@ -78,8 +78,11 @@ export function AssistantChat({
 	const answer = turns.at(-1);
 	if (answer?.role === "assistant") {
 		const t = timing.current.get(answer.id);
+		// the stopwatch starts and stops on the renders where loading flips
+		// oxlint-disable-next-line react/purity
 		if (isLoading && !t) timing.current.set(answer.id, { start: Date.now() });
 		else if (!isLoading && t && t.seconds === undefined)
+			// oxlint-disable-next-line react/purity
 			t.seconds = Math.max(1, Math.round((Date.now() - t.start) / 1000));
 	}
 

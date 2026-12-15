@@ -8,6 +8,7 @@ import { Icon } from "@/icons";
 import { useQuery } from "@/lib/query";
 import * as SecureStore from "@/lib/storage";
 import { useQ } from "./task-bits";
+import { useNow } from "@/lib/now";
 
 /** Monday's "Your week" on Home (the website's WeekCard): last week's work, until you close it. */
 export function WeekCard({ slug }: { slug: string | null }) {
@@ -16,7 +17,7 @@ export function WeekCard({ slug }: { slug: string | null }) {
 	const fg = useThemeColor("foreground");
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	const today = localDay(tz);
-	const monday = new Date().getDay() === 1;
+	const monday = useNow().getDay() === 1;
 	const key = `week-closed-${slug}`;
 	const [closed, setClosed] = useState<string | null>(null);
 	useEffect(() => {

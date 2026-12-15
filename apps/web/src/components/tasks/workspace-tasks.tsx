@@ -27,6 +27,7 @@ import {
 } from "./timeline-view";
 import { ALL_FIELDS } from "@zadaci/shared/lib/view-engine";
 import { useViewState, ViewToolbar } from "./toolbar";
+import { useNow } from "#/lib/now";
 
 // Workspace-wide task pages (reference pages tasks.js, my-tasks.js, and the workspace
 // Calendar and Timeline): the same views as a project, across every project you can see.
@@ -231,7 +232,7 @@ function MyTasks({ tasks }: { tasks: TaskItem[] }) {
 	const names = useNames();
 	const [view, setView] = useViewState("mytasks", { group: "none" });
 	const [mode, setMode] = useMode<"list" | "calendar">("my", "list");
-	const today = new Date();
+	const today = useNow();
 	// "manual" order means nothing across projects; mine sort by due date unless chosen
 	const mine = applyView(
 		tasks.filter((t) => t.assigneeIds.includes(meId)),

@@ -13,6 +13,8 @@ import { SettingsPage } from "@/settings/ui";
 import { Group, Row } from "@/workspace/list";
 import { Avatar } from "@/workspace/parts";
 
+const YEAR = new Date().getFullYear();
+
 // GitHub Sponsors' pink, clear in both themes (the website's Credits uses the same)
 const SPONSOR = "#db61a2";
 const open = (url: string) => void WebBrowser.openBrowserAsync(url);
@@ -123,7 +125,7 @@ export default function Credits() {
 				</Group>
 
 				<Text className="text-center font-normal text-xs text-muted">
-					Made with 💚 · © {new Date().getFullYear()} Zadaci
+					Made with 💚 · © {YEAR} Zadaci
 				</Text>
 			</View>
 		</SettingsPage>

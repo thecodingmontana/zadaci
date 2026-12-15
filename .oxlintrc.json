@@ -13,7 +13,7 @@
 		"react/no-array-index-key": "error",
 		"react/set-state-in-effect": "off",
 		"react/refs": "off",
-		"react/purity": "off",
+		"react/purity": "error",
 		"react/immutability": "error",
 		"react/globals": "error",
 		"jsx-a11y/prefer-tag-over-role": "off",

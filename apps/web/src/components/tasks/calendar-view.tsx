@@ -30,6 +30,7 @@ import { PrIcon } from "./bits";
 import { useTaskView } from "./context";
 import { useCanCreateTask, useNewTask } from "./new-task";
 import { PickPopover } from "./pick";
+import { useNow } from "#/lib/now";
 
 // The Calendar view (reference views/calendar.js): tasks on their due dates by month or
 // week. Drag a task to another day to reschedule it; its start date moves with it.
@@ -80,7 +81,7 @@ export function CalendarView({
 
 	let label: string;
 	let body: React.ReactNode;
-	const today = new Date();
+	const today = useNow();
 	if (mode === "month") {
 		label = format(cursor, "MMMM yyyy");
 		const start = startOfWeek(startOfMonth(cursor), { weekStartsOn });

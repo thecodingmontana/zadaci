@@ -38,6 +38,7 @@ import { useTasks } from "@/workspace/tasks";
 import { CalendarView } from "@/tasks/calendar-view";
 import { TaskViewProvider } from "@/tasks/context";
 import { Seg, useMode } from "@/tasks/workspace-tasks";
+import { useNow } from "@/lib/now";
 
 const MODES = [
 	["list", "List", "solar:list-linear"],
@@ -88,7 +89,7 @@ export default function MyTasks() {
 	const [shut, setShut] = useState<Record<string, boolean>>({
 		completed: true,
 	});
-	const today = new Date();
+	const today = useNow();
 	const names = {
 		assignee: (id: string | null) =>
 			t.ws?.members.find((m) => m.id === id)?.name ?? "zzz",

@@ -23,6 +23,7 @@ import { ago, fmtDay } from "@zadaci/shared/lib/time";
 import { copy } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
+import { useNow } from "#/lib/now";
 
 // Ported from the reference app's member profile page.
 
@@ -79,6 +80,7 @@ function MemberPage() {
 	});
 	const workspace = data.workspace;
 	const m = workspace?.members.find((x) => x.id === memberId);
+	const now = useNow();
 	if (!workspace || !m) return null;
 	const stat = statsData.workspace?.memberStats.find(
 		(s) => s.memberId === m.id,
@@ -92,7 +94,8 @@ function MemberPage() {
 	const projects = profile?.projects ?? [];
 	const acts = (activityData.workspace?.activity ?? []).slice(0, 8);
 	const last = stat?.lastActiveAt;
-	const online = !!last && Date.now() - new Date(last).getTime() < 5 * 60_000;
+	const online =
+		!!last && now.getTime() - new Date(last).getTime() < 5 * 60_000;
 	const list = tab === "assigned" ? open : done;
 
 	return (

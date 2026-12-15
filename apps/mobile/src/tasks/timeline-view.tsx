@@ -32,6 +32,7 @@ import {
 import { MoveSheet, UnscheduledTray } from "./calendar-view";
 import { useTaskView } from "./context";
 import { Refresh } from "@/workspace/refresh";
+import { useNow } from "@/lib/now";
 
 // The Timeline view (website components/tasks/timeline-view.tsx): a Gantt chart of tasks with
 // dates, dependency arrows and milestones. Names on the left, the chart scrolls sideways; a tap
@@ -177,7 +178,7 @@ export function TimelineView({
 	const onAccent = useThemeColor("accent-foreground");
 	const right = useRef<ComponentRef<typeof ScrollView>>(null);
 	const [moving, setMoving] = useState<TaskItem | null>(null);
-	const today = new Date();
+	const today = useNow();
 	const dw = zoom === "week" ? 32 : 11;
 	const start = startOfWeek(addDays(today, zoom === "week" ? -21 : -56), {
 		weekStartsOn: 1,

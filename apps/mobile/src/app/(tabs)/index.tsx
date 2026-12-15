@@ -27,6 +27,7 @@ import { Av, PrIcon, StatusIcon, useQ } from "@/workspace/task-bits";
 import { TaskLine } from "@/workspace/task-line";
 import { useTasks } from "@/workspace/tasks";
 import { useProjectsData } from "@/workspace/data";
+import { useNow } from "@/lib/now";
 
 const WEEK_MS = 7 * 86_400_000;
 type Tab = "upcoming" | "overdue" | "completed";
@@ -96,7 +97,7 @@ export default function Home() {
 		Promise.all([t.refresh(), pj.refresh(), feed.refresh()]);
 	const projects = pj.data?.workspace;
 
-	const now = new Date();
+	const now = useNow();
 	const h = now.getHours();
 	const greet =
 		h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
