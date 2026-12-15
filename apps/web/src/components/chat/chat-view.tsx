@@ -1,6 +1,12 @@
 import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+	useEffect,
+	useEffectEvent,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { groupedWith, titleOf } from "@zadaci/shared/lib/chat";
 import { Av } from "#/components/q/av";
 import { Modal } from "#/components/q/modal";
@@ -430,12 +436,15 @@ export function Conversation({
 	};
 	// opened from a notification: go to its message once the conversation has loaded
 	const opened = useRef(false);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the first page is in
+	const loaded = !!data;
+	const goToOpened = useEffectEvent((id: string) =>
+		requestAnimationFrame(() => void goTo(id)),
+	);
 	useEffect(() => {
-		if (!openAt || !data || opened.current) return;
+		if (!openAt || !loaded || opened.current) return;
 		opened.current = true;
-		requestAnimationFrame(() => void goTo(openAt));
-	}, [openAt, !!data]);
+		goToOpened(openAt);
+	}, [openAt, loaded]);
 	// who's online (shared by every open tab of the workspace; LiveUpdates keeps it current)
 	const shared = useOnline();
 	// you're online while you're looking, even before presence connects
@@ -468,15 +477,15 @@ export function Conversation({
 	const hasEarlier = (data?.chatMessages.length ?? 0) >= PAGE && !noMore;
 
 	// opening it, and each new message while it's open, marks it read
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- re-run as messages arrive
-	useEffect(() => {
-		void markRead({ variables }).catch(() => {});
-	}, [data?.chatMessages.length]);
+	const read = useEffectEvent(
+		() => void markRead({ variables }).catch(() => {}),
+	);
+	const count = data?.chatMessages.length;
+	useEffect(() => read(), [count]);
 
 	// open at the newest message; after that, follow new ones only when you're near the bottom
 	const [landed, setLanded] = useState(false);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- re-run as messages arrive
-	useLayoutEffect(() => {
+	const follow = useEffectEvent(() => {
 		const el = list.current;
 		if (!el || !data) return;
 		if (!landed) {
@@ -484,11 +493,13 @@ export function Conversation({
 			setLanded(true);
 		} else if (el.scrollHeight - el.scrollTop - el.clientHeight < 160)
 			el.scrollTop = el.scrollHeight;
-	}, [messages.length, !!data]);
+	});
+	// re-run as messages arrive
+	useLayoutEffect(() => follow(), [messages.length, loaded]);
 
 	// live: new messages (and thread replies), typing and who's here, on this conversation's
 	// private channel
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- one connection per open conversation
+	// one connection per open conversation
 	useEffect(() => {
 		if (!config) return;
 		let stop: (() => void) | undefined;
@@ -533,7 +544,7 @@ export function Conversation({
 			gone = true;
 			stop?.();
 		};
-	}, [config, channel.id]);
+	}, [config, channel.id, client, me?.id]);
 
 	// "typing…" fades a few seconds after the last keystroke
 	useEffect(() => {
@@ -586,13 +597,14 @@ export function Conversation({
 		el.scrollTop = el.scrollHeight - was.height + was.top;
 		keepPlace.current = null;
 	}, [older.length]);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- watch the top while there's more
+	const more = useEffectEvent(() => void loadOlder());
+	// watch the top while there's more
 	useEffect(() => {
 		const el = top.current;
 		if (!el || !landed || !hasEarlier || loadingOlder) return;
 		const seen = new IntersectionObserver(
 			([e]) => {
-				if (e?.isIntersecting) void loadOlder();
+				if (e?.isIntersecting) more();
 			},
 			{ root: list.current, rootMargin: "300px 0px 0px 0px" },
 		);

@@ -87,7 +87,7 @@ function Onboarding() {
 	// where you got to, kept in this browser so leaving and coming back picks up there
 	const draftKey = `zadaci:onboarding:${user.id}`;
 	const [restored, setRestored] = useState(false);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- read once, after mount (the server has no storage)
+	// read after mount (the server has no storage)
 	useEffect(() => {
 		try {
 			const d = JSON.parse(
@@ -108,8 +108,8 @@ function Onboarding() {
 			}
 		} catch {}
 		setRestored(true);
-	}, []);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- save whenever an answer changes
+	}, [draftKey]);
+	// save whenever an answer changes
 	useEffect(() => {
 		if (!restored) return;
 		try {
@@ -132,6 +132,7 @@ function Onboarding() {
 			}
 		} catch {}
 	}, [
+		draftKey,
 		restored,
 		step,
 		use,

@@ -5,6 +5,7 @@ import {
 	type DragEvent,
 	type ReactNode,
 	useEffect,
+	useEffectEvent,
 	useMemo,
 	useState,
 } from "react";
@@ -114,13 +115,9 @@ export function NotesTree({ slug }: { slug: string }) {
 		});
 
 	// the open page's parents unfold so it shows in the tree
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- unfold when the page or the list changes
+	const unfold = useEffectEvent((ids: string[]) => setOpenFor(ids, true));
 	useEffect(() => {
-		if (activeId)
-			setOpenFor(
-				ancestors(notes, activeId).map((n) => n.id),
-				true,
-			);
+		if (activeId) unfold(ancestors(notes, activeId).map((n) => n.id));
 	}, [activeId, notes]);
 
 	const [moveNote] = useMutation(MOVE_NOTE);

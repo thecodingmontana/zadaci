@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { readStored } from "@zadaci/shared/lib/stored";
 
 /**
@@ -8,14 +8,15 @@ import { readStored } from "@zadaci/shared/lib/stored";
  */
 export function useStored<T>(key: string, initial: T) {
 	const [value, setValue] = useState(initial);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- reload only when the key changes
-	useEffect(() => {
+	// reload only when the key changes
+	const load = useEffectEvent((key: string) => {
 		try {
 			setValue(readStored(localStorage.getItem(key), initial));
 		} catch {
 			setValue(initial);
 		}
-	}, [key]);
+	});
+	useEffect(() => load(key), [key]);
 	const set = (next: T | ((prev: T) => T)) =>
 		setValue((prev) => {
 			const value =

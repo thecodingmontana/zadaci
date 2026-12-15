@@ -102,7 +102,7 @@ export default function Onboarding() {
 	// where you got to, kept on this phone so leaving and coming back picks up there
 	const draftKey = `zadaci.onboarding.${userId}`;
 	const [restored, setRestored] = useState(false);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- read once, when the account is known
+	// read once, when the account is known
 	useEffect(() => {
 		if (!userId) return;
 		SecureStore.getItemAsync(draftKey)
@@ -123,8 +123,8 @@ export default function Onboarding() {
 			})
 			.catch(() => {})
 			.finally(() => setRestored(true));
-	}, [userId]);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- save whenever an answer changes
+	}, [userId, draftKey]);
+	// save whenever an answer changes
 	useEffect(() => {
 		if (!restored) return;
 		const save =
@@ -148,6 +148,7 @@ export default function Onboarding() {
 					);
 		save.catch(() => {});
 	}, [
+		draftKey,
 		restored,
 		step,
 		use,

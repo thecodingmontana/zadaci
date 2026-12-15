@@ -26,7 +26,13 @@ import {
 } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 import GlobalDragHandle from "tiptap-extension-global-drag-handle";
 import { IconMenu } from "#/components/q/icon-menu";
@@ -142,13 +148,13 @@ function useAutosave(slug: string, note: NoteDetail) {
 		timer.current = setTimeout(() => void flush(), SAVE_MS);
 	};
 	// leaving the page, or closing the tab, saves what's waiting
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- register once; flush reads refs
+	const save = useEffectEvent(() => void flush());
 	useEffect(() => {
-		const onHide = () => void flush();
+		const onHide = () => save();
 		window.addEventListener("pagehide", onHide);
 		return () => {
 			window.removeEventListener("pagehide", onHide);
-			void flush();
+			save();
 		};
 	}, []);
 	return { queue, status };
@@ -347,13 +353,15 @@ export function NoteEditor({
 		[editor],
 	);
 	// the File and Audio blocks from the "/" menu
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- upload only closes over this page
+	const addFile = useEffectEvent((editor: Editor, file: File) =>
+		addFileToNote(editor, upload, file, editor.state.selection.anchor),
+	);
 	useEffect(() => {
 		if (!editor || !editable) return;
 		const pick = (e: Event) => {
 			const kind = (e as CustomEvent<"file" | "audio">).detail;
 			chooseFile(kind === "audio" ? "audio/*" : "", (file) =>
-				addFileToNote(editor, upload, file, editor.state.selection.anchor),
+				addFile(editor, file),
 			);
 		};
 		window.addEventListener(FILE_EVENT, pick);

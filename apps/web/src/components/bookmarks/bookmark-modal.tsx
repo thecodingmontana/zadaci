@@ -1,5 +1,12 @@
 import { useApolloClient, useMutation } from "@apollo/client/react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import {
+	type FormEvent,
+	useEffect,
+	useEffectEvent,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { Modal } from "#/components/q/modal";
 import {
 	type BookmarkCollectionItem,
@@ -139,10 +146,11 @@ export function BookmarkModal({
 		}
 	};
 
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- preview the starting link once, on open
-	useEffect(() => {
+	// preview the starting link once, on open
+	const previewStart = useEffectEvent(() => {
 		if (initialUrl && !bookmark) void preview(initialUrl);
-	}, []);
+	});
+	useEffect(() => previewStart(), []);
 
 	const submit = async (e: FormEvent) => {
 		e.preventDefault();
