@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-15",
 		kind: "new",
 		area: "app",
+		title: "Chat unread counts update live",
+	},
+	{
+		date: "2026-12-15",
+		kind: "new",
+		area: "app",
 		title: "Live updates over Supabase Realtime",
 	},
 	{
