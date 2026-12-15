@@ -1,5 +1,11 @@
 import { Button, useThemeColor } from "heroui-native";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
+import {
+	type ComponentRef,
+	type RefObject,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import {
 	Pressable,
 	ScrollView,
@@ -199,7 +205,7 @@ export function BoardView({
 							projectId={projectId}
 							showProject={showProject}
 							dragging={!!dragging}
-							layouts={layouts.current}
+							layoutsRef={layouts}
 							onCollapse={() => setCollapsed(col.key, true)}
 							drag={{ start, drop, fingerX, fingerY }}
 						/>
@@ -287,7 +293,7 @@ function Column({
 	projectId,
 	showProject,
 	dragging,
-	layouts,
+	layoutsRef,
 	onCollapse,
 	drag,
 }: {
@@ -296,7 +302,7 @@ function Column({
 	projectId?: string;
 	showProject?: boolean;
 	dragging: boolean;
-	layouts: Layouts;
+	layoutsRef: RefObject<Layouts>;
 	onCollapse: () => void;
 	drag: Drag;
 }) {
@@ -312,7 +318,6 @@ function Column({
 	const editable = !!target && canEdit(target);
 	const done = col.key === "completed";
 	const some = col.tasks.some((t) => canEdit(t.projectId));
-	layouts.cards[col.key] ??= {};
 
 	return (
 		<View
@@ -374,12 +379,12 @@ function Column({
 				className="flex-1"
 				scrollEnabled={!dragging}
 				onLayout={(e) => {
-					layouts.bodyY[col.key] = 10 + e.nativeEvent.layout.y;
+					layoutsRef.current.bodyY[col.key] = 10 + e.nativeEvent.layout.y;
 				}}
 				onScroll={(e) => {
 					const { contentOffset, layoutMeasurement, contentSize } =
 						e.nativeEvent;
-					layouts.scrollY[col.key] = contentOffset.y;
+					layoutsRef.current.scrollY[col.key] = contentOffset.y;
 					if (
 						limit < col.tasks.length &&
 						contentOffset.y + layoutMeasurement.height >
@@ -404,7 +409,7 @@ function Column({
 						key={t.id}
 						onLayout={(e) => {
 							const { y, height } = e.nativeEvent.layout;
-							(layouts.cards[col.key] as Layouts["cards"][string])[t.id] = {
+							(layoutsRef.current.cards[col.key] ??= {})[t.id] = {
 								y,
 								h: height,
 							};
@@ -464,13 +469,13 @@ function DraggableCard({
 	const pan = Gesture.Pan()
 		.activateAfterLongPress(350)
 		.onStart((e) => {
-			fingerX.value = e.absoluteX;
-			fingerY.value = e.absoluteY;
+			fingerX.set(e.absoluteX);
+			fingerY.set(e.absoluteY);
 			runOnJS(begin)();
 		})
 		.onUpdate((e) => {
-			fingerX.value = e.absoluteX;
-			fingerY.value = e.absoluteY;
+			fingerX.set(e.absoluteX);
+			fingerY.set(e.absoluteY);
 		})
 		.onEnd((e) => {
 			runOnJS(end)(e.absoluteX, e.absoluteY);

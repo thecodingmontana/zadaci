@@ -14,7 +14,7 @@
 		"react/set-state-in-effect": "off",
 		"react/refs": "off",
 		"react/purity": "off",
-		"react/immutability": "off",
+		"react/immutability": "error",
 		"react/globals": "error",
 		"jsx-a11y/prefer-tag-over-role": "off",
 		"jsx-a11y/no-autofocus": "off",

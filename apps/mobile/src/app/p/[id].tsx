@@ -82,8 +82,8 @@ export default function ProjectPage() {
 		const box = at.current[to];
 		if (!box) return;
 		const ease = { duration: animate ? 220 : 0 };
-		lineX.value = withTiming(box.x, ease);
-		lineW.value = withTiming(box.w, ease);
+		lineX.set(withTiming(box.x, ease));
+		lineW.set(withTiming(box.w, ease));
 		// the open tab stays in sight in the scrolling strip
 		strip.current?.scrollTo({ x: Math.max(0, box.x - 24), animated: true });
 	};

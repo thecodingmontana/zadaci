@@ -31,10 +31,15 @@ export function ToastStack({
 	const frontH = toasts[0] ? heightOf(toasts[0]) : FALLBACK_H;
 	const dir = isBottom ? -1 : 1;
 
+	// each toast's top when the stack is spread out
+	const tops: number[] = [];
 	let acc = 0;
-	const layouts: Layout[] = toasts.map((t, i) => {
-		const expandedY = acc;
+	for (const t of toasts) {
+		tops.push(acc);
 		acc += heightOf(t) + GAP;
+	}
+	const layouts: Layout[] = toasts.map((_, i) => {
+		const expandedY = tops[i] ?? 0;
 		const depth = Math.min(i, 2);
 		return {
 			ty: expanded ? dir * expandedY : dir * depth * PEEK,
