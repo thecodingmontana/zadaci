@@ -26,10 +26,14 @@ const log = execFileSync(
 );
 const seen = new Set();
 const entries = [];
+// a change undone by a later `revert: "<subject>"` commit isn't listed
+const reverted = new Set(
+	[...log.matchAll(/^\S+\t[Rr]evert:? "(.+)"$/gm)].map((r) => r[1]),
+);
 for (const line of log.trim().split("\n")) {
 	const [date, subject] = line.split("\t");
 	const m = subject?.match(/^(feat|fix|perf)(?:\(([^)]+)\))?!?: (.+)$/);
-	if (!m) continue;
+	if (!m || reverted.has(subject)) continue;
 	const [, type, scope, text] = m;
 	if (SKIP_SCOPES.has(scope) || /\bnot finished\b|^start of\b/i.test(text))
 		continue;
