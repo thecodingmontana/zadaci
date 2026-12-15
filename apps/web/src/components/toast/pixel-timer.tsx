@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
 	jitter,
 	LOOK,
@@ -27,9 +27,11 @@ export function PixelTimer({
 	const [spent, setSpent] = useState(0);
 	// Refs so the rAF loop reads live values without restarting.
 	const pausedRef = useRef(paused);
-	pausedRef.current = paused;
 	const doneRef = useRef(onDone);
-	doneRef.current = onDone;
+	useLayoutEffect(() => {
+		pausedRef.current = paused;
+		doneRef.current = onDone;
+	});
 
 	useEffect(() => {
 		if (reduce) return;

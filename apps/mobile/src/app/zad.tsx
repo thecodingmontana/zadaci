@@ -1,7 +1,7 @@
 import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import { Button, useThemeColor } from "heroui-native";
-import { type ComponentRef, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
 	Alert,
 	KeyboardAvoidingView,
@@ -150,27 +150,33 @@ function Chat({ slug, threadId }: { slug: string; threadId: string }) {
 	const [mention, setMention] = useState<string | null>(null);
 	const [picked, setPicked] = useState<Item[]>([]);
 	// how long each answer worked, for "Worked for 7s" (answers loaded from history show none)
-	const timing = useRef(new Map<string, { start: number; seconds?: number }>());
+	const [timing, setTiming] = useState<
+		Record<string, { start: number; seconds?: number }>
+	>({});
 
 	const turns = mergeTurns(messages);
 	const answer = turns.at(-1);
 	if (answer?.role === "assistant") {
-		const t = timing.current.get(answer.id);
+		const id = answer.id;
+		const t = timing[id];
 		// the stopwatch starts and stops on the renders where loading flips
 		// oxlint-disable-next-line react/purity
-		if (isLoading && !t) timing.current.set(answer.id, { start: Date.now() });
-		else if (!isLoading && t && t.seconds === undefined)
-			// oxlint-disable-next-line react/purity
-			t.seconds = Math.max(1, Math.round((Date.now() - t.start) / 1000));
+		const now = Date.now();
+		if (isLoading && !t) setTiming((m) => ({ ...m, [id]: { start: now } }));
+		else if (!isLoading && t && t.seconds === undefined) {
+			const seconds = Math.max(1, Math.round((now - t.start) / 1000));
+			setTiming((m) => ({ ...m, [id]: { ...t, seconds } }));
+		}
 	}
 
 	// each change Zad makes shows everywhere as it lands, not only when the whole answer is done
 	const changes = countChanges(messages);
 	const seen = useRef(changes);
-	if (changes > seen.current) {
+	useEffect(() => {
+		if (changes <= seen.current) return;
 		seen.current = changes;
 		void reloadActiveQueries();
-	}
+	}, [changes]);
 
 	const open = (item: Item) => openItem(slug, item);
 	const typed = (value: string, at: number) => {
@@ -277,7 +283,7 @@ function Chat({ slug, threadId }: { slug: string; threadId: string }) {
 							: [],
 					);
 					const live = isLoading && last;
-					const time = timing.current.get(m.id);
+					const time = timing[m.id];
 					return (
 						<View key={m.id} className="gap-1.5">
 							{calls.length > 0 && (

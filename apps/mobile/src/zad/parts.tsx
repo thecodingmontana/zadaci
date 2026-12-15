@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
 	SEARCH,
@@ -338,15 +338,17 @@ export function MentionPicker({
 		return () => clearTimeout(id);
 	}, [typed]);
 	const res = useQuery(SEARCH, debounced ? { slug, q: debounced } : null);
-	const last = useRef<SearchResults | undefined>(undefined);
-	if (res.data) last.current = res.data.search;
+	// the last answer stays up while the next search runs
+	const [last, setLast] = useState<{ q: string; search: SearchResults }>();
+	if (res.data && last?.q !== debounced)
+		setLast({ q: debounced, search: res.data.search });
 	// projects are already loaded, so they match at once, before the server answers
 	const shell = useQuery(SHELL, { slug }).data?.workspace?.projects ?? [];
 	const ql = typed.trim().toLowerCase();
 	const local = shell
 		.filter((p) => !ql || p.title.toLowerCase().includes(ql))
 		.slice(0, 4);
-	const s = debounced ? last.current : undefined;
+	const s = debounced ? (res.data?.search ?? last?.search) : undefined;
 	const projects = [
 		...local,
 		...(s?.projects ?? []).filter((p) => !local.some((l) => l.id === p.id)),

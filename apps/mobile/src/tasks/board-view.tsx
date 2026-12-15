@@ -468,6 +468,7 @@ function DraggableCard({
 	const settle = () => setTimeout(() => (moved.current = false), 50);
 	const pan = Gesture.Pan()
 		.activateAfterLongPress(350)
+		// oxlint-disable-next-line react/refs -- the gesture calls this later, not during render
 		.onStart((e) => {
 			fingerX.set(e.absoluteX);
 			fingerY.set(e.absoluteY);
@@ -480,6 +481,7 @@ function DraggableCard({
 		.onEnd((e) => {
 			runOnJS(end)(e.absoluteX, e.absoluteY);
 		})
+		// oxlint-disable-next-line react/refs -- the gesture calls this later, not during render
 		.onFinalize(() => {
 			runOnJS(settle)();
 		});

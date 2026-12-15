@@ -146,7 +146,9 @@ export default function NoteEditor({
 		lookup,
 		onReady,
 	});
-	latest.current = { people, openLink, openItem, askBlock, lookup, onReady };
+	useLayoutEffect(() => {
+		latest.current = { people, openLink, openItem, askBlock, lookup, onReady };
+	});
 	const canEdit = editable && !blocked;
 
 	const editor = useEditor({
@@ -189,6 +191,7 @@ export default function NoteEditor({
 			MediaLayout,
 			NoteFile,
 			TableOfContents,
+			// oxlint-disable-next-line react/refs -- the editor calls these later, not during render
 			peopleMention(() => latest.current.people),
 			Mathematics.configure({
 				inlineOptions: {
@@ -198,10 +201,12 @@ export default function NoteEditor({
 				katexOptions: { throwOnError: false },
 			}),
 			Typography,
+			// oxlint-disable-next-line react/refs -- the editor calls these later, not during render
 			ItemEmbed.configure({
 				open: (kind, id) => void latest.current.openItem(kind, id),
 				lookup: (kind, id) => latest.current.lookup(kind, id),
 			}),
+			// oxlint-disable-next-line react/refs -- the editor calls these later, not during render
 			LinkCard.configure({
 				open: (url) => void latest.current.openLink(url),
 			}),
@@ -216,7 +221,9 @@ export default function NoteEditor({
 	}, [editor, canEdit]);
 	// a formula opens the app's formula sheet (as the website's prompt); empty removes it
 	const editorRef = useRef(editor);
-	editorRef.current = editor;
+	useLayoutEffect(() => {
+		editorRef.current = editor;
+	});
 	async function editMath(
 		kind: "inline" | "block",
 		node: { attrs: Record<string, unknown> },

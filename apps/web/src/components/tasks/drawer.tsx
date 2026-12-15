@@ -3,7 +3,14 @@ import { gql } from "@apollo/client";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import DOMPurify from "dompurify";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+	Fragment,
+	type ReactNode,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { ProgBar, projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import { StatusIcon } from "#/components/q/status-icon";
@@ -66,15 +73,16 @@ export function TaskDrawer({
 	const workspace = data?.workspace;
 	const task = workspace?.task;
 	const navigate = useNavigate();
-	const shown = useRef(false);
-	if (task) shown.current = true;
+	// whether this drawer has shown its task yet
+	const [shown, setShown] = useState(false);
+	if (task && !shown) setShown(true);
 	// a link to a deleted task goes to the Tasks page; one deleted while open just closes
 	useEffect(() => {
 		if (loading || !workspace || task) return;
-		if (shown.current) return onClose();
+		if (shown) return onClose();
 		toast.info("That task doesn't exist anymore");
 		navigate({ to: "/w/$slug/tasks", params: { slug } });
-	}, [loading, workspace, task, navigate, slug, onClose]);
+	}, [loading, workspace, task, shown, navigate, slug, onClose]);
 
 	const aside = useCloseOnOutsideClick(onClose);
 
@@ -1233,7 +1241,9 @@ const KEEP_OPEN =
 export function useCloseOnOutsideClick(onClose: () => void) {
 	const ref = useRef<HTMLElement>(null);
 	const close = useRef(onClose);
-	close.current = onClose;
+	useLayoutEffect(() => {
+		close.current = onClose;
+	});
 	useEffect(() => {
 		const onDown = (e: PointerEvent) => {
 			const el = e.target as Element | null;
