@@ -28,6 +28,7 @@ import {
 } from "@/workspace/task-bits";
 import { useTaskView } from "./context";
 import { Refresh } from "@/workspace/refresh";
+import { useNow } from "@/lib/now";
 
 // The Calendar view (website components/tasks/calendar-view.tsx): tasks on their due dates by
 // month or week. On a phone the month grid shows each day's tasks as dots and the chosen day's
@@ -75,7 +76,7 @@ export function CalendarView({
 	const onDay = (d: Date) => tasks.filter((t) => t.dueDate === day(d));
 	const step = (n: number) =>
 		setCursor((c) => (mode === "month" ? addMonths(c, n) : addWeeks(c, n)));
-	const today = new Date();
+	const today = useNow();
 
 	let label: string;
 	let body: ReactNode;

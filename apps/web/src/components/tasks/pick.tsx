@@ -16,6 +16,7 @@ import { StatusIcon } from "#/components/q/status-icon";
 import { PRIORITIES, TASK_STATUSES } from "@zadaci/shared/lib/tasks";
 import { cn } from "@zadaci/shared/lib/utils";
 import { PrIcon } from "./bits";
+import { useNow } from "#/lib/now";
 
 // Task pickers ported from the reference popovers: a searchable list (popList) and a
 // date picker (quick picks + miniCal), on Radix Popover for focus and dismissal.
@@ -437,7 +438,7 @@ export function DatePick({
 	const [month, setMonth] = useState(() =>
 		startOfMonth(value ? parseISO(value) : new Date()),
 	);
-	const today = new Date();
+	const today = useNow();
 	const pick = (day: string | null) => {
 		setOpen(false);
 		onPick(day);

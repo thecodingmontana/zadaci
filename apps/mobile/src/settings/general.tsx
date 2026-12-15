@@ -46,6 +46,7 @@ import { noOutline, useQ } from "@/workspace/task-bits";
 import { AvatarPickerSheet } from "./avatar-picker";
 import { ConfirmModal } from "./confirm";
 import { SBlock, Select, SettingsHeader, SRow, SToggle, Swatches } from "./ui";
+import { useNow } from "@/lib/now";
 
 // The website's General settings (components/settings/general.tsx): Workspace, Appearance,
 // Language, and Date & time.
@@ -788,7 +789,11 @@ export function DateTimeSection({ me, title, reload }: SectionProps) {
 	const save = usePrefs(reload);
 	const p = me.preferences;
 	const [zones] = useState(timeZones);
-	const preview = formatDate(new Date(Date.now() + 8 * 86_400_000), p.dateFmt);
+	const now = useNow();
+	const preview = formatDate(
+		new Date(now.getTime() + 8 * 86_400_000),
+		p.dateFmt,
+	);
 	return (
 		<>
 			<SettingsHeader

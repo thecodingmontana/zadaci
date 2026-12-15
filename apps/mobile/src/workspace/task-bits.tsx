@@ -16,6 +16,7 @@ import { useUniwind } from "uniwind";
 import { avatarColor } from "@zadaci/shared/lib/preferences";
 import { priority } from "@zadaci/shared/lib/tasks";
 import { Icon, type IconName } from "@/icons";
+import { useNow } from "@/lib/now";
 
 // a text box draws its own border; the browser's focus ring (web preview only) would double it
 export const noOutline =
@@ -559,7 +560,7 @@ export function DateContent({
 	const accent = useThemeColor("accent");
 	const muted = useThemeColor("muted");
 	const foreground = useThemeColor("foreground");
-	const today = new Date();
+	const today = useNow();
 	const [month, setMonth] = useState(() => {
 		const d = value ? new Date(`${value}T00:00:00`) : new Date();
 		return new Date(d.getFullYear(), d.getMonth(), 1);

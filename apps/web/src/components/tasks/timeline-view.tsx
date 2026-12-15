@@ -18,6 +18,7 @@ import { cn } from "@zadaci/shared/lib/utils";
 import { type GroupBy, groupTasks } from "@zadaci/shared/lib/view-engine";
 import { UnscheduledTray } from "./calendar-view";
 import { useTaskView } from "./context";
+import { useNow } from "#/lib/now";
 
 // The Timeline view (reference views/timeline.js): a Gantt chart of tasks with dates,
 // dependency arrows and milestones. Drag a bar sideways to move the task's dates.
@@ -126,7 +127,7 @@ export function TimelineView({
 	} = useTaskView();
 	const right = useRef<HTMLDivElement>(null);
 	const left = useRef<HTMLDivElement>(null);
-	const today = new Date();
+	const today = useNow();
 	const dw = zoom === "week" ? 32 : 11;
 	const start = startOfWeek(addDays(today, zoom === "week" ? -21 : -56), {
 		weekStartsOn: 1,

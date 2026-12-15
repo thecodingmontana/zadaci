@@ -30,6 +30,7 @@ import { prime, reloadOnEnter } from "#/lib/routing";
 import { wsTitle } from "@zadaci/shared/lib/seo";
 import { ago } from "@zadaci/shared/lib/time";
 import { count } from "@zadaci/shared/lib/utils";
+import { useNow } from "#/lib/now";
 
 // Ported from the reference app's member directory (Members, Teams, Roles & permissions).
 
@@ -203,6 +204,7 @@ function MembersTable({
 	stats: MemberStats[];
 	canAdmin: boolean;
 }) {
+	const now = useNow();
 	const [q, setQ] = useState("");
 	const [role, setRole] = useState<"all" | (typeof ROLES)[number]>("all");
 	const query = q.trim().toLowerCase();
@@ -274,7 +276,8 @@ function MembersTable({
 								const s = stats.find((x) => x.memberId === m.id);
 								const last = s?.lastActiveAt;
 								const online =
-									!!last && Date.now() - new Date(last).getTime() < 5 * 60_000;
+									!!last &&
+									now.getTime() - new Date(last).getTime() < 5 * 60_000;
 								return (
 									<tr key={m.id}>
 										<td style={{ paddingLeft: 14 }}>

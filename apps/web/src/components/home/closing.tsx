@@ -10,6 +10,8 @@ import { BTN_LG } from "./hero";
 import { Reveal, RiseLines } from "./reveal";
 import { StarButton } from "./star-button";
 
+const YEAR = new Date().getFullYear();
+
 // the four newest features from the changelog (pnpm changelog writes it from the commit log)
 const LATEST = CHANGES.filter((c) => c.kind === "new").slice(0, 4);
 
@@ -122,7 +124,7 @@ export function LandingFooter() {
 						Zadaci
 					</span>
 					<div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-(length:--q-fs-sm) text-(color:--q-text-3)">
-						<p>&copy; {new Date().getFullYear()} &middot; Made with 💚 by</p>
+						<p>&copy; {YEAR} &middot; Made with 💚 by</p>
 						<a
 							href={X_URL}
 							target="_blank"
