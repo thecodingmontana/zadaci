@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useSuspenseQuery } from "@apollo/client/react";
+import { search, str, type Search } from "#/lib/search";
 import {
 	createFileRoute,
 	Link,
@@ -6,7 +7,6 @@ import {
 	redirect,
 } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import { ActivityItem } from "#/components/activity/activity-item";
 import { PIcon, projectColor, StatusMenu } from "#/components/projects/bits";
 import { useGitHubResult } from "#/components/projects/github-modal";
@@ -44,16 +44,17 @@ import { cn } from "@zadaci/shared/lib/utils";
 
 const TABS = PROJECT_PAGE_TABS.map((t) => t.tab);
 
+const searchParams = search((s: Search) => ({
+	// a built-in view, or "v:<id>" for a saved view
+	tab: [str(s.tab)].find(
+		(t) => t !== undefined && (TABS.includes(t as never) || t.startsWith("v:")),
+	),
+	// back from "Connect with GitHub" (github-connect.server.ts)
+	github: str(s.github, 20),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/p/$projectId")({
-	validateSearch: z.object({
-		// a built-in view, or "v:<id>" for a saved view
-		tab: z
-			.string()
-			.refine((t) => TABS.includes(t as never) || t.startsWith("v:"))
-			.optional(),
-		// back from "Connect with GitHub" (github-connect.server.ts)
-		github: z.string().max(20).optional(),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const { slug, projectId } = params;

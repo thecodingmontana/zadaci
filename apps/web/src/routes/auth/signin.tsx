@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { search, str, type Search } from "#/lib/search";
 import { useEffect, useState } from "react";
-import { z } from "zod";
 import { AuthShell } from "#/components/auth/auth-shell";
 import { PasskeySignInButton } from "#/components/auth/passkey-buttons";
 import { Button } from "#/components/ui/button";
@@ -14,11 +14,13 @@ import { NOINDEX } from "@zadaci/shared/lib/seo";
 import { getSession } from "#/lib/session";
 import { toast } from "#/lib/toast";
 
+const searchParams = search((s: Search) => ({
+	error: str(s.error),
+	redirect: str(s.redirect),
+}));
+
 export const Route = createFileRoute("/auth/signin")({
-	validateSearch: z.object({
-		error: z.string().optional(),
-		redirect: z.string().optional(),
-	}),
+	validateSearch: searchParams,
 	// already signed in: straight on (an AI agent's approval is a server address, so a full load)
 	beforeLoad: async ({ search }) => {
 		if (!(await getSession())) return;

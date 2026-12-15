@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { oneOf, search, type Search } from "#/lib/search";
 import {
 	createFileRoute,
 	Link,
@@ -6,7 +7,6 @@ import {
 	useNavigate,
 } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import { Av, AvStack } from "#/components/q/av";
 import {
 	InviteActions,
@@ -39,10 +39,12 @@ const TABS = [
 	["roles", "Roles & permissions"],
 ] as const;
 
+const searchParams = search((s: Search) => ({
+	tab: oneOf(s.tab, ["members", "teams", "roles"]),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/members/")({
-	validateSearch: z.object({
-		tab: z.enum(["members", "teams", "roles"]).optional(),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const [{ data }] = await Promise.all([

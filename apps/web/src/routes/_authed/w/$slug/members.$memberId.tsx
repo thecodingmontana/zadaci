@@ -1,7 +1,7 @@
 import { MemberBadges, MemberLevel } from "#/components/badges";
+import { oneOf, search, type Search } from "#/lib/search";
 import { useSuspenseQuery } from "@apollo/client/react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { z } from "zod";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import { StatusIcon } from "#/components/q/status-icon";
@@ -26,10 +26,12 @@ import { isOverdue } from "@zadaci/shared/lib/view-engine";
 
 // Ported from the reference app's member profile page.
 
+const searchParams = search((s: Search) => ({
+	tab: oneOf(s.tab, ["assigned", "completed"]),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/members/$memberId")({
-	validateSearch: z.object({
-		tab: z.enum(["assigned", "completed"]).optional(),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const { slug, memberId } = params;

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { search, str, type Search } from "#/lib/search";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import { BookmarkModal } from "#/components/bookmarks/bookmark-modal";
 import {
 	BOOKMARK_COLLECTIONS,
@@ -11,8 +11,10 @@ import {
 // What the "Save to Zadaci" bookmarklet opens in a small window: the page's link, ready to
 // file into a collection. Lives outside the workspace shell so the window stays small.
 
+const searchParams = search((s: Search) => ({ url: str(s.url, 2000) }));
+
 export const Route = createFileRoute("/_authed/save/$slug")({
-	validateSearch: z.object({ url: z.string().max(2000).optional() }),
+	validateSearch: searchParams,
 	loader: ({ context, params }) =>
 		Promise.all([
 			context.apolloClient.query({

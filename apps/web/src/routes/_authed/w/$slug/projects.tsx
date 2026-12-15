@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { oneOf, search, str, type Search } from "#/lib/search";
 import {
 	createFileRoute,
 	Link,
@@ -6,7 +7,6 @@ import {
 	useNavigate,
 } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import { PIcon, ProgBar, PStatus } from "#/components/projects/bits";
 import { ProjectCard, progressOf } from "#/components/projects/project-card";
 import { ProjectModal } from "#/components/projects/project-modal";
@@ -39,15 +39,15 @@ const LAYOUTS = [
 	["table", "Table", "icon-[solar--table-linear]"],
 ] as const;
 
+const searchParams = search((s: Search) => ({
+	q: str(s.q),
+	status: oneOf(s.status, ["all", ...Object.keys(PSTAT)]),
+	sort: oneOf(s.sort, ["recent", "name", "due", "progress"]),
+	view: oneOf(s.view, ["grid", "list", "table"]),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/projects")({
-	validateSearch: z.object({
-		q: z.string().optional(),
-		status: z
-			.enum(["all", ...(Object.keys(PSTAT) as [string, ...string[]])])
-			.optional(),
-		sort: z.enum(["recent", "name", "due", "progress"]).optional(),
-		view: z.enum(["grid", "list", "table"]).optional(),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const { data } = await prime(context.apolloClient, {

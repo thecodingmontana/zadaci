@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { oneOf, search, str, type Search } from "#/lib/search";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Fragment } from "react";
-import { z } from "zod";
 import { AiSection } from "#/components/settings/ai-section";
 import {
 	BookmarksSection,
@@ -59,12 +59,14 @@ const SET_NAV: [string, [Section, string, string][]][] = [
 	),
 ]);
 
+const searchParams = search((s: Search) => ({
+	sec: oneOf(s.sec, SECTIONS),
+	// back from connecting GitHub (github-connect.server.ts)
+	github: str(s.github, 20),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/settings")({
-	validateSearch: z.object({
-		sec: z.enum(SECTIONS).optional(),
-		// back from connecting GitHub (github-connect.server.ts)
-		github: z.string().max(20).optional(),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const { data } = await context.apolloClient.query({

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { z } from "zod";
+import { search, str, type Search } from "#/lib/search";
 import { AuthShell } from "#/components/auth/auth-shell";
 import { Button } from "#/components/ui/button";
 import { NOINDEX } from "@zadaci/shared/lib/seo";
@@ -8,11 +8,13 @@ import { getSignInLinkEmail } from "#/lib/session";
 // A sign-in link opened from an email app or another site lands here first (lib/auth.ts
 // confirmLinkFirst): it says whose account it signs into, so nobody can slip you a link to theirs.
 export const Route = createFileRoute("/auth/confirm-sign-in")({
-	validateSearch: z.object({
-		token: z.string().max(200).catch(""),
-		callbackURL: z.string().max(500).optional(),
-		newUserCallbackURL: z.string().max(500).optional(),
-		errorCallbackURL: z.string().max(500).optional(),
+	validateSearch: (s: Record<string, unknown>) => ({
+		token: str(s.token, 200) ?? "",
+		...search((s: Search) => ({
+			callbackURL: str(s.callbackURL, 500),
+			newUserCallbackURL: str(s.newUserCallbackURL, 500),
+			errorCallbackURL: str(s.errorCallbackURL, 500),
+		}))(s),
 	}),
 	loaderDeps: ({ search }) => ({ token: search.token }),
 	loader: async ({ deps }) => ({

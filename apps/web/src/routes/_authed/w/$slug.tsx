@@ -1,4 +1,5 @@
 import { FocusWidget } from "#/components/shell/focus-widget";
+import { search, str, type Search } from "#/lib/search";
 import { useMutation, useQuery, useSuspenseQuery } from "@apollo/client/react";
 import {
 	createFileRoute,
@@ -7,7 +8,6 @@ import {
 	useRouter,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import {
 	AssistantProvider,
 	useAssistant,
@@ -52,9 +52,11 @@ const ChatDock = lazy(() =>
 	import("#/components/chat/chat-dock").then((m) => ({ default: m.ChatDock })),
 );
 
+const searchParams = search((s: Search) => ({ task: str(s.task) }));
+
 export const Route = createFileRoute("/_authed/w/$slug")({
 	// ?task=<id> opens the task drawer over any workspace page
-	validateSearch: z.object({ task: z.string().optional() }),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const [{ data }, sidebarOpen] = await Promise.all([
