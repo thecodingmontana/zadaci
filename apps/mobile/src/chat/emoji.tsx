@@ -125,12 +125,13 @@ export function EmojiPicker({
 	);
 	// offsets for jumping to a category without measuring
 	const offsets = useMemo(() => {
+		const at: number[] = [];
 		let y = 0;
-		return out.map((l) => {
-			const at = y;
+		for (const l of out) {
+			at.push(y);
 			y += l.kind === "head" ? HEAD : ROW;
-			return at;
-		});
+		}
+		return at;
 	}, [out]);
 
 	return (

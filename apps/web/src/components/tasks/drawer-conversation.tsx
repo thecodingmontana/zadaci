@@ -71,12 +71,17 @@ function CommentText({ text }: { text: string }) {
 	const escaped = names.map(escapeRe);
 	// splitting on a captured group alternates plain text and mentions
 	const parts = text.split(new RegExp(`(@(?:${escaped.join("|")}))`));
+	// where each part starts in the text: a steady key
+	const starts: number[] = [];
 	let offset = 0;
+	for (const part of parts) {
+		starts.push(offset);
+		offset += part.length;
+	}
 	return (
 		<>
 			{parts.map((part, i) => {
-				const at = offset;
-				offset += part.length;
+				const at = starts[i] ?? i;
 				return i % 2 ? (
 					<span key={at} className="mention">
 						{part}

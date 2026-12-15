@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { NOINDEX } from "@zadaci/shared/lib/seo";
 import { getSession } from "#/lib/session";
 
@@ -40,7 +41,8 @@ function AuthedLayout() {
 	const { user } = Route.useRouteContext();
 	// The server checked the session to render this page, so the first click inside the app
 	// can reuse that check instead of waiting on another round trip.
-	if (typeof window !== "undefined" && !last.checked)
-		last.checked = { at: Date.now(), session: { user } };
+	useEffect(() => {
+		last.checked ??= { at: Date.now(), session: { user } };
+	}, [user]);
 	return <Outlet />;
 }

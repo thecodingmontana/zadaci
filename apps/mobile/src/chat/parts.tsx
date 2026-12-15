@@ -160,12 +160,17 @@ export function Body({
 	// longest first, so "Sam Lee" wins over "Sam"
 	const escaped = picked.sort((a, b) => b.length - a.length).map(escapeRe);
 	const parts = m.body.split(new RegExp(`(@(?:${escaped.join("|")}))`));
+	// where each part starts in the text: a steady key
+	const starts: number[] = [];
 	let at = 0;
+	for (const part of parts) {
+		starts.push(at);
+		at += part.length;
+	}
 	return (
 		<>
 			{parts.map((part, i) => {
-				const key = at;
-				at += part.length;
+				const key = starts[i] ?? i;
 				const who = byName.get(part.slice(1));
 				return i % 2 ? (
 					// a mention stands out from the text and opens that person's page

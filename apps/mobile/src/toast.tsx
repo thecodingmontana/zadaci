@@ -79,7 +79,13 @@ export function Toaster({ max = 3 }: { max?: number }) {
 
 	if (!toasts.length) return null;
 	const heightOf = (t: ToastData) => heights[t.id] ?? FALLBACK_H;
+	// each toast's top when the stack is spread out
+	const tops: number[] = [];
 	let acc = 0;
+	for (const t of toasts) {
+		tops.push(acc);
+		acc += heightOf(t) + GAP;
+	}
 	const wrapH = expanded
 		? toasts.reduce((sum, t) => sum + heightOf(t) + GAP, -GAP)
 		: heightOf(toasts[0]) + 2 * PEEK;
@@ -94,8 +100,7 @@ export function Toaster({ max = 3 }: { max?: number }) {
 			style={{ top: insets.top + 8, height: wrapH, zIndex: 1000 }}
 		>
 			{toasts.map((t, i) => {
-				const y = acc;
-				acc += heightOf(t) + GAP;
+				const y = tops[i] ?? 0;
 				const depth = Math.min(i, 2);
 				return (
 					<Card
