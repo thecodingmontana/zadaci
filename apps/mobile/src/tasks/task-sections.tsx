@@ -5,17 +5,10 @@ import { Button, Spinner } from "heroui-native";
 import { type ReactNode, useEffect, useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import {
-	ADD_ATTACHMENT,
-	ATTACHMENT_UPLOAD,
 	CREATE_TASK,
 	REMOVE_ATTACHMENT,
 } from "@zadaci/shared/graphql/operations";
-import {
-	FILE_TYPES,
-	fileKind,
-	fmtSize,
-	maxUpload,
-} from "@zadaci/shared/lib/files";
+import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { descriptionHtml } from "@zadaci/shared/lib/tasks";
 import { daysUntil, relDay } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
@@ -24,7 +17,8 @@ import { Icon, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
 import { Av, noOutline, useQ } from "@/workspace/task-bits";
 import type { TaskCtx } from "./task-fields";
-import { uploadable } from "@/lib/upload";
+import { attachToTask } from "@/lib/upload";
+import { useOwner } from "@/lib/use-data";
 
 /**
  * A description's simple HTML as plain text for the app's editor: paragraphs become blank lines,
@@ -310,40 +304,11 @@ export function Subtasks({
 /** Files on the task: images shown, others by kind; upload from the phone, remove, open. */
 export function Attachments({ slug, t, editable, reload, change }: TaskCtx) {
 	const q = useQ();
+	const owner = useOwner();
 	const [uploading, setUploading] = useState<string[]>([]);
 	const [viewing, setViewing] = useState<{ url: string; name: string } | null>(
 		null,
 	);
-
-	async function upload(file: DocumentPicker.DocumentPickerAsset) {
-		const max = maxUpload(file.mimeType ?? "");
-		if ((file.size ?? 0) > max)
-			throw new Error(
-				`${file.name} is over ${max / 1024 / 1024} MB, the limit for this kind of file`,
-			);
-		const { attachmentUpload: slot } = await graphql(ATTACHMENT_UPLOAD, {
-			slug,
-			taskId: t.id,
-		});
-		const body = new FormData();
-		body.append("file", uploadable(file));
-		body.append("api_key", slot.apiKey);
-		body.append("timestamp", String(slot.timestamp));
-		body.append("signature", slot.signature);
-		body.append("public_id", slot.publicId);
-		body.append("folder", slot.folder);
-		const res = await fetch(slot.url, { method: "POST", body });
-		if (!res.ok) throw new Error("Upload failed");
-		const sent = (await res.json()) as { secure_url: string; bytes: number };
-		await graphql(ADD_ATTACHMENT, {
-			slug,
-			taskId: t.id,
-			name: file.name,
-			url: sent.secure_url,
-			mime: file.mimeType ?? null,
-			size: sent.bytes,
-		});
-	}
 
 	async function pick() {
 		const picked = await DocumentPicker.getDocumentAsync({
@@ -353,9 +318,14 @@ export function Attachments({ slug, t, editable, reload, change }: TaskCtx) {
 		if (picked.canceled) return;
 		setUploading(picked.assets.map((a) => a.name));
 		for (const file of picked.assets)
-			await upload(file).catch((e: Error) =>
-				toast.error(`Couldn't upload ${file.name}`, { desc: e.message }),
-			);
+			await attachToTask(owner, slug, t.id, file)
+				.then((sent) => {
+					if (sent === "queued")
+						toast.success(`${file.name} will upload once you're online`);
+				})
+				.catch((e: Error) =>
+					toast.error(`Couldn't upload ${file.name}`, { desc: e.message }),
+				);
 		await reload();
 		setUploading([]);
 	}

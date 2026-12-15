@@ -27,6 +27,8 @@ import { graphql, OFFLINE } from "./api";
 import { AppState } from "react-native";
 import { flushOutbox, queueIfOffline, sendOrQueue, waiting } from "./outbox";
 import { persist, persistLocal } from "./persist";
+// registers how files kept offline are uploaded, before anything waiting is sent
+import "./upload";
 
 // The workspace's data as local collections (TanStack DB): screens read them live, edits show at
 // once and are put back by themselves if the server refuses, and on the phone they're kept so

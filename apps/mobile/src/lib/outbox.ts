@@ -12,8 +12,27 @@ type Op = { query: string; variables: unknown };
  * `creates`: the stand-in id a task made offline shows under, until the server gives its own.
  * `merge`: saves of one thing (a page) made offline become one, its patches combined.
  */
-type Entry = Op & { id: string; at: number; creates?: string; merge?: string };
-type Extra = { creates?: string; merge?: string };
+type Entry = Op & {
+	id: string;
+	at: number;
+	creates?: string;
+	merge?: string;
+	prepare?: string;
+};
+/** `prepare`: work done just before sending (uploading a file kept on the phone), by name */
+type Extra = { creates?: string; merge?: string; prepare?: string };
+
+/**
+ * The `prepare` steps, by name: `before` gets the waiting variables and returns the ones to send;
+ * `after` tidies up once the server has it (the kept file copies).
+ */
+export const preparers = new Map<
+	string,
+	{
+		before: (variables: unknown) => Promise<unknown>;
+		after?: (variables: unknown) => void;
+	}
+>();
 
 /** Told when a merged save went through, with the server's answer (a page's new version). */
 export const afterSent = new Map<string, (data: unknown) => void>();
@@ -118,10 +137,15 @@ export function flushOutbox(owner: string): Promise<number> {
 		let sent = 0;
 		for (const e of [...box.values()].sort((a, b) => a.at - b.at)) {
 			try {
+				const prepare = e.prepare && preparers.get(e.prepare);
+				const variables = prepare
+					? await prepare.before(e.variables)
+					: e.variables;
 				const data = await graphql(
 					{ loc: { source: { body: e.query } } },
-					e.variables,
+					variables,
 				);
+				if (prepare) prepare.after?.(e.variables);
 				if (e.merge) afterSent.get(e.merge)?.(data);
 				const made = (Object.values(data as object)[0] as { id?: string })?.id;
 				// a task made offline has its id now: edits queued for it use that one
