@@ -8,6 +8,8 @@ import { SITE_URL } from "./config";
 import { queryClient } from "./db";
 import { reloadActiveQueries, useQuery } from "./query";
 import { spaced } from "./spaced";
+import { useOwner } from "./use-data";
+import { chatData } from "@/chat/data";
 
 // Live updates, as on the website (components/shell/live-updates.tsx): after anything changes in
 // the workspace (a teammate, the website, Zad) the server says so on its Supabase Realtime channel,
@@ -32,6 +34,7 @@ export async function realtimeToken() {
 
 /** Keeps the workspace's screens and saved lists current while the app is open. */
 export function useLiveUpdates(slug: string | null) {
+	const owner = useOwner();
 	const workspaceId = useQuery(SHELL, slug ? { slug } : null).data?.workspace
 		?.id;
 	useEffect(() => {
@@ -53,8 +56,15 @@ export function useLiveUpdates(slug: string | null) {
 				() => reloadActiveQueries().catch(() => {}),
 				() => AppState.currentState === "active",
 			);
+			// a message somewhere: just the conversation list (its unread counts), not every screen
+			const refreshChats = spaced(
+				() => (owner ? chatData(owner, slug as string).reload() : undefined),
+				() => AppState.currentState === "active",
+			);
 			const sub = AppState.addEventListener("change", (state) => {
-				if (state === "active") refresh.shown();
+				if (state !== "active") return;
+				refresh.shown();
+				refreshChats.shown();
 			});
 			let connected = false;
 			const channel = realtime
@@ -62,6 +72,9 @@ export function useLiveUpdates(slug: string | null) {
 				.on("broadcast", { event: "changed" }, (message) => {
 					// this phone made the change, so it already shows it
 					if (message.payload?.from !== TAB_ID) refresh();
+				})
+				.on("broadcast", { event: "chat" }, (message) => {
+					if (message.payload?.from !== TAB_ID) refreshChats();
 				})
 				// back after the connection dropped: catch up once
 				.subscribe((status) => {
@@ -71,6 +84,7 @@ export function useLiveUpdates(slug: string | null) {
 				});
 			stop = () => {
 				refresh.cancel();
+				refreshChats.cancel();
 				sub.remove();
 				void realtime.removeChannel(channel);
 				realtime.disconnect();
@@ -80,5 +94,5 @@ export function useLiveUpdates(slug: string | null) {
 			gone = true;
 			stop?.();
 		};
-	}, [workspaceId]);
+	}, [workspaceId, owner, slug]);
 }
