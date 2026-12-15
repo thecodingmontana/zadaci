@@ -41,7 +41,19 @@ const config = defineConfig({
 			vercel: { functions: { regions: ["fra1"] } },
 		}),
 		tailwindcss(),
-		tanstackStart(),
+		tanstackStart({
+			// the router keeps a route's pendingComponent in the main bundle by default, which pulled the
+			// whole sidebar (command menu, new task, modals) into every page's first load
+			router: {
+				codeSplittingOptions: {
+					defaultBehavior: [
+						["component", "pendingComponent"],
+						["errorComponent"],
+						["notFoundComponent"],
+					],
+				},
+			},
+		}),
 		viteReact(),
 		// on Vercel (which has the token), source maps go to Sentry and are deleted, never served:
 		// crashes in Sentry then show the real file and line

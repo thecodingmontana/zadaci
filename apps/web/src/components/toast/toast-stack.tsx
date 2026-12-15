@@ -1,4 +1,4 @@
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { type ToastData, type ToastPosition, toast } from "#/lib/toast";
 import { type Layout, ToastCard } from "./toast-card";
@@ -10,12 +10,11 @@ const FALLBACK_H = 78;
 export function ToastStack({
 	toasts,
 	position,
-	reduce,
 }: {
 	toasts: ToastData[];
 	position: ToastPosition;
-	reduce: boolean;
 }) {
+	const reduce = useReducedMotion() ?? false;
 	const [expanded, setExpanded] = useState(false);
 	const [heights, setHeights] = useState<Record<number, number>>({});
 	const isBottom = position.startsWith("bottom");
