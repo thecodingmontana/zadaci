@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button, Skeleton, useThemeColor } from "heroui-native";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
 import {
@@ -18,6 +18,7 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { noteTitle } from "@zadaci/shared/lib/note-tree";
 import { Icon } from "@/icons";
 import { graphql } from "@/lib/api";
+import { afterSent, isWaiting, queueIfOffline, queueOp } from "@/lib/outbox";
 import { loadQuery, useQuery } from "@/lib/query";
 import { currentAccent } from "@/lib/theme";
 import { useOwner } from "@/lib/use-data";
@@ -39,7 +40,7 @@ import { statusColor, useQ } from "@/workspace/task-bits";
 // A note's page (the website's routes/_authed/w/$slug/notes.$noteId.tsx): the website's editor in
 // a webview (notes/editor.tsx), saved here as you type, one save at a time.
 
-type Status = "saved" | "saving" | "conflict" | "error";
+type Status = "saved" | "saving" | "offline" | "conflict" | "error";
 
 export default function NotePage() {
 	const { id } = useLocalSearchParams<{ id: string }>();
@@ -335,6 +336,7 @@ function SaveStatus({ status }: { status: Status }) {
 	const [text, color] = {
 		saved: ["Saved", q.text3],
 		saving: ["Saving…", q.text3],
+		offline: ["Saved on this phone", q.text3],
 		conflict: ["Not saved", q.amber],
 		error: ["Couldn't save", q.red],
 	}[status];
@@ -360,22 +362,47 @@ function useSave(
 	const chain = useRef<Promise<void>>(Promise.resolve());
 	if (base.current === undefined && openedAt) base.current = openedAt;
 
+	const owner = useOwner();
+	const merge = `note:${id}`;
+	// a save kept offline went through: the page's version is the server's new one
+	useEffect(() => {
+		afterSent.set(merge, (data) => {
+			base.current = (
+				data as { updateNote: { updatedAt: string } }
+			).updateNote.updatedAt;
+			setStatus((s) => (s === "offline" ? "saved" : s));
+		});
+		return () => {
+			afterSent.delete(merge);
+		};
+	}, [merge]);
+
 	const send = async () => {
 		const patch = pending.current;
 		if (!slug || !Object.keys(patch).length) return;
 		pending.current = {};
+		const vars = { slug, id, patch, baseUpdatedAt: base.current };
 		try {
-			const { updateNote } = await graphql(UPDATE_NOTE, {
-				slug,
-				id,
-				patch,
-				baseUpdatedAt: base.current,
-			});
+			// while an offline save of this page waits, later ones join it (one version, in order)
+			if (owner && isWaiting(owner, merge)) {
+				await queueOp(
+					owner,
+					{ query: UPDATE_NOTE.loc?.source.body ?? "", variables: vars },
+					{ merge },
+				);
+				setStatus("offline");
+				return;
+			}
+			const { updateNote } = await graphql(UPDATE_NOTE, vars);
 			base.current = updateNote.updatedAt;
 			setStatus(Object.keys(pending.current).length ? "saving" : "saved");
 		} catch (e) {
 			if ((e as { code?: string }).code === "CONFLICT") {
 				setStatus("conflict");
+				return;
+			}
+			if (await queueIfOffline(owner, e, { merge })) {
+				setStatus("offline");
 				return;
 			}
 			// keep the edits; the next change sends them again

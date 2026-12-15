@@ -1,7 +1,8 @@
 import { eq, useLiveQuery } from "@tanstack/react-db";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { graphql } from "./api";
+import { graphql, OFFLINE } from "./api";
+import { flushOutbox, queueIfOffline } from "./outbox";
 import { answersOf, type AnswerEdit, reloadWorkspaceData } from "./db";
 import { useOwner } from "./use-data";
 
@@ -21,6 +22,17 @@ export const reloadActiveQueries = () =>
 	Promise.all(
 		[...mounted].map((load) => load()).concat(reloadWorkspaceData()),
 	).then(() => {});
+
+/** The server's answer, after the edits made offline reach it (so it already has them). */
+const fresh = <Result, Variables>(
+	owner: string,
+	operation: Operation<Result, Variables>,
+	variables: Variables,
+) =>
+	flushOutbox(owner).then(
+		() => graphql(operation, variables),
+		() => graphql(operation, variables),
+	);
 
 // shortcut: keeps the 300 latest answers (each task or search opened is one), drops the oldest
 const KEEP = 300;
@@ -54,11 +66,16 @@ async function editAnswer(
 	edit?: (draft: unknown) => void,
 ) {
 	const c = owner ? answersOf(owner) : null;
+	// no connection: the edit is kept for later and stays on screen (saved with the answer)
+	const run = () =>
+		send().catch(async (error) => {
+			if (!(await queueIfOffline(owner, error))) throw error;
+		});
 	if (!c || !c.has(id) || !edit) {
-		await send();
+		await run();
 		return;
 	}
-	const meta: AnswerEdit = { run: send };
+	const meta: AnswerEdit = { run };
 	await c
 		.update(id, { metadata: meta }, (d) => {
 			edit(d.data);
@@ -81,13 +98,13 @@ export async function loadQuery<Result, Variables>(
 	const c = answersOf(owner);
 	await c.preload();
 	const id = keyOf(operation as Operation<unknown, unknown>, variables);
-	const fresh = graphql(operation, variables).then(async (data) => {
+	const asked = fresh(owner, operation, variables).then(async (data) => {
 		await save(owner, id, data);
 		return data;
 	});
 	const saved = c.get(id)?.data as Result | undefined;
-	if (saved === undefined) return fresh;
-	fresh.catch(() => {});
+	if (saved === undefined) return asked;
+	asked.catch(() => {});
 	return saved;
 }
 
@@ -119,13 +136,17 @@ export function useQuery<Result, Variables>(
 		if (!owner || variables === null) return;
 		const run = ++latest.current;
 		try {
-			const result = await graphql(operation, variables);
+			const result = await fresh(owner, operation, variables);
 			if (run !== latest.current) return;
 			await save(owner, id, result);
 			setFailed(null);
 		} catch (e) {
+			const message = (e as Error).message;
+			// offline with a saved answer: the screen shows it, not an error
 			if (run === latest.current)
-				setFailed({ id, error: (e as Error).message });
+				setFailed(
+					message === OFFLINE && c?.has(id) ? null : { id, error: message },
+				);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the operation and variables
 	}, [owner, id]);
@@ -179,8 +200,9 @@ export function useEdit<Result, Variables>(
 	return useCallback(
 		async (send: () => Promise<unknown>, edit?: (draft: Result) => void) => {
 			await editAnswer(owner, id, send, edit as (d: unknown) => void);
-			const fresh = await graphql(operation, variables).catch(() => null);
-			if (owner && fresh) await save(owner, id, fresh);
+			if (!owner) return;
+			const answer = await fresh(owner, operation, variables).catch(() => null);
+			if (answer) await save(owner, id, answer);
 		},
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the operation and variables
 		[owner, id],
@@ -208,8 +230,8 @@ export function useSharedQuery<Result, Variables>(
 	const reload = useCallback(async () => {
 		if (!owner || variables === null) return;
 		askedAt.set(`${owner}\n${id}`, Date.now());
-		const fresh = await graphql(operation, variables).catch(() => null);
-		if (fresh) await save(owner, id, fresh);
+		const answer = await fresh(owner, operation, variables).catch(() => null);
+		if (answer) await save(owner, id, answer);
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `id` stands for the operation and variables
 	}, [owner, id]);
 	useEffect(() => {

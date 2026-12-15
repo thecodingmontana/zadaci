@@ -32,6 +32,9 @@ import { assigneeLabel } from "@/tasks/cells";
 import { Icon, iconOf } from "@/icons";
 import { noOutline } from "@/workspace/task-bits";
 import { graphql } from "@/lib/api";
+import { addTaskOffline } from "@/lib/db";
+import { OFFLINE_NOTE, queueIfOffline } from "@/lib/outbox";
+import { useOwner } from "@/lib/use-data";
 import { useWorkspace } from "@/lib/workspaces";
 import { projectColor } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
@@ -67,6 +70,7 @@ const fmtDay = (day: string) => {
  * subtasks and attachments; "Create more" keeps it open for the next one.
  */
 export default function NewTask() {
+	const owner = useOwner();
 	const slug = useWorkspace();
 	const { ws } = useTasks(slug);
 	const q = useQ();
@@ -194,12 +198,23 @@ export default function NewTask() {
 			).createTask;
 			toast.update(id, { title: `Created ${task.key}`, type: "success" });
 		} catch (e) {
-			setBusy(false);
-			return toast.update(id, {
-				title: "Couldn't add the task",
-				desc: (e as Error).message,
-				type: "error",
-			});
+			// offline: it shows now and is sent once there's a connection
+			const kept = await addTaskOffline(owner, e);
+			if (kept) {
+				task = kept;
+				toast.update(id, {
+					title: `Added “${title}”`,
+					desc: OFFLINE_NOTE,
+					type: "success",
+				});
+			} else {
+				setBusy(false);
+				return toast.update(id, {
+					title: "Couldn't add the task",
+					desc: (e as Error).message,
+					type: "error",
+				});
+			}
 		}
 		for (const name of form.subtasks)
 			await graphql(CREATE_TASK, {
@@ -210,9 +225,11 @@ export default function NewTask() {
 					title: name,
 					status: "todo",
 				},
-			}).catch((e: Error) =>
-				toast.error("Couldn't add the task", { desc: e.message }),
-			);
+			}).catch(async (e: Error) => {
+				if (!(await queueIfOffline(owner, e)))
+					toast.error("Couldn't add the task", { desc: e.message });
+			});
+		// shortcut: files aren't kept offline (they can be big), add them from the task once online
 		for (const file of form.files)
 			await upload(task.id, file).catch((e: Error) =>
 				toast.error(`Couldn't upload ${file.name}`, { desc: e.message }),

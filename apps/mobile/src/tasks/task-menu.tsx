@@ -22,7 +22,8 @@ import { toast } from "@zadaci/shared/lib/toast";
 import { Icon, type IconName } from "@/icons";
 import { graphql } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
-import { staleTasks } from "@/lib/db";
+import { dropTaskOffline, staleTasks } from "@/lib/db";
+import { OFFLINE_NOTE, queueIfOffline } from "@/lib/outbox";
 import { useOwner } from "@/lib/use-data";
 import { ConfirmModal } from "@/settings/confirm";
 import { Sheet } from "@/workspace/sheet";
@@ -104,9 +105,10 @@ export function TaskMenu({
 			(d) => {
 				d.isFavorite = !d.isFavorite;
 			},
-		).catch((error: Error) =>
-			toast.error("Couldn't update favorites", { desc: error.message }),
-		);
+		).catch(async (error: Error) => {
+			if (!(await queueIfOffline(owner, error)))
+				toast.error("Couldn't update favorites", { desc: error.message });
+		});
 
 	const duplicate = () => {
 		const id = toast.pending(`Duplicating “${t.name}”…`);
@@ -154,13 +156,22 @@ export function TaskMenu({
 				// an archived task leaves every list: back to where it was opened from
 				onGone();
 			})
-			.catch((error: Error) =>
+			.catch(async (error: Error) => {
+				if (await queueIfOffline(owner, error)) {
+					if (owner) dropTaskOffline(owner, slug, t.id);
+					toast.update(id, {
+						title: `Archived “${t.name}”`,
+						desc: OFFLINE_NOTE,
+						type: "success",
+					});
+					return onGone();
+				}
 				toast.update(id, {
 					title: "Couldn't archive the task",
 					desc: error.message,
 					type: "error",
-				}),
-			);
+				});
+			});
 	};
 
 	const remove = async () => {
@@ -181,6 +192,15 @@ export function TaskMenu({
 			});
 			onGone();
 		} catch (error) {
+			if (await queueIfOffline(owner, error)) {
+				if (owner) dropTaskOffline(owner, slug, t.id);
+				toast.update(id, {
+					title: "Task deleted",
+					desc: OFFLINE_NOTE,
+					type: "success",
+				});
+				return onGone();
+			}
 			toast.update(id, {
 				title: "Couldn't delete the task",
 				desc: (error as Error).message,
