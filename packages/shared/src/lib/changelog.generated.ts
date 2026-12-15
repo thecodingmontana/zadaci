@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-15",
 		kind: "new",
 		area: "everywhere",
+		title: "Coin shop adds avatar frames, confetti, Zad voices and app icons",
+	},
+	{
+		date: "2026-12-15",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Task templates: save a task as a template and start New task from it",
 	},
