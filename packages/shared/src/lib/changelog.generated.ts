@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-15",
 		kind: "faster",
 		area: "website",
+		title: "Icon stylesheet no longer holds up the first paint",
+	},
+	{
+		date: "2026-12-15",
+		kind: "faster",
+		area: "website",
 		title: "Icons load after the page instead of blocking it",
 	},
 	{
