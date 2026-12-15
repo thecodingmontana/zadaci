@@ -8,6 +8,7 @@ import {
 	ARCHIVE_TASK,
 	DELETE_TASKS,
 	DUPLICATE_TASK,
+	SAVE_TASK_TEMPLATE,
 	RESTORE_TASKS,
 	type ProjectSummary,
 	type SettingsMember,
@@ -109,6 +110,19 @@ export function TaskMenu({
 			if (!(await queueIfOffline(owner, error)))
 				toast.error("Couldn't update favorites", { desc: error.message });
 		});
+
+	// New task can start from it in any project; it takes the task's name
+	const saveTemplate = () =>
+		void toast
+			.promise(
+				graphql(SAVE_TASK_TEMPLATE, { slug, taskId: t.id, name: t.name }),
+				{
+					loading: "Saving as a template…",
+					success: `Saved “${t.name}” as a template for New task`,
+					error: "Couldn't save the template",
+				},
+			)
+			.catch(() => {});
 
 	const duplicate = () => {
 		const id = toast.pending(`Duplicating “${t.name}”…`);
@@ -364,6 +378,15 @@ export function TaskMenu({
 						label: "Duplicate",
 						onPress: run(duplicate),
 					},
+					...(t.parentId
+						? []
+						: [
+								{
+									icon: "solar:documents-linear" as IconName,
+									label: "Save as template",
+									onPress: run(saveTemplate),
+								},
+							]),
 					{
 						icon: "solar:archive-linear" as IconName,
 						label: "Archive",

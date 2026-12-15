@@ -24,6 +24,10 @@ import {
 } from "./project-details.server";
 import { projectsResolvers, projectsTypeDefs } from "./projects.server";
 import { pushResolvers, pushTypeDefs } from "./push.server";
+import {
+	taskTemplatesResolvers,
+	taskTemplatesTypeDefs,
+} from "./task-templates.server";
 import { type GraphQLContext, resolvers, typeDefs } from "./schema.server";
 import { sessionResolvers, sessionTypeDefs } from "./session.server";
 import { settingsResolvers, settingsTypeDefs } from "./settings.server";
@@ -61,6 +65,7 @@ export const schema = createSchema<GraphQLContext>({
 		unsplashTypeDefs,
 		bookmarksTypeDefs,
 		pushTypeDefs,
+		taskTemplatesTypeDefs,
 		shareTypeDefs,
 		aiTypeDefs,
 		chatTypeDefs,
@@ -84,6 +89,7 @@ export const schema = createSchema<GraphQLContext>({
 		unsplashResolvers,
 		bookmarksResolvers,
 		pushResolvers,
+		taskTemplatesResolvers,
 		shareResolvers,
 		aiResolvers,
 		chatResolvers,

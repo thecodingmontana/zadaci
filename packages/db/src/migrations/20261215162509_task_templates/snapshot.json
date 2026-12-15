@@ -1,0 +1,419 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4faf8922-42b0-4e10-8c4b-ce2b7e4d07f0",
+  "prevIds": [
+    "d6e40a53-df74-4a78-b663-202419b8f803"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_task_template"
+      ],
+      "writes": [
+        "s|tbl|public.app_task_template",
+        "n|tbl|public.app_task_template",
+        "e|tbl|public.app_task_template",
+        "n|rel|public.app_task_template",
+        "n|type|public.app_task_template",
+        "n|rel|public.app_task_template_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.priority"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_task_template",
+        "task_template_workspace_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_template_workspace_id_idx",
+        "n|idx|public.task_template_workspace_id_idx",
+        "e|idx|public.task_template_workspace_id_idx",
+        "n|rel|public.task_template_workspace_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_template",
+        "n|sch|public",
+        "n|col|public.app_task_template.workspace_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_task_template",
+        "task_template_created_by_idx"
+      ],
+      "writes": [
+        "s|idx|public.task_template_created_by_idx",
+        "n|idx|public.task_template_created_by_idx",
+        "e|idx|public.task_template_created_by_idx",
+        "n|rel|public.task_template_created_by_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_template",
+        "n|sch|public",
+        "n|col|public.app_task_template.created_by"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_task_template"
+      ],
+      "writes": [
+        "s|fk|public.app_task_template.app_task_template_workspace_id_app_workspace_id_fkey",
+        "n|fk|public.app_task_template.app_task_template_workspace_id_app_workspace_id_fkey",
+        "e|fk|public.app_task_template.app_task_template_workspace_id_app_workspace_id_fkey",
+        "n|con|public.app_task_template.app_task_template_workspace_id_app_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_template",
+        "n|sch|public",
+        "n|tbl|public.app_workspace",
+        "n|sch|public",
+        "n|col|public.app_task_template.workspace_id",
+        "n|col|public.app_workspace.id",
+        "e|uniqueness|public.app_workspace.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_task_template"
+      ],
+      "writes": [
+        "s|fk|public.app_task_template.app_task_template_created_by_app_workspace_members_id_fkey",
+        "n|fk|public.app_task_template.app_task_template_created_by_app_workspace_members_id_fkey",
+        "e|fk|public.app_task_template.app_task_template_created_by_app_workspace_members_id_fkey",
+        "n|con|public.app_task_template.app_task_template_created_by_app_workspace_members_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_task_template",
+        "n|sch|public",
+        "n|tbl|public.app_workspace_members",
+        "n|sch|public",
+        "n|col|public.app_task_template.created_by",
+        "n|col|public.app_workspace_members.id",
+        "e|uniqueness|public.app_workspace_members.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_task_template",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "workspace_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "name",
+        "type": "varchar(100)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "title",
+        "type": "varchar(500)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "priority",
+        "type": "priority",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'none'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "labels",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "estimate",
+        "type": "varchar(20)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "subtasks",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "created_by",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "updated_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "task_template_workspace_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "task_template_created_by_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "created_by",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "app_task_template_workspace_id_app_workspace_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "workspace_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_workspace",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "app_task_template_created_by_app_workspace_members_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "created_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_workspace_members",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_task_template",
+        "name": "app_task_template_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

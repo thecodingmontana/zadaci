@@ -1,7 +1,7 @@
 import { applyQuick, parseQuick } from "@zadaci/shared/lib/quick-add";
 import { LabelPick } from "./label-pick";
 import { localDay } from "@zadaci/shared/lib/streak";
-import { useApolloClient, useQuery } from "@apollo/client/react";
+import { useApolloClient, useMutation, useQuery } from "@apollo/client/react";
 import {
 	createContext,
 	type FormEvent,
@@ -12,7 +12,13 @@ import {
 import { projectColor } from "#/components/projects/bits";
 import { Modal } from "#/components/q/modal";
 import { useModKey } from "#/components/shell/command-menu";
-import { SHELL, TASKS, type TaskItem } from "@zadaci/shared/graphql/operations";
+import {
+	DELETE_TASK_TEMPLATE,
+	SHELL,
+	TASK_TEMPLATES,
+	TASKS,
+	type TaskItem,
+} from "@zadaci/shared/graphql/operations";
 import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import { descriptionHtml, RECURS } from "@zadaci/shared/lib/tasks";
@@ -144,8 +150,31 @@ function TaskModal({
 		recur: null as string | null,
 		subtasks: [] as string[],
 		files: [] as File[],
+		templateId: null as string | null,
 	});
 	const [form, setForm] = useState(initial);
+	const templates =
+		useQuery(TASK_TEMPLATES, { variables: { slug } }).data?.workspace
+			?.taskTemplates ?? [];
+	const template = templates.find((t) => t.id === form.templateId);
+	const [deleteTemplate] = useMutation(DELETE_TASK_TEMPLATE, {
+		refetchQueries: ["TaskTemplates"],
+	});
+	// a template fills in what's still blank; its description and subtasks come from the server
+	const pickTemplate = (id: string) => {
+		const t = templates.find((x) => x.id === id);
+		setForm((f) =>
+			t
+				? {
+						...f,
+						templateId: t.id,
+						title: f.title.trim() ? f.title : t.title,
+						priority: t.priority,
+						labels: t.labels,
+					}
+				: { ...f, templateId: null },
+		);
+	};
 	const [more, setMore] = useState(false);
 	const [err, setErr] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -187,6 +216,7 @@ function TaskModal({
 				startDate: start,
 				labels: form.labels,
 				recur: form.recur,
+				templateId: form.templateId,
 			});
 			if (!task) return;
 			for (const name of form.subtasks)
@@ -205,7 +235,11 @@ function TaskModal({
 					});
 				}
 			}
-			if (form.subtasks.length || form.files.length)
+			if (
+				form.subtasks.length ||
+				form.files.length ||
+				template?.subtasks.length
+			)
 				await client.refetchQueries({ include: TASK_REFETCH });
 			if (more)
 				setForm({
@@ -329,6 +363,35 @@ function TaskModal({
 					/>
 				</div>
 				<div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+					{!!templates.length && (
+						<PickPopover
+							width={220}
+							trigger={chip(
+								"Template",
+								<>
+									<span
+										className="icon-[solar--documents-linear] size-[13px]"
+										aria-hidden="true"
+									/>
+									{template?.name ?? "Template"}
+								</>,
+								!template,
+							)}
+						>
+							<PickList
+								search="Find a template…"
+								items={[
+									{ id: "", name: "No template", on: !template },
+									...templates.map((t) => ({
+										id: t.id,
+										name: t.name,
+										on: t.id === form.templateId,
+									})),
+								]}
+								onPick={pickTemplate}
+							/>
+						</PickPopover>
+					)}
 					<ProjectPick
 						value={form.projectId}
 						projects={writable}
@@ -447,6 +510,41 @@ function TaskModal({
 				</div>
 				<div className="field">
 					<span className="label">Subtasks</span>
+					{template?.subtasks.map((s, i) => (
+						// oxlint-disable-next-line react/no-array-index-key -- the template's rows in order
+						<div key={`t${i}`} className="subt" style={{ padding: "0 4px" }}>
+							<span
+								className="icon-[solar--record-circle-linear] size-[13px]"
+								aria-hidden="true"
+							/>
+							<span className="s">{s}</span>
+							<span className="faint" style={{ fontSize: 11.5 }}>
+								from the template
+							</span>
+						</div>
+					))}
+					{template?.canDelete && (
+						<button
+							type="button"
+							className="btn btn-sm btn-ghost"
+							style={{ alignSelf: "flex-start" }}
+							onClick={() =>
+								toast
+									.promise(
+										deleteTemplate({ variables: { slug, id: template.id } }),
+										{
+											loading: "Deleting the template…",
+											success: `Template “${template.name}” deleted`,
+											error: "Couldn't delete the template",
+										},
+									)
+									.then(() => pickTemplate(""))
+									.catch(() => {})
+							}
+						>
+							Delete the “{template.name}” template
+						</button>
+					)}
 					{form.subtasks.map((s, i) => (
 						// oxlint-disable-next-line react/no-array-index-key -- draft rows in order
 						<div key={i} className="subt" style={{ padding: "0 4px" }}>

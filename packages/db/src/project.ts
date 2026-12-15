@@ -428,3 +428,39 @@ export const intake_form = pgTable(
 	},
 	(table) => [index("intake_form_member_id_idx").on(table.member_id)],
 );
+
+// Task templates (ZAD-166): a saved task ("Bug report") with its subtasks' names, for New task in
+// any of the workspace's projects
+export const task_template = pgTable(
+	"task_template",
+	{
+		id: varchar("id", { length: 16 })
+			.primaryKey()
+			.$defaultFn(() => generateNanoId()),
+		workspace_id: varchar("workspace_id", { length: 16 })
+			.notNull()
+			.references(() => workspace.id, { onDelete: "cascade" }),
+		name: varchar("name", { length: 100 }).notNull(),
+		title: varchar("title", { length: 500 }).notNull(),
+		description: text("description"),
+		priority: priority_enum("priority").default(PRIORITY.NONE).notNull(),
+		labels: text("labels")
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
+		estimate: varchar("estimate", { length: 20 }),
+		subtasks: jsonb("subtasks")
+			.$type<string[]>()
+			.notNull()
+			.default(sql`'[]'::jsonb`),
+		created_by: varchar("created_by", { length: 16 }).references(
+			() => workspace_members.id,
+			{ onDelete: "set null" },
+		),
+		...timestamps,
+	},
+	(table) => [
+		index("task_template_workspace_id_idx").on(table.workspace_id),
+		index("task_template_created_by_idx").on(table.created_by),
+	],
+);

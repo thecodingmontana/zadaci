@@ -5,7 +5,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner, Switch, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { CREATE_TASK, type TaskItem } from "@zadaci/shared/graphql/operations";
+import {
+	CREATE_TASK,
+	TASK_TEMPLATES,
+	type TaskItem,
+} from "@zadaci/shared/graphql/operations";
 import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import {
@@ -24,6 +28,7 @@ import { noOutline } from "@/workspace/task-bits";
 import { graphql } from "@/lib/api";
 import { addTaskOffline } from "@/lib/db";
 import { OFFLINE_NOTE, queueIfOffline } from "@/lib/outbox";
+import { useQuery } from "@/lib/query";
 import { useOwner } from "@/lib/use-data";
 import { useWorkspace } from "@/lib/workspaces";
 import { projectColor } from "@/workspace/parts";
@@ -98,8 +103,28 @@ export default function NewTask() {
 		recur: null as string | null,
 		subtasks: [] as string[],
 		files: [] as Picked[],
+		templateId: null as string | null,
 	});
 	const [form, setForm] = useState(initial);
+	const templates =
+		useQuery(TASK_TEMPLATES, slug ? { slug } : null).data?.workspace
+			?.taskTemplates ?? [];
+	const template = templates.find((t) => t.id === form.templateId);
+	// a template fills in what's still blank; its description and subtasks come from the server
+	const pickTemplate = (id: string) => {
+		const t = templates.find((x) => x.id === id);
+		setForm((f) =>
+			t
+				? {
+						...f,
+						templateId: t.id,
+						title: f.title.trim() ? f.title : t.title,
+						priority: t.priority,
+						labels: t.labels,
+					}
+				: { ...f, templateId: null },
+		);
+	};
 	const [more, setMore] = useState(false);
 	const [err, setErr] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -152,6 +177,7 @@ export default function NewTask() {
 						startDate: start,
 						labels: form.labels,
 						recur: form.recur,
+						templateId: form.templateId,
 					},
 				})
 			).createTask;
@@ -295,6 +321,33 @@ export default function NewTask() {
 					className={`${field} min-h-[76px] py-2.5 font-normal text-sm`}
 				/>
 				<View className="flex-row flex-wrap gap-1.5">
+					{!!templates.length && (
+						<PickPill
+							label="Template"
+							search="Find a template…"
+							pill={
+								<>
+									<Icon
+										name="solar:documents-linear"
+										size={13}
+										color={q.text2}
+									/>
+									<PillText empty={!template}>
+										{template?.name ?? "Template"}
+									</PillText>
+								</>
+							}
+							items={[
+								{ id: "", name: "No template", on: !template },
+								...templates.map((t) => ({
+									id: t.id,
+									name: t.name,
+									on: t.id === form.templateId,
+								})),
+							]}
+							onPick={pickTemplate}
+						/>
+					)}
 					<PickPill
 						label="Project"
 						search="Move to project…"
@@ -497,6 +550,21 @@ export default function NewTask() {
 
 				<View className="gap-1.5">
 					<Text className="font-medium text-sm text-foreground">Subtasks</Text>
+					{template?.subtasks.map((s, i) => (
+						<View
+							// oxlint-disable-next-line react/no-array-index-key -- the template's rows in order
+							key={`t${i}-${s}`}
+							className="flex-row items-center gap-2 px-1"
+						>
+							<Icon name="solar:record-circle-linear" size={13} color={muted} />
+							<Text className="flex-1 font-normal text-sm text-foreground">
+								{s}
+							</Text>
+							<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+								from the template
+							</Text>
+						</View>
+					))}
 					{form.subtasks.map((s, i) => (
 						<View
 							// oxlint-disable-next-line react/no-array-index-key -- draft rows in order
