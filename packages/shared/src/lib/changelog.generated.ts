@@ -5,6 +5,12 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-15",
 		kind: "new",
+		area: "app",
+		title: "Live updates over Supabase Realtime",
+	},
+	{
+		date: "2026-12-15",
+		kind: "new",
 		area: "website",
 		title: "Retry requests when the connection drops instead of failing",
 	},
