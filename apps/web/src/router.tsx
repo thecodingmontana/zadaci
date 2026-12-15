@@ -1,4 +1,6 @@
-import { HttpLink } from "@apollo/client";
+import { ApolloLink, HttpLink } from "@apollo/client";
+import { RetryLink } from "@apollo/client/link/retry";
+import { getMainDefinition } from "@apollo/client/utilities";
 import {
 	ApolloClient,
 	InMemoryCache,
@@ -7,6 +9,7 @@ import {
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { PageFailed, PageNotFound } from "#/components/states";
+import { shouldRetry } from "#/lib/retry";
 import { TAB_ID } from "@zadaci/shared/lib/tab";
 import { routeTree } from "./routeTree.gen";
 
@@ -43,7 +46,26 @@ export function getRouter() {
 				ChatMessage: { fields: { reactions: { merge: false } } },
 			},
 		}),
-		link: new HttpLink({ uri: "/api/graphql", fetch: graphqlFetch() }),
+		link: ApolloLink.from([
+			// a dropped connection doesn't fail the page or the edit: tried again until it's back
+			new RetryLink({
+				delay: { initial: 1000, max: 15_000, jitter: true },
+				attempts: {
+					max: Number.POSITIVE_INFINITY,
+					retryIf: (error, operation) => {
+						// on the server a page must render or fail now, never wait
+						if (typeof window === "undefined") return false;
+						const main = getMainDefinition(operation.query);
+						const isEdit =
+							main.kind === "OperationDefinition" &&
+							main.operation === "mutation";
+						const online = typeof navigator === "undefined" || navigator.onLine;
+						return shouldRetry(error, isEdit, online);
+					},
+				},
+			}),
+			new HttpLink({ uri: "/api/graphql", fetch: graphqlFetch() }),
+		]),
 		// opening a page shows what's cached at once, then asks the server too. Reading the cache
 		// alone (cache-first) left phones waiting forever on data the server-rendered page was
 		// still meant to hand over: skeletons that never filled and a page that never woke up
