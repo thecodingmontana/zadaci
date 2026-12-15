@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useSuspenseQuery } from "@apollo/client/react";
+import { bool, oneOf, search, str, type Search } from "#/lib/search";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { projectColor } from "#/components/projects/bits";
 import { Av } from "#/components/q/av";
 import { InboxSkeleton } from "#/components/shell/page-skeletons";
@@ -45,12 +45,14 @@ const TYPE_ICON: Record<string, string> = {
 	update: "icon-[solar--refresh-linear]",
 };
 
+const searchParams = search((s: Search) => ({
+	cat: oneOf(s.cat, ["all", "mention", "assign", "comment", "update"]),
+	unread: bool(s.unread),
+	sel: str(s.sel),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/inbox")({
-	validateSearch: z.object({
-		cat: z.enum(["all", "mention", "assign", "comment", "update"]).optional(),
-		unread: z.boolean().optional(),
-		sel: z.string().optional(),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: ({ context, params }) =>
 		prime(context.apolloClient, {

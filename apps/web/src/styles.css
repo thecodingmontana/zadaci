@@ -36,6 +36,7 @@
 @plugin "@iconify/tailwind4";
 /* the shared package names icons too (onboarding choices, team icons): scan it, or they're never drawn */
 @source "../../../packages/shared/src";
+@import "./logos.css";
 
 @custom-variant dark (&:is(.dark *));
 

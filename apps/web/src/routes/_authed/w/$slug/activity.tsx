@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { oneOf, search, str, type Search } from "#/lib/search";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { ActivityItem } from "#/components/activity/activity-item";
 import { Select } from "#/components/settings/ui";
 import { ActivitySkeleton } from "#/components/shell/page-skeletons";
@@ -18,11 +18,13 @@ const FILTERS = [
 	["projects", "Projects"],
 ] as const;
 
+const searchParams = search((s: Search) => ({
+	filter: oneOf(s.filter, ["all", "status", "comments", "projects"]),
+	who: str(s.who),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/activity")({
-	validateSearch: z.object({
-		filter: z.enum(["all", "status", "comments", "projects"]).optional(),
-		who: z.string().optional(),
-	}),
+	validateSearch: searchParams,
 	loaderDeps: ({ search }) => search,
 	shouldReload: reloadOnEnter,
 	loader: ({ context, params, deps }) =>

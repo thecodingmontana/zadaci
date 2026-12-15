@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { search, str, type Search } from "#/lib/search";
 import { type FormEvent, useState } from "react";
-import { z } from "zod";
 import { AuthShell } from "#/components/auth/auth-shell";
 import { PasskeySignInButton } from "#/components/auth/passkey-buttons";
 import { TotpInput } from "#/components/auth/totp-input";
@@ -11,9 +11,11 @@ import { NOINDEX } from "@zadaci/shared/lib/seo";
 import { getSession } from "#/lib/session";
 import { toast } from "#/lib/toast";
 
+const searchParams = search((s: Search) => ({ methods: str(s.methods) }));
+
 export const Route = createFileRoute("/auth/two-factor/")({
 	// Set by the Google-callback hook: which second steps this account has.
-	validateSearch: z.object({ methods: z.string().optional() }),
+	validateSearch: searchParams,
 	beforeLoad: async () => {
 		if (await getSession()) throw redirect({ to: "/workspace" });
 	},

@@ -11,6 +11,7 @@
 		"build": "vite build",
 		"preview": "vite preview",
 		"generate-routes": "tsr generate",
+		"logos": "node scripts/logos.mjs",
 		"typecheck": "tsc --noEmit",
 		"test": "node --import tsx --test 'src/**/*.test.ts'"
 	},

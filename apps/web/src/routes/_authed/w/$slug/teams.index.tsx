@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { bool, search, type Search } from "#/lib/search";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { z } from "zod";
 import { AvStack } from "#/components/q/av";
 import { TeamsGrid } from "#/components/settings/workspace-group";
 import { TeamsSkeleton } from "#/components/shell/page-skeletons";
@@ -13,9 +13,11 @@ import { wsTitle } from "@zadaci/shared/lib/seo";
 
 // Ported from the reference app's Teams page.
 
+const searchParams = search((s: Search) => ({ new: bool(s.new) }));
+
 export const Route = createFileRoute("/_authed/w/$slug/teams/")({
 	// ?new opens "New team" (the sidebar's add button)
-	validateSearch: z.object({ new: z.boolean().optional() }),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const [{ data }] = await Promise.all([

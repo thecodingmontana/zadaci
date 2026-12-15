@@ -1,6 +1,6 @@
 import { useMutation, useSuspenseQuery } from "@apollo/client/react";
+import { oneOf, search, type Search } from "#/lib/search";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { Av } from "#/components/q/av";
 import { NotificationsSkeleton } from "#/components/shell/page-skeletons";
 import {
@@ -17,8 +17,12 @@ import { cn } from "@zadaci/shared/lib/utils";
 
 // Ported from the reference app's Notifications page.
 
+const searchParams = search((s: Search) => ({
+	filter: oneOf(s.filter, ["all", "unread"]),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/notifications")({
-	validateSearch: z.object({ filter: z.enum(["all", "unread"]).optional() }),
+	validateSearch: searchParams,
 	loaderDeps: ({ search }) => search,
 	shouldReload: reloadOnEnter,
 	loader: ({ context, params, deps }) =>

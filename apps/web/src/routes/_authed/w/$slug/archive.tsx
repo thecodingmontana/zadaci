@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useSuspenseQuery } from "@apollo/client/react";
+import { oneOf, search, type Search } from "#/lib/search";
 import {
 	createFileRoute,
 	notFound,
@@ -6,7 +7,6 @@ import {
 	useRouter,
 } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { z } from "zod";
 import { PIcon } from "#/components/projects/bits";
 import { ConfirmModal } from "#/components/q/confirm";
 import { StatusIcon } from "#/components/q/status-icon";
@@ -33,8 +33,12 @@ import { cn } from "@zadaci/shared/lib/utils";
 
 const REFETCH = { refetchQueries: PROJECT_REFETCH };
 
+const searchParams = search((s: Search) => ({
+	tab: oneOf(s.tab, ["tasks", "projects"]),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/archive")({
-	validateSearch: z.object({ tab: z.enum(["tasks", "projects"]).optional() }),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const { data } = await prime(context.apolloClient, {

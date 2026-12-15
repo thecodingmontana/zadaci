@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@apollo/client/react";
+import { bool, oneOf, search, str, strs, type Search } from "#/lib/search";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { z } from "zod";
 import {
 	BookmarkCard,
 	BookmarkRow,
@@ -54,17 +54,19 @@ const sameTag = (t: string) => t.toLowerCase();
 const hasTag = (tags: string[], t: string) =>
 	tags.some((x) => sameTag(x) === sameTag(t));
 
+const searchParams = search((s: Search) => ({
+	c: str(s.c),
+	q: str(s.q),
+	kind: oneOf(s.kind, ["article", "document", "video"]),
+	tags: strs(s.tags),
+	fav: bool(s.fav),
+	archived: bool(s.archived),
+	sort: oneOf(s.sort, ["newest", "oldest", "az", "za"]),
+	view: oneOf(s.view, ["grid", "list"]),
+}));
+
 export const Route = createFileRoute("/_authed/w/$slug/bookmarks")({
-	validateSearch: z.object({
-		c: z.string().optional().catch(undefined),
-		q: z.string().optional().catch(undefined),
-		kind: z.enum(["article", "document", "video"]).optional().catch(undefined),
-		tags: z.array(z.string()).optional().catch(undefined),
-		fav: z.boolean().optional().catch(undefined),
-		archived: z.boolean().optional().catch(undefined),
-		sort: z.enum(["newest", "oldest", "az", "za"]).optional().catch(undefined),
-		view: z.enum(["grid", "list"]).optional().catch(undefined),
-	}),
+	validateSearch: searchParams,
 	shouldReload: reloadOnEnter,
 	loader: async ({ context, params }) => {
 		const [list] = await Promise.all([

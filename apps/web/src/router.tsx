@@ -19,7 +19,7 @@ const graphqlFetch = createIsomorphicFn()
 		(): typeof fetch =>
 			(async (_input: RequestInfo | URL, init?: RequestInit) => {
 				const [{ apiUrl }, { getRequestHeaders }] = await Promise.all([
-					import("#/lib/session"),
+					import("#/lib/api-url"),
 					import("@tanstack/react-start/server"),
 				]);
 				const headers = new Headers(init?.headers);
