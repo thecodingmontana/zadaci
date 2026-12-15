@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-15",
 		kind: "faster",
 		area: "website",
+		title: "Brand logos as files, no zod in the first load",
+	},
+	{
+		date: "2026-12-15",
+		kind: "faster",
+		area: "website",
 		title: "Smaller first load",
 	},
 	{
