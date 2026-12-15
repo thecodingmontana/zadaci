@@ -4,6 +4,13 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-15",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Keep private tasks and bookmarks out of automation notices and import counts",
+	},
+	{
+		date: "2026-12-15",
 		kind: "faster",
 		area: "everywhere",
 		title: "Index intake_form.member_id and task_email.project_id",
