@@ -116,8 +116,7 @@ function FavoritesPage() {
 											pj.members.filter((m) => m.id === id),
 										)}
 										menu={
-											// keeps the menu click from opening the project
-											// only stops propagation; the trigger handles keys
+											// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keeps the menu click from opening the project
 											<span onClick={(e) => e.stopPropagation()}>
 												<ProjectMenu
 													slug={slug}

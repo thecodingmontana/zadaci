@@ -28,8 +28,7 @@ export function ProjectCard({
 	const navigate = useNavigate();
 	const pct = progressOf(s);
 	return (
-		// the title link is the keyboard target; the card is a bigger click area
-		// same as above
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the title link is the keyboard target; the card is a bigger click area
 		<div
 			className="pcard"
 			onClick={() =>

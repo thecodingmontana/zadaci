@@ -50,8 +50,7 @@ export function AssistantPanel({
 	return (
 		<>
 			{full && (
-				// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the scrim is a mouse shortcut; Esc and the button also shrink it
-				// oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- same as above
+				// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the scrim is a mouse shortcut; Esc and the button also shrink it
 				<div
 					className="drawer-scrim full enter"
 					onClick={() => setFull(false)}

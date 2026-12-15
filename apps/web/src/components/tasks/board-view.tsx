@@ -572,8 +572,7 @@ function Card({
 				)}
 			</div>
 			{editable && (
-				// keeps hover actions from opening the card
-				// same as above
+				// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keeps hover actions from opening the card
 				<div className="hacts" onClick={stop}>
 					<button
 						type="button"

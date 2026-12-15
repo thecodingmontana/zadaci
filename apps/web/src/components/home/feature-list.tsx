@@ -36,6 +36,7 @@ export function FeatureList({
 	};
 
 	return (
+		// oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- arrow keys move between the rows' buttons
 		<ul
 			ref={list}
 			className="grid border-t border-(color:--q-divider)"

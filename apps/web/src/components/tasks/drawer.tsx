@@ -92,8 +92,7 @@ export function TaskDrawer({
 	return (
 		<>
 			{full && (
-				// the scrim is a mouse shortcut; Esc and the close button also close
-				// same as above
+				// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the scrim is a mouse shortcut; Esc and the close button also close
 				<div
 					className={cn("drawer-scrim full enter", leaving && "leaving")}
 					onClick={onClose}

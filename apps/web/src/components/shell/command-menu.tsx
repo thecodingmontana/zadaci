@@ -853,7 +853,7 @@ function PaletteDialog({
 									{g.items.map((it) => {
 										const i = idx++;
 										return (
-											// keyboard selection is handled on the combobox input (arrows + Enter)
+											// oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- keyboard selection is handled on the combobox input (arrows + Enter)
 											<div
 												key={it.id}
 												id={`pi-${i}`}

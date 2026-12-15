@@ -111,7 +111,7 @@ export function PickList({
 		(it) => !q || it.name.toLowerCase().includes(q.toLowerCase()),
 	);
 	return (
-		// arrow-key handling for the option list
+		// oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- arrow-key handling for the option list
 		<div onKeyDown={onListKey}>
 			{search && (
 				<div className="pin">
