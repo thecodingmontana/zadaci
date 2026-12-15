@@ -5,6 +5,7 @@ import { db, tables } from "@zadaci/db";
 import { actingAs, gql } from "./github-sync.server";
 import { env } from "../env";
 import { recordError } from "./ops.server";
+import { takeAllowance } from "./rate-limit.server";
 
 // Email to task (ZAD-154): each person gets an address per project; mail sent there becomes a task
 // in that project, made as them (so their access applies), subject → title, text → description.
@@ -74,6 +75,14 @@ export async function tasksFromEmail(to: string[], email: ReceivedEmail) {
 				),
 			);
 		if (!row) continue;
+		// the address gets around (CC lines, forwards): a flood can't fill the project with tasks
+		if (!(await takeAllowance(`inbound-email:${token}`, 1, 50, 60 * 60_000))) {
+			await recordError(
+				"inbound-email",
+				`email to ${token} over the hourly limit`,
+			);
+			continue;
+		}
 		const ctx = await actingAs({ linker: row.userId, slug: row.slug });
 		if (!ctx) continue;
 		// Resend retries an event (a timeout, an error on another address): one task per address

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, eq, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { STATUS } from "@zadaci/db/enums";
+import { projectScope } from "../graphql/schema.server";
 import { MCP_RESOURCE } from "./auth";
 
 // Calendar feed (ZAD-156): a private .ics link per person per workspace that Google, Apple and
@@ -37,6 +38,9 @@ export async function calendarIcs(token: string) {
 	const [feed] = await db
 		.select({
 			memberId: tables.calendar_feed.member_id,
+			role: tables.workspace_members.role,
+			workspaceId: tables.workspace.id,
+			settings: tables.workspace.settings,
 			slug: tables.workspace.slug,
 			name: tables.workspace.name,
 		})
@@ -78,6 +82,16 @@ export async function calendarIcs(token: string) {
 				isNull(t.deleted_at),
 				isNull(t.archived_at),
 				isNull(tables.project.deleted_at),
+				// still assigned in a project they were taken off (or that went private): left out
+				projectScope(
+					{
+						id: feed.workspaceId,
+						role: feed.role,
+						memberId: feed.memberId,
+						settings: feed.settings,
+					},
+					t.project_id,
+				),
 			),
 		)
 		.orderBy(asc(t.due_date))

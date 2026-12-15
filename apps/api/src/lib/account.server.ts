@@ -1,6 +1,7 @@
 import { createError } from "evlog";
+import { projectScope } from "../graphql/schema.server";
 import { disconnectGitHubAccount } from "./github-connect.server";
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { USER_ROLE } from "@zadaci/db/enums";
 import { docToMarkdown } from "@zadaci/shared/lib/export";
@@ -19,6 +20,7 @@ async function memberships(userId: string) {
 			memberId: tables.workspace_members.id,
 			role: tables.workspace_members.role,
 			workspaceId: tables.workspace.id,
+			settings: tables.workspace.settings,
 			name: tables.workspace.name,
 		})
 		.from(tables.workspace_members)
@@ -191,7 +193,23 @@ export async function exportAccount(userId: string) {
 				)
 				.where(
 					and(
-						inArray(tables.task_assignees.member_id, any),
+						// in each workspace, only tasks in projects they can still see
+						or(
+							...mine.map((m) =>
+								and(
+									eq(tables.task_assignees.member_id, m.memberId),
+									projectScope(
+										{
+											id: m.workspaceId,
+											role: m.role,
+											memberId: m.memberId,
+											settings: m.settings,
+										},
+										tables.task.project_id,
+									),
+								),
+							),
+						) ?? sql`false`,
 						isNull(tables.task_assignees.deleted_at),
 						isNull(tables.task.deleted_at),
 					),

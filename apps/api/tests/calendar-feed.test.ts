@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import { handlers } from "../src/routes/api/calendar";
-import { cleanup, gql, makeUser, makeWorkspace } from "./helpers";
+import { cleanup, gql, join, makeUser, makeWorkspace } from "./helpers";
 
 after(cleanup);
 
@@ -77,4 +77,39 @@ test("calendar feed: a private .ics of the viewer's open tasks with due dates", 
 		.set({ deleted_at: new Date() })
 		.where(eq(tables.workspace_members.id, ws.memberId));
 	assert.equal((await get(ws.calendarFeed)).status, 404);
+});
+
+test("calendar feed: tasks in a project the person can no longer see drop off", async () => {
+	const owner = await makeUser("owner");
+	const amina = await makeUser("amina");
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await join(amina, inviteCode);
+	const Q = `query($s: String!) { workspace(slug: $s) { memberId calendarFeed tasks { id projectId } } }`;
+	const ws = (await gql(amina, Q, { s: slug })).data?.workspace;
+	const [task] = ws.tasks;
+	await db
+		.update(tables.task)
+		.set({ due_date: new Date("2026-12-24T00:00:00Z") })
+		.where(eq(tables.task.id, task.id));
+	await db
+		.insert(tables.task_assignees)
+		.values({
+			task_id: task.id,
+			member_id: ws.memberId,
+			assigned_at: new Date(),
+		})
+		.onConflictDoNothing();
+	const feed = async () => (await get(ws.calendarFeed)).text();
+	assert.match(
+		await feed(),
+		new RegExp(task.id),
+		"a workspace project: in the feed",
+	);
+
+	// the project goes private without her: still assigned, but out of her feed
+	await db
+		.update(tables.project)
+		.set({ access: "private" as never })
+		.where(eq(tables.project.id, task.projectId));
+	assert.doesNotMatch(await feed(), new RegExp(task.id));
 });
