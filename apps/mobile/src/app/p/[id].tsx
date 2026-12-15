@@ -26,6 +26,7 @@ import { useWorkspace } from "@/lib/workspaces";
 import { ProjectActivity } from "@/project/activity";
 import { ProjectEditSheet, ShareSheet } from "@/project/edit";
 import { FilesView } from "@/project/files";
+import { AutomationsSheet } from "@/project/automations";
 import { GitHubSheet } from "@/project/github";
 import { ProjectMenu } from "@/project/menu";
 import { type ProjectChange, ProjectOverview } from "@/project/overview";
@@ -62,6 +63,7 @@ export default function ProjectPage() {
 	const [sharing, setSharing] = useState(false);
 	const [menu, setMenu] = useState(false);
 	const [github, setGithub] = useState(false);
+	const [automating, setAutomating] = useState(false);
 	const page = useQuery(PROJECT_PAGE, slug ? { slug, projectId: id } : null);
 	const feed = useQuery(
 		ACTIVITY,
@@ -357,7 +359,15 @@ export default function ProjectPage() {
 					onEdit={() => setEditing(true)}
 					onShare={() => setSharing(true)}
 					onGitHub={() => setGithub(true)}
+					onAutomations={() => setAutomating(true)}
 					onClose={() => setMenu(false)}
+				/>
+			)}
+			{project && automating && slug && (
+				<AutomationsSheet
+					slug={slug}
+					projectId={project.id}
+					onClose={() => setAutomating(false)}
 				/>
 			)}
 			{project && github && slug && (
