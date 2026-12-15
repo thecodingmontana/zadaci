@@ -17,44 +17,17 @@ import {
 	PIN_CHAT_MESSAGE,
 	REACT_TO_CHAT_MESSAGE,
 	SEND_CHAT_MESSAGE,
-	CHAT_UPLOAD,
-	type ChatAttachment,
 } from "@zadaci/shared/graphql/chat-operations";
-import { graphql } from "@/lib/api";
-import { sendOrQueue } from "@/lib/outbox";
-import { sendToSlot } from "@/lib/upload";
+import { graphql, OFFLINE } from "@/lib/api";
+import { queueOp, sendOrQueue } from "@/lib/outbox";
+import { keepFile, uploadChatFiles } from "@/lib/upload";
 import { build, byId, memo, source } from "@/lib/db";
 
 // Chat as local collections (lib/db.ts): the workspace's conversations, and each conversation's
 // messages (or a thread's replies). Sending, editing, deleting, reacting, starring, pinning and
 // reading show at once and are put back by themselves if the server refuses.
 
-/** Files picked for a message still being sent, by their address on the phone: the web preview's
- * picker hands over a Blob that the upload needs. */
-export const pickedFiles = new Map<string, { uri: string; file?: Blob }>();
-
-/** A message's files, each one still on the phone uploaded first (as the website's outbox). */
-async function uploaded(
-	slug: string,
-	channelId: string,
-	files: ChatAttachment[],
-) {
-	return Promise.all(
-		files.map(async (a) => {
-			if (/^https?:/.test(a.url)) return a;
-			const { chatUpload: slot } = await graphql(CHAT_UPLOAD, {
-				slug,
-				channelId,
-				file: !a.type.startsWith("image/"),
-			});
-			const res = await sendToSlot(
-				slot,
-				pickedFiles.get(a.url) ?? { uri: a.url },
-			);
-			return { ...a, url: res.secure_url, size: res.bytes ?? a.size };
-		}),
-	);
-}
+export { pickedFiles } from "@/lib/upload";
 
 /** How many messages the server sends at a time (graphql/chat.server.ts). */
 export const PAGE = 50;
@@ -157,21 +130,53 @@ function messagesSet(
 			transaction,
 		}: InsertMutationFnParams<ChatMessage, string>) => {
 			let queued = false;
-			for (const { modified: m } of transaction.mutations)
-				queued =
-					(await sendOrQueue(owner, SEND_CHAT_MESSAGE, {
-						slug,
-						channelId,
-						parentId,
-						body: m.body,
-						attachments: (await uploaded(slug, channelId, m.attachments)).map(
-							({ seconds, ...a }) => (seconds == null ? a : { ...a, seconds }),
+			for (const { modified: m } of transaction.mutations) {
+				const vars = {
+					slug,
+					channelId,
+					parentId,
+					body: m.body,
+					attachments: m.attachments.map(({ seconds, ...a }) =>
+						seconds == null ? a : { ...a, seconds },
+					),
+					mentionIds: m.mentions,
+					shares: m.shares,
+					// the server keeps it, so a retried send doesn't post twice
+					clientId: m.id,
+				};
+				try {
+					const ready = {
+						...vars,
+						attachments: await uploadChatFiles(
+							slug,
+							channelId,
+							vars.attachments,
 						),
-						mentionIds: m.mentions,
-						shares: m.shares,
-						// the server keeps it, so a retried send doesn't post twice
-						clientId: m.id,
-					})) === "queued" || queued;
+					};
+					queued =
+						(await sendOrQueue(owner, SEND_CHAT_MESSAGE, ready)) === "queued" ||
+						queued;
+				} catch (error) {
+					if ((error as Error).message !== OFFLINE) throw error;
+					// offline with files: copies are kept, uploaded when the message goes
+					await queueOp(
+						owner,
+						{
+							query: SEND_CHAT_MESSAGE.loc?.source.body ?? "",
+							variables: {
+								...vars,
+								attachments: vars.attachments.map((f) =>
+									/^https?:/.test(f.url)
+										? f
+										: { ...f, url: keepFile(f.url, f.name) },
+								),
+							},
+						},
+						{ prepare: "chat-files" },
+					);
+					queued = true;
+				}
+			}
 			if (queued) return keep(transaction.mutations);
 			await settle();
 		},

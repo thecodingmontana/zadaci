@@ -5,18 +5,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { Button, Spinner, Switch, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import {
-	ADD_ATTACHMENT,
-	ATTACHMENT_UPLOAD,
-	CREATE_TASK,
-	type TaskItem,
-} from "@zadaci/shared/graphql/operations";
-import {
-	FILE_TYPES,
-	fileKind,
-	fmtSize,
-	maxUpload,
-} from "@zadaci/shared/lib/files";
+import { CREATE_TASK, type TaskItem } from "@zadaci/shared/graphql/operations";
+import { FILE_TYPES, fileKind, fmtSize } from "@zadaci/shared/lib/files";
 import { hasRight } from "@zadaci/shared/lib/permissions";
 import {
 	descriptionHtml,
@@ -50,7 +40,7 @@ import {
 	useQ,
 } from "@/workspace/task-bits";
 import { useTasks } from "@/workspace/tasks";
-import { uploadable } from "@/lib/upload";
+import { attachToTask } from "@/lib/upload";
 
 type Picked = DocumentPicker.DocumentPickerAsset;
 
@@ -130,37 +120,6 @@ export default function NewTask() {
 		(id) => members.find((m) => m.id === id) ?? [],
 	);
 
-	async function upload(taskId: string, file: Picked) {
-		if (!slug) return;
-		const max = maxUpload(file.mimeType ?? "");
-		if ((file.size ?? 0) > max)
-			throw new Error(
-				`${file.name} is over ${max / 1024 / 1024} MB, the limit for this kind of file`,
-			);
-		const { attachmentUpload: slot } = await graphql(ATTACHMENT_UPLOAD, {
-			slug,
-			taskId,
-		});
-		const body = new FormData();
-		body.append("file", uploadable(file));
-		body.append("api_key", slot.apiKey);
-		body.append("timestamp", String(slot.timestamp));
-		body.append("signature", slot.signature);
-		body.append("public_id", slot.publicId);
-		body.append("folder", slot.folder);
-		const res = await fetch(slot.url, { method: "POST", body });
-		if (!res.ok) throw new Error("Upload failed");
-		const sent = (await res.json()) as { secure_url: string; bytes: number };
-		await graphql(ADD_ATTACHMENT, {
-			slug,
-			taskId,
-			name: file.name,
-			url: sent.secure_url,
-			mime: file.mimeType ?? null,
-			size: sent.bytes,
-		});
-	}
-
 	async function submit() {
 		// a token typed last (no space after it yet) counts too
 		const typed = parseQuick(`${form.title} `, quick);
@@ -229,9 +188,9 @@ export default function NewTask() {
 				if (!(await queueIfOffline(owner, e)))
 					toast.error("Couldn't add the task", { desc: e.message });
 			});
-		// shortcut: files aren't kept offline (they can be big), add them from the task once online
+		// offline (or a task made offline): kept on the phone, uploaded once there's a connection
 		for (const file of form.files)
-			await upload(task.id, file).catch((e: Error) =>
+			await attachToTask(owner, slug, task.id, file).catch((e: Error) =>
 				toast.error(`Couldn't upload ${file.name}`, { desc: e.message }),
 			);
 		setBusy(false);
