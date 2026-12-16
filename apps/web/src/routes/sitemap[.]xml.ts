@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CHANGES } from "@zadaci/shared/lib/changelog";
+import { CHANGES } from "@zadaci/shared/lib/changelog.generated";
 import { SITE_URL } from "@zadaci/shared/lib/seo";
 
 // lastmod is the hint search engines use; the landing page changes with each release

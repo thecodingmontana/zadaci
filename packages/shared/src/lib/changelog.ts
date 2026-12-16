@@ -7,8 +7,6 @@ export type Change = {
 	title: string;
 };
 
-export { CHANGES } from "./changelog.generated";
-
 export const KIND_LABEL: Record<Change["kind"], string> = {
 	new: "New",
 	fixed: "Fixed",
