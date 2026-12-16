@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
 	AREA_LABEL,
-	CHANGES,
 	type Change,
 	changesByDay,
 	DAY_PREVIEW,
@@ -12,6 +11,7 @@ import {
 	KIND_ICON,
 	KIND_LABEL,
 } from "@zadaci/shared/lib/changelog";
+import { CHANGES } from "@zadaci/shared/lib/changelog.generated";
 import { Icon, iconOf } from "@/icons";
 import { SettingsPage } from "@/settings/ui";
 

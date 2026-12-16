@@ -1,4 +1,4 @@
-import { avatarColor } from "@zadaci/shared/lib/preferences";
+import { avatarColor } from "@zadaci/shared/lib/avatar";
 import { cn } from "@zadaci/shared/lib/utils";
 import { frameColors } from "@zadaci/shared/lib/xp";
 

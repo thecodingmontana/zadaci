@@ -1,9 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import {
-	AREA_LABEL,
-	CHANGES,
-	fmtChangeDay,
-} from "@zadaci/shared/lib/changelog";
+import { AREA_LABEL, fmtChangeDay } from "@zadaci/shared/lib/changelog";
+import { LATEST_FEATURES } from "@zadaci/shared/lib/changelog-latest.generated";
 import { REPO_URL } from "#/components/shell/credits";
 import { ZadaciLogo } from "#/components/zadaci-logo";
 import { BTN_LG } from "./hero";
@@ -11,9 +8,6 @@ import { Reveal, RiseLines } from "./reveal";
 import { StarButton } from "./star-button";
 
 const YEAR = new Date().getFullYear();
-
-// the four newest features from the changelog (pnpm changelog writes it from the commit log)
-const LATEST = CHANGES.filter((c) => c.kind === "new").slice(0, 4);
 
 const X_URL = "https://x.com/codewithmontana";
 
@@ -40,7 +34,7 @@ export function Changelog() {
 					</Link>
 				</div>
 				<ol className="mt-8 grid gap-px overflow-hidden rounded-xl border border-(color:--q-border) bg-(--q-border) sm:grid-cols-2 lg:grid-cols-4">
-					{LATEST.map((c, i) => (
+					{LATEST_FEATURES.map((c, i) => (
 						<Reveal
 							as="li"
 							key={c.title}

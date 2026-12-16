@@ -4,7 +4,6 @@ import { LandingFooter } from "#/components/home/closing";
 import { LandingNav } from "#/components/home/landing-nav";
 import {
 	AREA_LABEL,
-	CHANGES,
 	type Change,
 	changesByDay,
 	DAY_PREVIEW,
@@ -13,6 +12,7 @@ import {
 	KIND_ICON,
 	KIND_LABEL,
 } from "@zadaci/shared/lib/changelog";
+import { CHANGES } from "@zadaci/shared/lib/changelog.generated";
 import { pageHead } from "@zadaci/shared/lib/seo";
 
 export const Route = createFileRoute("/changelog")({
