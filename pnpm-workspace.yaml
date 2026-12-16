@@ -73,7 +73,7 @@ minimumReleaseAgeExclude:
   - "@tanstack/start-server-core@1.169.43"
   - evlog@2.38.0
   - "@expo/ui@58.1.1"
-  - expo-widgets@58.0.32
+  - expo-widgets@58.0.33
 permissions:
   "@apollo/client":
     skills: true
@@ -108,4 +108,4 @@ peerDependencyRules:
     "@tiptap/extension-mathematics>katex": "0.19"
 patchedDependencies:
   expo-notifications@58.1.11: patches/expo-notifications@58.1.11.patch
-  expo-widgets@58.0.32: patches/expo-widgets@58.0.32.patch
+  expo-widgets@58.0.33: patches/expo-widgets@58.0.33.patch

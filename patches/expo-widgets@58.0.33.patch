@@ -1,16 +1,8 @@
 diff --git a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
-index b0b6479c2292763fd18eaee78b5e8d2dc4234493..2d3e83e1e6d2a7bd4bdf82d7b8cf7182ea703b23 100644
+index 7bb4cd5..c9bb5b4 100644
 --- a/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
 +++ b/android/src/main/java/expo/modules/widgets/WidgetInteractionAction.kt
-@@ -5,6 +5,7 @@ import android.content.Intent
- import android.net.Uri
- import androidx.glance.action.Action
- import androidx.glance.appwidget.action.actionSendBroadcast
-+import androidx.glance.appwidget.action.actionStartActivity
- import expo.modules.widgets.notifications.ExpoWidgetsNotificationReceiver
- 
- internal const val WIDGET_INTERACTION_ACTION = "expo.modules.widgets.ACTION_WIDGET_INTERACTION"
-@@ -27,6 +28,14 @@ internal data class WidgetInteraction(
+@@ -28,6 +28,14 @@ internal data class WidgetInteraction(
  )
  
  internal fun WidgetInteraction.toGlanceAction(context: Context): Action {
