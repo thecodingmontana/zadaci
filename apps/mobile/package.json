@@ -21,7 +21,7 @@
 		"@sentry/react-native": "~8.28.1",
 		"@supabase/realtime-js": "catalog:",
 		"@tanstack/ai-client": "^1.5.0",
-		"@tanstack/expo-db-sqlite-persistence": "1.0.0-rc.1.7",
+		"@tanstack/expo-db-sqlite-persistence": "1.0.0-rc.1.8",
 		"@tanstack/query-core": "^5.108.7",
 		"@tanstack/query-db-collection": "1.5.4",
 		"@tanstack/react-db": "1.0.0-rc.1.8",
