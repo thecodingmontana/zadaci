@@ -1,5 +1,5 @@
 import { Button, Spinner, useThemeColor } from "heroui-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
@@ -51,9 +51,7 @@ export function AutomationsSheet({
 	const [rules, setRules] = useState<Rule[] | null>(null);
 	const [busy, setBusy] = useState(false);
 	// edit a copy of what's saved (from the phone at once, then the server)
-	useEffect(() => {
-		if (saved && !rules) setRules(saved as Rule[]);
-	}, [saved, rules]);
+	if (saved && !rules) setRules(saved as Rule[]);
 
 	const statuses: readonly Option[] = TASK_STATUSES;
 	const triggerOptions = (t: Trigger): readonly Option[] =>

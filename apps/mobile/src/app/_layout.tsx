@@ -11,7 +11,7 @@ import {
 } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, Spinner, useThemeColor } from "heroui-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	Pressable,
 	ScrollView,
@@ -186,12 +186,12 @@ function Gate() {
 	// offline or on a slow connection that wait is what kept the spinner up
 	const starting = (session.isPending && !session.data) || seen === undefined;
 	const [started, setStarted] = useState(false);
+	if (!starting && !started) setStarted(true);
+	// the code screen opens once, as soon as the app has started
+	const sentToCode = useRef(false);
 	useEffect(() => {
-		if (!starting) setStarted(true);
-	}, [starting]);
-	useEffect(() => {
-		if (!started || !codeFor) return;
-		setCodeFor(null);
+		if (!started || !codeFor || sentToCode.current) return;
+		sentToCode.current = true;
 		// on top of sign-in, so back still goes there
 		if (!session.data)
 			router.push({ pathname: "/verify", params: { email: codeFor } });

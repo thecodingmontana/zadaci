@@ -24,8 +24,9 @@ import { NoteMenu } from "./notes-tree";
 // The note's controls in the top bar, like Notion's: when it was edited (a spinner while
 // saving), who can see it, a star, and the page menu.
 
+// a save newer than the ticking clock counts as just now
 const edited = (iso: string, now: number) =>
-	`Edited ${ago(iso, new Date(now))}`;
+	`Edited ${ago(iso, new Date(Math.max(now, Date.parse(iso))))}`;
 
 export function NoteActions({
 	slug,
@@ -50,8 +51,6 @@ export function NoteActions({
 		const id = setInterval(() => setNow(Date.now()), 30_000);
 		return () => clearInterval(id);
 	}, []);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- a fresh save restarts the clock
-	useEffect(() => setNow(Date.now()), [note.updatedAt]);
 
 	const [updateNote] = useMutation(UPDATE_NOTE);
 	const client = useApolloClient();

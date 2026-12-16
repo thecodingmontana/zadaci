@@ -1,16 +1,15 @@
 import { useQuery } from "@apollo/client/react";
-import { useEffect, useState } from "react";
 import { MY_WEEK } from "@zadaci/shared/graphql/operations";
 import { weekLines } from "@zadaci/shared/lib/badges";
 import { localDay } from "@zadaci/shared/lib/streak";
 import { useStored } from "#/lib/stored";
+import { useClientValue } from "#/lib/client-value";
 
 /** Monday's "Your week" on Home: what you got done last week, until you close it. */
 export function WeekCard({ slug }: { slug: string }) {
 	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-	// read after mount: the server doesn't know the person's weekday
-	const [monday, setMonday] = useState(false);
-	useEffect(() => setMonday(new Date().getDay() === 1), []);
+	// the server doesn't know the person's weekday
+	const monday = useClientValue(() => new Date().getDay() === 1, false);
 	const [closed, setClosed] = useStored(`week-closed:${slug}`, "");
 	const today = localDay(tz);
 	const { data } = useQuery(MY_WEEK, {

@@ -30,6 +30,7 @@ import {
 } from "@zadaci/shared/lib/onboarding";
 import { copy, toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
+import { useClientValue } from "#/lib/client-value";
 
 export const Route = createFileRoute("/_authed/onboarding")({
 	loader: async ({ context }) => {
@@ -86,13 +87,21 @@ function Onboarding() {
 
 	// where you got to, kept in this browser so leaving and coming back picks up there
 	const draftKey = `zadaci:onboarding:${user.id}`;
-	const [restored, setRestored] = useState(false);
-	// read after mount (the server has no storage)
-	useEffect(() => {
+	// undefined until the browser has read it (the server has no storage)
+	const saved = useClientValue<string | null | undefined>(() => {
 		try {
-			const d = JSON.parse(
-				localStorage.getItem(draftKey) ?? "null",
-			) as Draft | null;
+			return localStorage.getItem(draftKey);
+		} catch {
+			return null;
+		}
+	}, undefined);
+	// put back once per account, as soon as it's read
+	const [restoredFor, setRestoredFor] = useState<string | null>(null);
+	const restored = restoredFor === draftKey;
+	if (!restored && saved !== undefined) {
+		setRestoredFor(draftKey);
+		try {
+			const d = JSON.parse(saved ?? "null") as Draft | null;
 			if (d) {
 				setStep(Math.min(d.step, 4));
 				setUse(d.use);
@@ -107,8 +116,7 @@ function Onboarding() {
 				setInvites(d.invites);
 			}
 		} catch {}
-		setRestored(true);
-	}, [draftKey]);
+	}
 	// save whenever an answer changes
 	useEffect(() => {
 		if (!restored) return;

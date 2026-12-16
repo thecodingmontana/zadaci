@@ -304,8 +304,12 @@ export function useListNav<T>(
 ) {
 	const [index, setIndex] = useState(0);
 	const list = useRef<HTMLDivElement>(null);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- back to the top whenever the filter changes
-	useEffect(() => setIndex(0), [items]);
+	// back to the top whenever the filter changes
+	const [shownItems, setShownItems] = useState(items);
+	if (items !== shownItems) {
+		setShownItems(items);
+		setIndex(0);
+	}
 	useEffect(() => {
 		list.current
 			?.querySelector(`[data-i="${index}"]`)

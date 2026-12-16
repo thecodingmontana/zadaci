@@ -36,8 +36,11 @@ export function ShellProvider({
 
 	// The drawer closes after navigating, like the reference app (a Settings section or a
 	// task opening only changes the search part, so that counts too).
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- run on route change only
-	useEffect(() => setMnav(false), [href]);
+	const [navAt, setNavAt] = useState(href);
+	if (href !== navAt) {
+		setNavAt(href);
+		setMnav(false);
+	}
 
 	// ...and after any link or menu action in it, even one that stays on this page or opens a
 	// dialog. Toggles (expand a section) are plain buttons, so they keep it open.

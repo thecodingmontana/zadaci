@@ -88,6 +88,7 @@ import {
 	uploadToNote,
 } from "./note-upload";
 import { SLASH_COMMANDS, SlashCommands } from "@zadaci/shared/notes/slash-menu";
+import { useClientValue } from "#/lib/client-value";
 
 // A note's page: emoji, title and a Tiptap body. Changes save on their own a moment after
 // you stop typing; a newer save by someone else is never overwritten.
@@ -163,8 +164,10 @@ function useAutosave(slug: string, note: NoteDetail) {
 
 /** Puts page actions in the top bar, right of the breadcrumb (the slot is client-only). */
 function TopbarSlot({ children }: { children: ReactNode }) {
-	const [slot, setSlot] = useState<HTMLElement | null>(null);
-	useEffect(() => setSlot(document.getElementById("topbar-page")), []);
+	const slot = useClientValue(
+		() => document.getElementById("topbar-page"),
+		null,
+	);
 	return slot ? createPortal(children, slot) : null;
 }
 

@@ -106,9 +106,14 @@ export function MultiplayerText({
 		};
 	}, [words]);
 
-	// Initial placement, or a fixed resting placement for reduced motion.
-	useEffect(() => {
-		if (!layout) return;
+	// Initial placement, or a fixed resting placement for reduced motion: once per measured
+	// layout, while rendering
+	const [placed, setPlaced] = useState<{
+		layout: typeof layout;
+		reduce: boolean;
+	}>();
+	if (layout && (placed?.layout !== layout || placed.reduce !== reduce)) {
+		setPlaced({ layout, reduce });
 		const { w, h, centers } = layout;
 		const count = Math.max(words.length, 1);
 
@@ -129,30 +134,28 @@ export function MultiplayerText({
 				}),
 			);
 			setOwners(claimed);
-			return;
-		}
-
-		setCursors((prev) =>
-			prev.some(Boolean)
-				? prev
-				: players.map((_, i) => {
-						const last = centers[words.length - 1];
-						if (i === players.length - 1 && last) {
-							const topEdge = 2 * last.y - last.bottom;
+		} else
+			setCursors((prev) =>
+				prev.some(Boolean)
+					? prev
+					: players.map((_, i) => {
+							const last = centers[words.length - 1];
+							if (i === players.length - 1 && last) {
+								const topEdge = 2 * last.y - last.bottom;
+								return {
+									x: last.x - 11 + (seeded(i * 3 + 2) - 0.5) * 16,
+									y: topEdge - 52,
+									rot: (seeded(i + 41) - 0.5) * 20,
+								};
+							}
 							return {
-								x: last.x - 11 + (seeded(i * 3 + 2) - 0.5) * 16,
-								y: topEdge - 52,
+								x: w * (0.12 + 0.76 * seeded(i * 9.7 + 5)),
+								y: h * (0.86 + 0.1 * seeded(i * 4.3 + 7)),
 								rot: (seeded(i + 41) - 0.5) * 20,
 							};
-						}
-						return {
-							x: w * (0.12 + 0.76 * seeded(i * 9.7 + 5)),
-							y: h * (0.86 + 0.1 * seeded(i * 4.3 + 7)),
-							rot: (seeded(i + 41) - 0.5) * 20,
-						};
-					}),
-		);
-	}, [layout, reduce, players, words]);
+						}),
+			);
+	}
 
 	// Choreography: one cursor per beat travels to a free word and presses it.
 	useEffect(() => {

@@ -164,9 +164,14 @@ export const CodeBlock = CodeBlockShiki.extend({
 
 /** A chosen theme's own backgrounds, light and dark, read from Shiki (the default keeps the page's grey). */
 function useThemeBackground(theme: Theme) {
-	const [bg, setBg] = useState<{ light: string; dark: string } | null>(null);
+	const [read, setRead] = useState<{
+		id: string;
+		light: string;
+		dark: string;
+	} | null>(null);
+	// another theme's colours are stale until this one's arrive
+	const bg = read?.id === theme.id ? read : null;
 	useEffect(() => {
-		setBg(null);
 		if (theme.id === DEFAULT_THEME.id) return;
 		let current = true;
 		void import("shiki").then(async ({ bundledThemes }) => {
@@ -181,7 +186,7 @@ function useThemeBackground(theme: Theme) {
 				read(theme.light),
 				read(theme.dark),
 			]);
-			if (current && light && dark) setBg({ light, dark });
+			if (current && light && dark) setRead({ id: theme.id, light, dark });
 		});
 		return () => {
 			current = false;

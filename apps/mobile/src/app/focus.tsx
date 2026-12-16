@@ -1,5 +1,5 @@
 import { Button, useThemeColor } from "heroui-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { TaskItem } from "@zadaci/shared/graphql/operations";
 import { isClosed } from "@zadaci/shared/lib/tasks";
@@ -29,7 +29,7 @@ export default function Focus() {
 	const fg = useThemeColor("foreground");
 	const [tab, setTab] = useState<"todo" | "done">("todo");
 	const [settings, setSettings] = useState(false);
-	const [picked, setPicked] = useState<{ id: string; name: string } | null>(
+	const [chosen, setPicked] = useState<{ id: string; name: string } | null>(
 		null,
 	);
 
@@ -44,9 +44,9 @@ export default function Focus() {
 			x.status === "completed" && (!x.completedAt || x.completedAt >= since),
 	);
 	const all = todo.length + finished.length;
-	useEffect(() => {
-		if (!picked && todo[0]) setPicked({ id: todo[0].id, name: todo[0].name });
-	}, [picked, todo]);
+	// until one is picked, the first thing left to do
+	const picked =
+		chosen ?? (todo[0] ? { id: todo[0].id, name: todo[0].name } : null);
 
 	const tint = f.phase === "break" ? q.blue : accent;
 	const task = f.task ?? (f.phase ? null : picked);

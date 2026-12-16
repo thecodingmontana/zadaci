@@ -11,8 +11,7 @@
 	},
 	"rules": {
 		"react/no-array-index-key": "error",
-		// only matters once the React Compiler is on (it isn't); 54 hits, follow-up in Zadaci
-		"react/set-state-in-effect": "off",
+		"react/set-state-in-effect": "error",
 		"react/refs": "error",
 		"react/purity": "error",
 		"react/immutability": "error",

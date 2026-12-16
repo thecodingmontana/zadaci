@@ -26,10 +26,13 @@ export function PasskeysSection({ title }: { title: string }) {
 	const [removing, setRemoving] = useState<Passkey | null>(null);
 	const [name, setName] = useState("");
 
-	const load = useCallback(async () => {
-		const { data } = await authClient.passkey.listUserPasskeys();
-		setKeys((data as Passkey[] | null) ?? []);
-	}, []);
+	const load = useCallback(
+		() =>
+			authClient.passkey
+				.listUserPasskeys()
+				.then(({ data }) => setKeys((data as Passkey[] | null) ?? [])),
+		[],
+	);
 	useEffect(() => {
 		load();
 	}, [load]);
@@ -191,13 +194,16 @@ export function SessionsSection({ title }: { title: string }) {
 	const [sessions, setSessions] = useState<SessionRow[] | "stale" | null>(null);
 	const [confirm, setConfirm] = useState(false);
 
-	const load = useCallback(async () => {
-		const { data, error } = await authClient.listSessions();
-		if (error?.code === "SESSION_NOT_FRESH") return setSessions("stale");
-		if (error)
-			toast.error("Couldn't load your sessions", { desc: error.message });
-		setSessions((data as SessionRow[] | null) ?? []);
-	}, []);
+	const load = useCallback(
+		() =>
+			authClient.listSessions().then(({ data, error }) => {
+				if (error?.code === "SESSION_NOT_FRESH") return setSessions("stale");
+				if (error)
+					toast.error("Couldn't load your sessions", { desc: error.message });
+				setSessions((data as SessionRow[] | null) ?? []);
+			}),
+		[],
+	);
 	useEffect(() => {
 		load();
 	}, [load]);
@@ -456,6 +462,21 @@ const brandIcon = (name: string) =>
 
 type Consent = { id: string; clientId: string; createdAt: string };
 
+/** The apps you've let in, each with the name it registered. */
+async function connectedApps() {
+	const res = await fetch("/api/auth/oauth2/get-consents");
+	const list = res.ok ? ((await res.json()) as Consent[]) : [];
+	return Promise.all(
+		list.map(async (c) => {
+			const r = await fetch(
+				`/api/auth/oauth2/public-client?client_id=${encodeURIComponent(c.clientId)}`,
+			);
+			const info = r.ok ? ((await r.json()) as { client_name?: string }) : {};
+			return { ...c, name: info.client_name || "An app" };
+		}),
+	);
+}
+
 /** AI agents (Claude Code, Cursor…) you let use Zadaci as you, through its MCP server. */
 function ConnectedApps() {
 	const [apps, setApps] = useState<(Consent & { name: string })[] | null>(null);
@@ -463,20 +484,7 @@ function ConnectedApps() {
 	const [leaving, setLeaving] = useState<(Consent & { name: string }) | null>(
 		null,
 	);
-	const load = useCallback(async () => {
-		const res = await fetch("/api/auth/oauth2/get-consents");
-		const list = res.ok ? ((await res.json()) as Consent[]) : [];
-		const named = await Promise.all(
-			list.map(async (c) => {
-				const r = await fetch(
-					`/api/auth/oauth2/public-client?client_id=${encodeURIComponent(c.clientId)}`,
-				);
-				const info = r.ok ? ((await r.json()) as { client_name?: string }) : {};
-				return { ...c, name: info.client_name || "An app" };
-			}),
-		);
-		setApps(named);
-	}, []);
+	const load = useCallback(() => connectedApps().then(setApps), []);
 	useEffect(() => {
 		load();
 	}, [load]);

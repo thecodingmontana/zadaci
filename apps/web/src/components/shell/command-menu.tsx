@@ -41,6 +41,7 @@ import {
 	WORKSPACE_NAV,
 } from "./nav";
 import { useShell } from "./shell-state";
+import { useClientValue } from "#/lib/client-value";
 
 // Command palette ported from the reference app: three modes (commands, search, workspace switch),
 // Tab toggles search mode, Backspace on an empty query returns to commands.
@@ -83,9 +84,7 @@ const isMac = () =>
 
 /** "Ctrl" during SSR and hydration, the real key after mount, so markup never mismatches. */
 export function useModKey() {
-	const [key, setKey] = useState("Ctrl");
-	useEffect(() => setKey(isMac() ? "⌘" : "Ctrl"), []);
-	return key;
+	return useClientValue(() => (isMac() ? "⌘" : "Ctrl"), "Ctrl");
 }
 
 const SCOPES: [Scope, string, string][] = [

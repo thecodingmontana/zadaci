@@ -410,14 +410,15 @@ export function Composer({
 		setText("");
 		setAt(null);
 	};
-	// Edit: the message moves into the box, text, files, shares and mentions alike
-	// load each message once, when its edit starts
-	const startEdit = useEffectEvent(() => {
-		if (!editing) return;
-		setText(editing.body);
-		setKept(editing.attachments);
+	// Edit: the message moves into the box, text, files, shares and mentions alike, once when its
+	// edit starts; when it ends the box empties
+	const [editingId, setEditingId] = useState(editing?.id);
+	if (editing?.id !== editingId) {
+		setEditingId(editing?.id);
+		setText(editing?.body ?? "");
+		setKept(editing?.attachments ?? []);
 		setShares(
-			editing.shares.map((s) => ({
+			(editing?.shares ?? []).map((s) => ({
 				...s,
 				name:
 					client.readQuery({
@@ -426,6 +427,11 @@ export function Composer({
 					})?.noteEmbed?.title ?? SHARE_LABEL[s.kind],
 			})),
 		);
+		setAt(null);
+	}
+	// its mentions, and the caret at the end of its text
+	const startEdit = useEffectEvent(() => {
+		if (!editing) return;
 		picked.current = new Map(
 			editing.mentions.flatMap((id) => {
 				const name = names.get(id);
@@ -437,7 +443,7 @@ export function Composer({
 			el?.focus();
 			el?.setSelectionRange(editing.body.length, editing.body.length);
 		});
-		return clear;
+		return () => picked.current.clear();
 	});
 	useEffect(() => startEdit(), [editing?.id]);
 	const cancelEdit = () => {

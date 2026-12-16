@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@apollo/client/react";
 import { useNavigate } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { ConfirmModal } from "#/components/q/confirm";
 import { WsLogo } from "#/components/q/ws-logo";
 import {
@@ -33,6 +33,7 @@ import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { AvatarPicker, RemovablePicture, uploadPicture } from "./picture";
 import { SBlock, Select, SettingsHeader, SRow, Swatches, Toggle } from "./ui";
+import { useClientValue } from "#/lib/client-value";
 
 export type SectionProps = {
 	slug: string;
@@ -62,12 +63,11 @@ export function WorkspaceSection({ slug, workspace, title }: SectionProps) {
 	const canAdmin = can(workspace.role, "workspaceSettings", workspace.settings);
 	const [name, setName] = useState(workspace.name);
 	const [url, setUrl] = useState(workspace.slug);
-	const [host, setHost] = useState("");
+	const host = useClientValue(() => location.host, "");
 	const [confirm, setConfirm] = useState(false);
 	const [uploading, setUploading] = useState(false);
 	const [picking, setPicking] = useState(false);
 	const fileRef = useRef<HTMLInputElement>(null);
-	useEffect(() => setHost(location.host), []);
 
 	const refetch = { refetchQueries: ["Settings", "Shell"] };
 	const [updateWorkspace, { loading: saving }] = useMutation(
@@ -797,25 +797,25 @@ export function LanguageSection({ me, title }: SectionProps) {
 	);
 }
 
+// the server doesn't know the browser's zone; the list is built once, then reused
+const SERVER_ZONES: [string, string][] = [["", "Automatic"]];
+let zoneList: [string, string][] | undefined;
+const timeZones = () =>
+	(zoneList ??= [
+		["", `Automatic (${Intl.DateTimeFormat().resolvedOptions().timeZone})`],
+		...Intl.supportedValuesOf("timeZone").map((z): [string, string] => [
+			z,
+			z.replace(/_/g, " "),
+		]),
+	]);
+
 export function DateTimeSection({ me, title }: SectionProps) {
 	const save = usePrefs();
 	const p = me.preferences;
-	const [zones, setZones] = useState<[string, string][]>([["", "Automatic"]]);
-	const [preview, setPreview] = useState("");
-	useEffect(() => {
-		const auto = Intl.DateTimeFormat().resolvedOptions().timeZone;
-		setZones([
-			["", `Automatic (${auto})`],
-			...Intl.supportedValuesOf("timeZone").map((z): [string, string] => [
-				z,
-				z.replace(/_/g, " "),
-			]),
-		]);
-	}, []);
-	useEffect(
-		() =>
-			setPreview(formatDate(new Date(Date.now() + 8 * 86_400_000), p.dateFmt)),
-		[p.dateFmt],
+	const zones = useClientValue(timeZones, SERVER_ZONES);
+	const preview = useClientValue(
+		() => formatDate(new Date(Date.now() + 8 * 86_400_000), p.dateFmt),
+		"",
 	);
 
 	return (

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Button, Spinner, useThemeColor } from "heroui-native";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Text, View } from "react-native";
 import {
 	type ProjectSummary,
@@ -42,6 +42,7 @@ import {
 	StatusIcon,
 	useQ,
 } from "@/workspace/task-bits";
+import { useClock } from "@/lib/now";
 
 /** What every part of the task page needs: the task, who may change it, and how to save. */
 export type TaskCtx = {
@@ -371,18 +372,11 @@ function TimeCell({ slug, t, editable, change }: TaskCtx) {
 	const running = t.myTimerStartedAt;
 	const [busy, setBusy] = useState(false);
 	// the server's total counts up to when it was fetched; a running timer adds on from there
-	const [loadedAt, setLoadedAt] = useState(() => Date.now());
-	const [now, setNow] = useState(loadedAt);
-	useEffect(() => {
-		const at = Date.now();
-		setLoadedAt(at);
-		setNow(at);
-	}, [t.timeSpent, running]);
-	useEffect(() => {
-		if (!running) return;
-		const id = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(id);
-	}, [running]);
+	const now = useClock(Boolean(running));
+	const fetched = `${t.timeSpent}:${running}`;
+	const [loaded, setLoaded] = useState({ fetched, at: now });
+	if (loaded.fetched !== fetched) setLoaded({ fetched, at: now });
+	const loadedAt = loaded.fetched === fetched ? loaded.at : now;
 	const total =
 		t.timeSpent + (running ? Math.floor((now - loadedAt) / 1000) : 0);
 	async function flip() {

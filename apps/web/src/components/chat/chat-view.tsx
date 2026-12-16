@@ -42,6 +42,7 @@ import {
 import { ChatNav, Face, type Via } from "./chat-nav";
 import { OutboxRow, useOutbox } from "./chat-outbox";
 import { ThreadPanel } from "./chat-thread";
+import { useClientValue } from "#/lib/client-value";
 
 // Team chat: its own sidebar of conversations (chat-nav.tsx; a drawer on a phone), the open
 // conversation, and beside it the channel's details or a thread. New messages, typing and who's
@@ -86,15 +87,14 @@ export function ChatView({
 		refetchQueries: ["ChatChannels"],
 	});
 	// opening Chat with no ?c returns to where you were (in this browser), else #general.
-	// Read after mount: the server can't know it. undefined = not read yet
-	const [last, setLast] = useState<string | null>();
-	useEffect(() => {
+	// The server can't know it: undefined until the browser has read it
+	const last = useClientValue<string | null | undefined>(() => {
 		try {
-			setLast(localStorage.getItem(lastKey(slug)));
+			return localStorage.getItem(lastKey(slug));
 		} catch {
-			setLast(null);
+			return null;
 		}
-	}, [slug]);
+	}, undefined);
 	const open = channelId
 		? channels.find((c) => c.id === channelId)
 		: last === undefined
@@ -484,13 +484,13 @@ export function Conversation({
 	useEffect(() => read(), [count]);
 
 	// open at the newest message; after that, follow new ones only when you're near the bottom
-	const [landed, setLanded] = useState(false);
+	const landed = useRef(false);
 	const follow = useEffectEvent(() => {
 		const el = list.current;
 		if (!el || !data) return;
-		if (!landed) {
+		if (!landed.current) {
 			el.scrollTop = el.scrollHeight;
-			setLanded(true);
+			landed.current = true;
 		} else if (el.scrollHeight - el.scrollTop - el.clientHeight < 160)
 			el.scrollTop = el.scrollHeight;
 	});
@@ -598,10 +598,12 @@ export function Conversation({
 		keepPlace.current = null;
 	}, [older.length]);
 	const more = useEffectEvent(() => void loadOlder());
-	// watch the top while there's more
+	// watch the top while there's more, once the first messages are in (and scrolled to: layout
+	// effects run before this one)
+	const ready = Boolean(data);
 	useEffect(() => {
 		const el = top.current;
-		if (!el || !landed || !hasEarlier || loadingOlder) return;
+		if (!el || !ready || !hasEarlier || loadingOlder) return;
 		const seen = new IntersectionObserver(
 			([e]) => {
 				if (e?.isIntersecting) more();
@@ -610,7 +612,7 @@ export function Conversation({
 		);
 		seen.observe(el);
 		return () => seen.disconnect();
-	}, [landed, hasEarlier, loadingOlder, older.length]);
+	}, [ready, hasEarlier, loadingOlder, older.length]);
 	const typers = Object.keys(typing);
 
 	return (

@@ -1,5 +1,5 @@
 import { Button, Spinner } from "heroui-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { SvgUri } from "react-native-svg";
 import { randomAvatars } from "@zadaci/shared/lib/dicebear";
@@ -16,9 +16,9 @@ export function AvatarPickerSheet({
 	onClose: () => void;
 }) {
 	const q = useQ();
-	const [options, setOptions] = useState<{ style: string; url: string }[]>([]);
+	// a new random set each time the picker opens
+	const [options, setOptions] = useState(() => randomAvatars(12));
 	const [saving, setSaving] = useState<string | null>(null);
-	useEffect(() => setOptions(randomAvatars(12)), []);
 	return (
 		<Modal transparent visible animationType="none" onRequestClose={onClose}>
 			<Sheet

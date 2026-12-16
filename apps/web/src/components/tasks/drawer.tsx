@@ -47,6 +47,7 @@ import { FilePreviewModal, Preview } from "./files-view";
 import { DatePick, PickList, PickPopover } from "./pick";
 import { TaskMenu } from "./task-menu";
 import { useUploads } from "./use-uploads";
+import { useClock } from "#/lib/now";
 
 // The task drawer (reference overlays/drawer.js drawerHtml), opened from any page with
 // ?task=<id>. Subtasks are tasks too, so opening one shows it here with a way back.
@@ -466,7 +467,12 @@ function TitleEdit({ t, editable }: { t: TaskDetail; editable: boolean }) {
 	const { update } = useTaskView();
 	const [title, setTitle] = useState(t.name);
 	const ref = useRef<HTMLTextAreaElement>(null);
-	useEffect(() => setTitle(t.name), [t.name]);
+	// a new name from the server (or another task) replaces what's in the box
+	const [name, setName] = useState(t.name);
+	if (t.name !== name) {
+		setName(t.name);
+		setTitle(t.name);
+	}
 	// grow with the text, like the reference data-autosize
 	// oxlint-disable-next-line react-hooks/exhaustive-deps -- re-measure when the title changes
 	useEffect(() => {
@@ -598,19 +604,11 @@ function TimeCell({ t, editable }: { t: TaskDetail; editable: boolean }) {
 	const [stop, { loading: stopping }] = useMutation(STOP_TIMER, refetch);
 	const running = t.myTimerStartedAt;
 	// the server's total counts up to when it was fetched; a running timer adds on from there
-	const [loadedAt, setLoadedAt] = useState(() => Date.now());
-	const [now, setNow] = useState(loadedAt);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- a fresh total restarts the count
-	useEffect(() => {
-		const at = Date.now();
-		setLoadedAt(at);
-		setNow(at);
-	}, [t.timeSpent, running]);
-	useEffect(() => {
-		if (!running) return;
-		const id = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(id);
-	}, [running]);
+	const now = useClock(Boolean(running));
+	const fetched = `${t.timeSpent}:${running}`;
+	const [loaded, setLoaded] = useState({ fetched, at: now });
+	if (loaded.fetched !== fetched) setLoaded({ fetched, at: now });
+	const loadedAt = loaded.fetched === fetched ? loaded.at : now;
 	const total =
 		t.timeSpent + (running ? Math.floor((now - loadedAt) / 1000) : 0);
 	const fail = (error: Error) =>
