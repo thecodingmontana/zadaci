@@ -5,6 +5,12 @@ export const CHANGES: Change[] = [
 	{
 		date: "2026-12-16",
 		kind: "faster",
+		area: "everywhere",
+		title: "Turn on the React Compiler and stop setting state in effects",
+	},
+	{
+		date: "2026-12-16",
+		kind: "faster",
 		area: "website",
 		title: "Load Apollo only on the app's pages",
 	},
