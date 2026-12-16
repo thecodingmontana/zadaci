@@ -38,7 +38,9 @@ export function forgetWorkspace() {
  */
 export async function openSaved() {
 	const saved = await SecureStore.getItemAsync(KEY).catch(() => null);
-	if (!saved || has !== undefined) return;
+	// skipped only if the server already chose one (or said there are none): offline, its failed
+	// request usually comes back before this read, and must not leave the app without a workspace
+	if (!saved || slug !== null || has === false) return;
 	slug = saved;
 	has = true;
 	notify();
@@ -58,4 +60,6 @@ const subscribe = (listener: () => void) => {
 };
 export const useHasWorkspace = () => useSyncExternalStore(subscribe, () => has);
 /** The workspace on screen; null before one is known. */
-export const useWorkspace = () => useSyncExternalStore(subscribe, () => slug);
+export const currentWorkspace = () => slug;
+export const useWorkspace = () =>
+	useSyncExternalStore(subscribe, currentWorkspace);
