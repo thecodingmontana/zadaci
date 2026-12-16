@@ -3,8 +3,8 @@ import { useRef, useState } from "react";
 import { ProgBar } from "#/components/projects/bits";
 import { AvStack } from "#/components/q/av";
 import { StatusIcon } from "#/components/q/status-icon";
-import { Due, Lbl, PrIcon } from "#/components/tasks/bits";
-import { taskStatus } from "@zadaci/shared/lib/tasks";
+import { Due, LabelChip, PrIcon } from "#/components/tasks/bits";
+import { LABELS, taskStatus } from "@zadaci/shared/lib/tasks";
 import { cn } from "@zadaci/shared/lib/utils";
 import { Stage, spot, useDemoLoop } from "./demo-stage";
 import {
@@ -115,9 +115,11 @@ function DemoCard({ t, style }: { t: DemoTask; style?: React.CSSProperties }) {
 		<div className={cn("kcard", done && "done")} style={style}>
 			{t.labels.length > 0 && (
 				<div className="labels">
-					{t.labels.map((id) => (
-						<Lbl key={id} id={id} />
-					))}
+					{t.labels
+						.flatMap((id) => LABELS.filter((l) => l.id === id))
+						.map((l) => (
+							<LabelChip key={l.id} l={l} />
+						))}
 				</div>
 			)}
 			<div className="top">

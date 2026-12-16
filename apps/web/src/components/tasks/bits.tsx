@@ -1,6 +1,6 @@
 import { StatusIcon } from "#/components/q/status-icon";
 import { isClosed, priority, taskStatus } from "@zadaci/shared/lib/tasks";
-import { useLabel } from "#/lib/labels";
+import type { Label } from "@zadaci/shared/lib/tasks";
 import { daysUntil, relDay } from "@zadaci/shared/lib/time";
 import { cn } from "@zadaci/shared/lib/utils";
 
@@ -75,9 +75,7 @@ export const PrPill = ({ p }: { p: string }) => (
 	</>
 );
 
-export function Lbl({ id }: { id: string }) {
-	const l = useLabel(id);
-	if (!l) return null;
+export function LabelChip({ l }: { l: Label }) {
 	return (
 		<span className="lbl" style={{ "--c": l.c } as React.CSSProperties}>
 			<i />
