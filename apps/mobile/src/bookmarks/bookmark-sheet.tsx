@@ -6,7 +6,7 @@ import {
 	Spinner,
 	useThemeColor,
 } from "heroui-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
 	Image,
 	Modal,
@@ -119,8 +119,8 @@ export function BookmarkSheet({
 	const preview = useQuery(LINK_PREVIEW, link ? { slug, url: link } : null);
 	const page = preview.data?.linkPreview;
 	const loading = !!link && applied !== link && !preview.error;
-	useEffect(() => {
-		if (!page || applied === link) return;
+	// each link's page goes into the form once, when it arrives
+	if (page && applied !== link) {
 		// the page's details replace what came from the last link, never what was typed
 		const keep = <T,>(typed: T, before: T, next: T) =>
 			!typed || typed === before ? next : typed;
@@ -143,8 +143,7 @@ export function BookmarkSheet({
 			kind: page.kind,
 		});
 		setApplied(link);
-		// oxlint-disable-next-line react-hooks/exhaustive-deps -- apply each link's page once
-	}, [page, link]);
+	}
 	const read = (url: string) => {
 		const next = url.trim();
 		if (next && next !== link && next !== applied && next !== page?.url)

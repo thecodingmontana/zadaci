@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
 import { isDark, setAppearance, useAppearance } from "#/lib/appearance";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
+import { useClientValue } from "#/lib/client-value";
 
 /** Light/dark switch for pages outside the app shell (homepage, sign-in, onboarding). */
 export function ThemeToggle({ className }: { className?: string }) {
-	const appearance = useAppearance();
-	// read after mount: the server can't know the theme, so it renders the moon first
-	const [dark, setDark] = useState(false);
-	// oxlint-disable-next-line react-hooks/exhaustive-deps -- re-read whenever the theme setting changes
-	useEffect(() => setDark(isDark()), [appearance]);
+	// re-renders when the theme setting changes, and reads the page's class again
+	useAppearance();
+	// the server can't know the theme, so it renders the moon first
+	const dark = useClientValue(isDark, false);
 
 	return (
 		<button

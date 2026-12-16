@@ -9,6 +9,7 @@ import {
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { SRow } from "./ui";
+import { useClientValue } from "#/lib/client-value";
 
 // Settings → Push: turns push notifications on or off for the browser or phone in hand.
 
@@ -46,14 +47,24 @@ export function PushDevice({ onChange }: { onChange: (on: boolean) => void }) {
 	const [subscribe] = useMutation(SUBSCRIBE_PUSH);
 	const [unsubscribe] = useMutation(UNSUBSCRIBE_PUSH);
 	const [test] = useMutation(TEST_PUSH);
-	const [state, setState] = useState<State>("loading");
+	// a browser without push, or one that blocked it, needs no check
+	const blocked = useClientValue<State | null>(
+		() =>
+			!supported()
+				? "unsupported"
+				: Notification.permission === "denied"
+					? "denied"
+					: null,
+		null,
+	);
+	const [checked, setState] = useState<State>("loading");
+	const state = blocked ?? checked;
 	const [busy, setBusy] = useState(false);
 	useEffect(() => onChange(state === "on"), [state, onChange]);
 
 	// checks this device once, on open
 	const check = useEffectEvent(() => {
-		if (!supported()) return setState("unsupported");
-		if (Notification.permission === "denied") return setState("denied");
+		if (blocked) return;
 		currentSubscription()
 			.then(async (sub) => {
 				// re-save it, so the server knows this device even if it forgot it

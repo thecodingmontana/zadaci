@@ -2,7 +2,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { Button, Spinner } from "heroui-native";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Image, Pressable, Text, TextInput, View } from "react-native";
 import {
 	CREATE_TASK,
@@ -70,7 +70,12 @@ export function SectionHead({
 /** The title, editable in place; saved when you leave it. */
 export function TitleEdit({ t, editable, save }: TaskCtx) {
 	const [title, setTitle] = useState(t.name);
-	useEffect(() => setTitle(t.name), [t.name]);
+	// a new name from the server replaces what's in the box
+	const [name, setName] = useState(t.name);
+	if (t.name !== name) {
+		setName(t.name);
+		setTitle(t.name);
+	}
 	const done = () => {
 		const next = title.trim();
 		if (next && next !== t.name) void save(t, { title: next });
@@ -100,7 +105,12 @@ export function Description({ t, editable, save }: TaskCtx) {
 	const q = useQ();
 	const original = descriptionText(t.description);
 	const [text, setText] = useState(original);
-	useEffect(() => setText(original), [original]);
+	// a new description from the server replaces what's in the box
+	const [shown, setShown] = useState(original);
+	if (original !== shown) {
+		setShown(original);
+		setText(original);
+	}
 	return (
 		<View>
 			<SectionHead title="Description" />

@@ -11,9 +11,14 @@ export function useStored<T>(key: string, initial: T) {
 	// the phone's store only takes letters, digits, ".", "-" and "_" in a key
 	const safe = key.replace(/[^\w.-]/g, "_");
 	const [value, setValue] = useState(initial);
+	// another key starts from its default until its saved value is read
+	const [readFor, setReadFor] = useState(safe);
+	if (readFor !== safe) {
+		setReadFor(safe);
+		setValue(initial);
+	}
 	useEffect(() => {
 		let live = true;
-		setValue(initial);
 		SecureStore.getItemAsync(safe)
 			.then((saved) => live && setValue(readStored(saved, initial)))
 			.catch(() => {});

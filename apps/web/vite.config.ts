@@ -2,7 +2,8 @@ import { sentryVitePlugin } from "@sentry/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
-import viteReact from "@vitejs/plugin-react";
+import babel from "@rolldown/plugin-babel";
+import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
@@ -55,6 +56,8 @@ const config = defineConfig({
 			},
 		}),
 		viteReact(),
+		// the React Compiler memoises components and hooks, so they stop re-rendering for nothing
+		babel({ presets: [reactCompilerPreset()] }),
 		// on Vercel (which has the token), source maps go to Sentry and are deleted, never served:
 		// crashes in Sentry then show the real file and line
 		!!process.env.SENTRY_AUTH_TOKEN &&

@@ -5,6 +5,7 @@ import { Button } from "#/components/ui/button";
 import { NOINDEX } from "@zadaci/shared/lib/seo";
 import { getSession } from "#/lib/session";
 import { toast } from "#/lib/toast";
+import { useClientValue } from "#/lib/client-value";
 
 // An AI agent (Claude Code, Cursor, …) asks to use Zadaci as you. Approving lets it do whatever
 // your role allows in each of your workspaces, until you disconnect it in Settings.
@@ -54,21 +55,24 @@ const WHAT_IT_CAN_DO = [
 function Consent() {
 	const [client, setClient] = useState<PublicClient | null>(null);
 	const [busy, setBusy] = useState<"accept" | "deny" | null>(null);
-	const [clientId, setClientId] = useState<string | null>(null);
-	const [dest, setDest] = useState<ReturnType<typeof destination>>(null);
+	// the signed request this page was opened with (the server renders before it can read it)
+	const search = useClientValue<string | null>(
+		() => window.location.search,
+		null,
+	);
+	const clientId =
+		search === null ? null : new URLSearchParams(search).get("client_id");
+	const dest = search === null ? null : destination(search);
 
 	useEffect(() => {
-		const id = new URLSearchParams(window.location.search).get("client_id");
-		setClientId(id);
-		setDest(destination(window.location.search));
-		if (!id) return;
+		if (!clientId) return;
 		void fetch(
-			`/api/auth/oauth2/public-client?client_id=${encodeURIComponent(id)}`,
+			`/api/auth/oauth2/public-client?client_id=${encodeURIComponent(clientId)}`,
 		)
 			.then((r) => (r.ok ? r.json() : null))
 			.then((c: PublicClient | null) => setClient(c ?? {}))
 			.catch(() => setClient({}));
-	}, []);
+	}, [clientId]);
 
 	async function answer(accept: boolean) {
 		setBusy(accept ? "accept" : "deny");

@@ -74,18 +74,21 @@
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@babel/core": "^8.1.7",
 		"@iconify-json/devicon": "^1.2.88",
 		"@iconify-json/hugeicons": "^1.2.35",
 		"@iconify-json/logos": "^1.2.19",
 		"@iconify-json/simple-icons": "^1.2.101",
 		"@iconify-json/solar": "^1.2.14",
 		"@iconify/tailwind4": "^1.2.3",
+		"@rolldown/plugin-babel": "0.3.2",
 		"@sentry/vite-plugin": "^11.23.0",
 		"@tanstack/devtools-vite": "0.8.7",
 		"@tanstack/router-cli": "^1.167.46",
 		"@types/react": "catalog:",
 		"@types/react-dom": "^19.2.0",
 		"@vitejs/plugin-react": "^6.3.1",
+		"babel-plugin-react-compiler": "1.0.0",
 		"tsx": "catalog:",
 		"vite": "^8.4.1"
 	}

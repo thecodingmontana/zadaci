@@ -245,8 +245,9 @@ function ShellLayout() {
 /** The last value for a short while after it goes away, so a closing drawer can animate out. */
 function useLeaving<T>(value: T | null, ms = 200) {
 	const [shown, setShown] = useState(value);
+	if (value !== null && value !== shown) setShown(value);
 	useEffect(() => {
-		if (value !== null) return setShown(value);
+		if (value !== null) return;
 		const id = setTimeout(() => setShown(null), ms);
 		return () => clearTimeout(id);
 	}, [value, ms]);

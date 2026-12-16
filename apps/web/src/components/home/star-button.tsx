@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { REPO_URL } from "#/components/shell/credits";
 import type { RepoStats } from "@zadaci/shared/lib/github-repo";
 import { cn } from "@zadaci/shared/lib/utils";
+import { useClientValue } from "#/lib/client-value";
 
 // The repo's stars and forks on every "Star on GitHub" button: fetched once per page load and
 // shared by all of them.
@@ -32,9 +33,12 @@ function useRepoStats() {
 /** Counts up to `to` once, the first time `on` is true (600ms, the page's ease); shown at once with reduced motion. */
 function useCountUp(to: number | null, on: boolean) {
 	const [n, setN] = useState<number | null>(null);
+	const reduce = useClientValue(
+		() => matchMedia("(prefers-reduced-motion: reduce)").matches,
+		false,
+	);
 	useEffect(() => {
-		if (to === null || !on) return;
-		if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setN(to);
+		if (to === null || !on || reduce) return;
 		let raf = 0;
 		const start = performance.now();
 		const step = (t: number) => {
@@ -44,8 +48,8 @@ function useCountUp(to: number | null, on: boolean) {
 		};
 		raf = requestAnimationFrame(step);
 		return () => cancelAnimationFrame(raf);
-	}, [to, on]);
-	return n;
+	}, [to, on, reduce]);
+	return reduce && on ? to : n;
 }
 
 /** ★ stars and ⑂ forks in a fixed-width slot, empty until known (never a made-up 0). */

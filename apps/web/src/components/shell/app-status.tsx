@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { BUILD } from "@zadaci/shared/lib/build";
 
 // A thin bar at the top of every page, for two things the page can't fix by itself:
@@ -20,22 +20,34 @@ export async function newerBuild(fetcher: typeof fetch = fetch) {
 	}
 }
 
+const onConnection = (changed: () => void) => {
+	window.addEventListener("online", changed);
+	window.addEventListener("offline", changed);
+	return () => {
+		window.removeEventListener("online", changed);
+		window.removeEventListener("offline", changed);
+	};
+};
+
 export function AppStatus() {
-	const [offline, setOffline] = useState(false);
+	const browserOffline = useSyncExternalStore(
+		onConnection,
+		() => !navigator.onLine,
+		() => false,
+	);
+	// Try again reached the server though the browser still says offline (its flag can lag)
+	const [reached, setReached] = useState(false);
+	const offline = browserOffline && !reached;
 	const [update, setUpdate] = useState(false);
 	const [checking, setChecking] = useState(false);
 
 	useEffect(() => {
-		setOffline(!navigator.onLine);
 		const check = () =>
 			void newerBuild().then((newer) => {
 				if (newer) setUpdate(true);
 			});
-		const onOnline = () => {
-			setOffline(false);
-			check();
-		};
-		const onOffline = () => setOffline(true);
+		const onOnline = () => check();
+		const onOffline = () => setReached(false);
 		const onShow = () => document.visibilityState === "visible" && check();
 		// a page split into chunks after a deploy: the old chunk is gone, so the new version is out
 		const onStale = (event: Event) => {
@@ -79,7 +91,7 @@ export function AppStatus() {
 						// the browser's own flag can lag: ask the server
 						void newerBuild().then((newer) => {
 							setChecking(false);
-							if (newer !== null) setOffline(false);
+							if (newer !== null) setReached(true);
 							if (newer) setUpdate(true);
 						});
 					}}

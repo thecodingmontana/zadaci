@@ -22,6 +22,7 @@ import {
 } from "@zadaci/shared/lib/focus";
 import { fmtClock, fmtDuration } from "@zadaci/shared/lib/time";
 import { isClosed } from "@zadaci/shared/lib/tasks";
+import { useClock } from "#/lib/now";
 
 // Focus (Pomodoro) and the stopwatch in one floating widget, bottom right of every workspace
 // page. Closed: a round button, or a mini clock with play/pause while something runs. Open: the
@@ -124,7 +125,6 @@ export function FocusWidget({ slug }: { slug: string }) {
 	);
 	const [open, setOpen] = useState(false);
 	const [settings, setSettings] = useState(false);
-	const [now, setNow] = useState(() => Date.now());
 	const refresh = ["MyTimer", "MyFocus", "TaskDetail"];
 	const [start, starting] = useMutation(START_TIMER, {
 		refetchQueries: refresh,
@@ -144,13 +144,7 @@ export function FocusWidget({ slug }: { slug: string }) {
 		return () => document.removeEventListener("visibilitychange", again);
 	}, [refetch, today]);
 
-	const ticking = Boolean(timer || rest);
-	useEffect(() => {
-		if (!ticking) return;
-		setNow(Date.now());
-		const id = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(id);
-	}, [ticking]);
+	const now = useClock(Boolean(timer || rest));
 
 	const until = timer?.focusUntil ? Date.parse(timer.focusUntil) : 0;
 	const { phase, long, seconds, total } = focusClock({
@@ -197,12 +191,16 @@ export function FocusWidget({ slug }: { slug: string }) {
 		void refetch();
 		void today.refetch();
 	}, [timer, now, until, focus.sessions, lengths, setRest, refetch, today]);
+	// the break ends when its time is up (at once if it ran out while the tab was closed)
 	useEffect(() => {
-		if (!rest || timer || now < rest.endsAt) return;
-		setRest(null);
-		setOpen(true);
-		tell("Break's over", "Ready for the next focus session?");
-	}, [rest, timer, now, setRest]);
+		if (!rest || timer) return;
+		const id = setTimeout(() => {
+			setRest(null);
+			setOpen(true);
+			tell("Break's over", "Ready for the next focus session?");
+		}, rest.endsAt - Date.now());
+		return () => clearTimeout(id);
+	}, [rest, timer, setRest]);
 
 	// the page sets the title; the clock goes in front of it while something runs
 	const live = Boolean(timer || rest);

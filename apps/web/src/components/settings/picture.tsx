@@ -1,5 +1,5 @@
 import { useQuery } from "@apollo/client/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { UnsplashPane } from "#/components/notes/image-picker";
 import { Modal } from "#/components/q/modal";
 import { UNSPLASH_ENABLED } from "@zadaci/shared/graphql/note-operations";
@@ -72,10 +72,12 @@ export function AvatarPicker({
 	const [tab, setTab] = useState<"avatars" | "unsplash">("avatars");
 	const [options, setOptions] = useState<{ style: string; url: string }[]>([]);
 	const [saving, setSaving] = useState<string | null>(null);
-	// a new random set each time the picker opens (client-only, so no hydration mismatch)
-	useEffect(() => {
+	// a new random set each time the picker opens (it only opens in the browser)
+	const [wasOpen, setWasOpen] = useState(false);
+	if (open !== wasOpen) {
+		setWasOpen(open);
 		if (open) setOptions(randomAvatars(12));
-	}, [open]);
+	}
 	const pick = async (url: string) => {
 		setSaving(url);
 		try {

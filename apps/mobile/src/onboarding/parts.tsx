@@ -101,14 +101,15 @@ export function Float({
 
 /** A number that counts up every `ms` while `active` (0 when not): the beat loops run on. */
 export function useBeat(active: boolean, ms: number) {
-	const [beat, setBeat] = useState(0);
+	// starts again from 0 each time it turns on
+	const [beat, setBeat] = useState({ active, n: 0 });
+	if (beat.active !== active) setBeat({ active, n: 0 });
 	useEffect(() => {
-		setBeat(0);
 		if (!active) return;
-		const timer = setInterval(() => setBeat((b) => b + 1), ms);
+		const timer = setInterval(() => setBeat((b) => ({ ...b, n: b.n + 1 })), ms);
 		return () => clearInterval(timer);
 	}, [active, ms]);
-	return beat;
+	return active ? beat.n : 0;
 }
 
 /**
@@ -122,9 +123,10 @@ export function useTyping(
 ) {
 	const reduceMotion = useReducedMotion();
 	const [shown, setShown] = useState(0);
+	// off, it starts typing from nothing next time
+	if (!active && shown !== 0) setShown(0);
 	useEffect(() => {
-		if (!active || reduceMotion)
-			return setShown(reduceMotion ? text.length : 0);
+		if (!active || reduceMotion) return;
 		let n = 0;
 		let timer: ReturnType<typeof setTimeout>;
 		const step = () => {
@@ -143,7 +145,7 @@ export function useTyping(
 		timer = setTimeout(step, start);
 		return () => clearTimeout(timer);
 	}, [text, active, speed, hold, start, reduceMotion]);
-	return text.slice(0, shown);
+	return reduceMotion ? text : text.slice(0, shown);
 }
 
 /** A blinking text caret. */

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@apollo/client/react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { Modal } from "#/components/q/modal";
 import { Sk } from "#/components/tasks/skeletons";
 import { useLabels } from "#/lib/labels";
@@ -48,10 +48,8 @@ export function AutomationsModal({
 	const [rules, setRules] = useState<Rule[] | null>(null);
 	const [save, { loading: busy }] = useMutation(SET_PROJECT_AUTOMATIONS);
 	// each time it opens, edit a fresh copy of what's saved
-	useEffect(() => {
-		if (!open) setRules(null);
-		else if (saved && !rules) setRules(saved as Rule[]);
-	}, [open, saved, rules]);
+	if (!open && rules) setRules(null);
+	else if (open && saved && !rules) setRules(saved as Rule[]);
 
 	const statuses: readonly Option[] = TASK_STATUSES;
 	const people: readonly Option[] = members;

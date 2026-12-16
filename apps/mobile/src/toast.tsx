@@ -71,9 +71,8 @@ export function Toaster({ max = 3 }: { max?: number }) {
 	const colors = PALETTE[theme === "dark" ? "dark" : "light"];
 	const [expanded, setExpanded] = useState(false);
 	const [heights, setHeights] = useState<Record<number, number>>({});
-	useEffect(() => {
-		if (toasts.length <= 1) setExpanded(false);
-	}, [toasts.length]);
+	// down to one toast: nothing left to spread out
+	if (expanded && toasts.length <= 1) setExpanded(false);
 	// a success or a failure is felt as well as seen
 	const newest = list[0];
 	useEffect(() => {

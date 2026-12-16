@@ -1,5 +1,5 @@
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { type ToastData, type ToastPosition, toast } from "#/lib/toast";
 import { type Layout, ToastCard } from "./toast-card";
 
@@ -23,9 +23,8 @@ export function ToastStack({
 		setHeights((prev) => (prev[id] === h ? prev : { ...prev, [id]: h }));
 	}, []);
 
-	useEffect(() => {
-		if (toasts.length <= 1) setExpanded(false);
-	}, [toasts.length]);
+	// down to one toast: nothing left to spread out
+	if (expanded && toasts.length <= 1) setExpanded(false);
 
 	const heightOf = (t: ToastData) => heights[t.id] ?? FALLBACK_H;
 	const frontH = toasts[0] ? heightOf(toasts[0]) : FALLBACK_H;

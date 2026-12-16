@@ -20,6 +20,7 @@ import {
 	midnight,
 	type Paused,
 } from "@zadaci/shared/lib/focus";
+import { useClock } from "./now";
 
 // Focus (Pomodoro) and the stopwatch, as on the website's focus widget
 // (apps/web components/shell/focus-widget.tsx): a session is a time entry on a task (a focus session
@@ -98,7 +99,6 @@ export function useFocus(slug: string | null) {
 	const timer = timerQ.data?.workspace?.myTimer ?? null;
 	const focus = focusQ.data?.workspace?.myFocus ?? { seconds: 0, sessions: 0 };
 	const { lengths, mode, rest, paused, carry } = useStore();
-	const [now, setNow] = useState(() => Date.now());
 	const [busy, setBusy] = useState(false);
 	const { reload: reloadTimer } = timerQ;
 	const { reload: reloadFocus } = focusQ;
@@ -113,13 +113,7 @@ export function useFocus(slug: string | null) {
 		return () => sub.remove();
 	}, [reloadTimer, reloadFocus]);
 
-	const ticking = Boolean(timer || rest);
-	useEffect(() => {
-		if (!ticking) return;
-		setNow(Date.now());
-		const id = setInterval(() => setNow(Date.now()), 1000);
-		return () => clearInterval(id);
-	}, [ticking]);
+	const now = useClock(Boolean(timer || rest));
 
 	const until = timer?.focusUntil ? Date.parse(timer.focusUntil) : 0;
 	const { phase, long, seconds, total } = focusClock({
