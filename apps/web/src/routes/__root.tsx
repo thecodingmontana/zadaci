@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { AppStatus } from "#/components/shell/app-status";
 import { Toaster } from "#/components/toast/toaster";
 import { APPEARANCE_SCRIPT } from "#/lib/appearance";
+import { isStaticPage } from "#/lib/static-pages";
 import { startPwa } from "#/lib/install";
 import { SITE_DESCRIPTION, SITE_URL } from "@zadaci/shared/lib/seo";
 import iconsCss from "../icons-late.css?url";
@@ -27,6 +28,18 @@ export const Route =
 		// TanStack Start handles errors before Nitro: this keeps createError()'s why and fix
 		server: {
 			middleware: [createMiddleware().server(evlogErrorHandler)],
+		},
+		// a static page's router has no Apollo client (see router.tsx): an app page opens with a full
+		// load instead, which starts the app with its client
+		beforeLoad: ({ context, location }) => {
+			if (
+				typeof window === "undefined" ||
+				"apolloClient" in context ||
+				isStaticPage(location.pathname)
+			)
+				return;
+			window.location.assign(location.href);
+			return new Promise<never>(() => {});
 		},
 		head: ({ matches }) => ({
 			meta: [

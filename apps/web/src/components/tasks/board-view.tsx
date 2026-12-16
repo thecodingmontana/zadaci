@@ -36,7 +36,8 @@ import {
 	planDrop,
 	type ViewState,
 } from "@zadaci/shared/lib/view-engine";
-import { Due, Lbl, PrIcon } from "./bits";
+import { Due, PrIcon } from "./bits";
+import { Lbl } from "./lbl";
 import { assigneeLabel, Faces, useAssignees } from "./cells";
 import { useTaskView } from "./context";
 import { BulkBar } from "./list-view";

@@ -25,7 +25,8 @@ import { descriptionHtml, RECURS } from "@zadaci/shared/lib/tasks";
 import { fmtDay } from "@zadaci/shared/lib/time";
 import { toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
-import { Lbl, PrPill, StPill } from "./bits";
+import { PrPill, StPill } from "./bits";
+import { Lbl } from "./lbl";
 import { assigneeLabel, Faces } from "./cells";
 import { TASK_REFETCH, TaskViewProvider, useTaskView } from "./context";
 import {

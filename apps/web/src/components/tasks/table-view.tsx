@@ -24,7 +24,8 @@ import {
 	SORTABLE,
 	TABLE_COLS,
 } from "@zadaci/shared/lib/view-engine";
-import { Due, Lbl, PrPill, StPill } from "./bits";
+import { Due, PrPill, StPill } from "./bits";
+import { Lbl } from "./lbl";
 import { assigneeLabel, Faces } from "./cells";
 import { useTaskView } from "./context";
 import {

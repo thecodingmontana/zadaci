@@ -7,7 +7,8 @@ import { priority, taskStatus } from "@zadaci/shared/lib/tasks";
 import { relDay } from "@zadaci/shared/lib/time";
 import { cn } from "@zadaci/shared/lib/utils";
 import { isOverdue } from "@zadaci/shared/lib/view-engine";
-import { Lbl, PrPill, StPill } from "./bits";
+import { PrPill, StPill } from "./bits";
+import { Lbl } from "./lbl";
 import { useTaskView } from "./context";
 import {
 	AssigneesPick,
