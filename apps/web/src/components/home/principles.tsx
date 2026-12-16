@@ -183,9 +183,9 @@ export function Principles() {
 						className="rounded-(--q-r-lg) border border-(color:--q-border) bg-(--q-surface) p-5 md:rounded-none md:border-0 md:border-l md:bg-transparent md:p-0 md:px-8 md:first:border-l-0 md:first:pl-0"
 					>
 						<Art label={item.label}>{item.art}</Art>
-						<h3 className="mt-5 text-[17px] font-semibold tracking-tight">
+						<h2 className="mt-5 text-[17px] font-semibold tracking-tight">
 							{item.title}
-						</h3>
+						</h2>
 						<p className="mt-2 text-[14.5px] md:max-w-xs leading-relaxed text-(color:--q-text-3)">
 							{item.body}
 						</p>

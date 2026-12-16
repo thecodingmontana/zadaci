@@ -147,7 +147,7 @@ export function LandingFooter() {
 				</div>
 				{FOOTER.map((col) => (
 					<nav key={col.title} aria-label={col.title}>
-						<h3 className="text-(length:--q-fs-sm) font-medium">{col.title}</h3>
+						<h2 className="text-(length:--q-fs-sm) font-medium">{col.title}</h2>
 						<ul className="mt-3 flex flex-col gap-2 text-(length:--q-fs) text-(color:--q-text-3)">
 							{col.links.map((l) => (
 								<li key={l.label}>
