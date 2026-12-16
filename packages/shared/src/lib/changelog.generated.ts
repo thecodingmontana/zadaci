@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-16",
 		kind: "fixed",
 		area: "app",
+		title: "Opening offline keeps the workspace you last used",
+	},
+	{
+		date: "2026-12-16",
+		kind: "fixed",
+		area: "app",
 		title: "Opening the app offline shows the saved data, not skeletons",
 	},
 	{
