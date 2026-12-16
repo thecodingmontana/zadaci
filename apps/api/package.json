@@ -35,7 +35,7 @@
 		"evlog": "catalog:",
 		"graphql": "^17.1.0",
 		"graphql-yoga": "^6.2.0",
-		"hono": "^4.13.19",
+		"hono": "^5.0.2",
 		"nanoid": "catalog:",
 		"postgres": "catalog:",
 		"react": "catalog:",
