@@ -5,6 +5,7 @@ import {
 	openDatabaseSync,
 	type SQLiteDatabase,
 } from "expo-sqlite";
+import { SYNCED_OPEN } from "./persist-options";
 
 const stores = new Map<
 	string,
@@ -36,9 +37,7 @@ export function persist<O extends object>(
 		...(options as Parameters<typeof persistedCollectionOptions>[0]),
 		id,
 		persistence: store(owner),
-		// no initialRender: saved rows show at once while the server answers (network-first held
-		// every screen on a skeleton for up to its timeout, even with the rows on the phone)
-		schemaVersion: 1, // bump when a row's shape changes: the saved rows are dropped
+		...SYNCED_OPEN,
 	}) as unknown as O;
 }
 
