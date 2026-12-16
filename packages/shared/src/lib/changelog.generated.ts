@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-16",
+		kind: "fixed",
+		area: "app",
+		title: "Opening the app offline shows the saved data, not skeletons",
+	},
+	{
+		date: "2026-12-16",
 		kind: "faster",
 		area: "everywhere",
 		title: "Turn on the React Compiler and stop setting state in effects",
