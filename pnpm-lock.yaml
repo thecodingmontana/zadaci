@@ -460,8 +460,8 @@ importers:
         specifier: ^1.5.0
         version: 1.5.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@tanstack/expo-db-sqlite-persistence':
-        specifier: 1.0.0-rc.1.7
-        version: 1.0.0-rc.1.7(expo-sqlite@58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(typescript@7.0.2)
+        specifier: 1.0.0-rc.1.8
+        version: 1.0.0-rc.1.8(expo-sqlite@58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(typescript@7.0.2)
       '@tanstack/query-core':
         specifier: ^5.108.7
         version: 5.108.7
@@ -520,8 +520,8 @@ importers:
         specifier: 'catalog:'
         version: 4.4.0
       emojibase-data:
-        specifier: ^17.0.0
-        version: 17.0.0(emojibase@18.0.0)
+        specifier: ^18.0.0
+        version: 18.0.0(emojibase@18.0.0)
       expo:
         specifier: ~58.1.3
         version: 58.1.3(@babel/core@7.29.16(supports-color@8.1.1))(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(expo-widgets@58.0.33)(react-dom@19.3.1(react@19.3.1))(react-native-web@0.21.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-native-worklets@0.14.1(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(supports-color@8.1.1)(typescript@7.0.2)
@@ -6254,14 +6254,6 @@ packages:
       '@opentelemetry/api':
         optional: true
 
-  '@tanstack/db-ivm@1.0.0-rc.1.5':
-    resolution: {integrity: sha512-sbqG4Gveqq9Ivrqapan0CaYAqrplYXVYmqv5bG2lw85/Y8QvUrlUbOFm2Dx7aEHOs6grE5H7G9S+TxPdK5E59A==}
-    peerDependencies:
-      typescript: '>=4.7'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
   '@tanstack/db-ivm@1.0.0-rc.1.6':
     resolution: {integrity: sha512-dMuXUsama1Cr1l2oC7Vyhzd6kxF3GUO6Cgz/Ur8KJ/ekX8M3UWSp8LsSpGes6N7HgGGqElbQigxAoHWFhSZasg==}
     peerDependencies:
@@ -6270,16 +6262,8 @@ packages:
       typescript:
         optional: true
 
-  '@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.7':
-    resolution: {integrity: sha512-yugizvSAVKelam2qZMuP6X2cOsdmlASj9OZUuMrxGNmTaL79t55jjDNP3aa9+XG30R6LKG8kDzGpG6J+mvGMkg==}
-    peerDependencies:
-      typescript: '>=4.7'
-    peerDependenciesMeta:
-      typescript:
-        optional: true
-
-  '@tanstack/db@1.0.0-rc.1.7':
-    resolution: {integrity: sha512-Su40m34/IhJv+EUZHGbS5Qc9/3HQt559c9CexmvUSKfLzZclTzmmZ2lO4VGMAzp5DyxTZzgpRP2aQKve+FDxiA==}
+  '@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.8':
+    resolution: {integrity: sha512-tN/p1EhHqnq/8qH2iro6KpVA8NT8+7HdkDCcRwSL3JwPdXiMsZRxfRypnhQgkLEQRuyKzVL2ACsQHAA9OAXVvw==}
     peerDependencies:
       typescript: '>=4.7'
     peerDependenciesMeta:
@@ -6358,8 +6342,8 @@ packages:
     resolution: {integrity: sha512-k0ElL62mtlJQ9hY8eSEBH67rG8my0a3WBEoYLH+RaKygqGrkuhtBVEf0WkgxooVsTY9inmBDrjDRL0VY5kUoYw==}
     engines: {node: '>=18'}
 
-  '@tanstack/expo-db-sqlite-persistence@1.0.0-rc.1.7':
-    resolution: {integrity: sha512-fr7E2Cuw++y5ZZyegWyIOaS0xM0IDzBf20hdcrBPuQFlROSfF+0aF3rA7C/6QMKSO/gQfoy9SflClErAuMEVew==}
+  '@tanstack/expo-db-sqlite-persistence@1.0.0-rc.1.8':
+    resolution: {integrity: sha512-LlBgsSd0bVNkIuqrjpBaen/FdwEABnDvTR8YA5VgUfMWqzudJHzU0xb/Klh19+CXtyL4ibflh3tToQ5hKkMnmA==}
     peerDependencies:
       expo-sqlite: ^55.0.10 || ^57.0.0
       typescript: '>=4.7'
@@ -8043,6 +8027,11 @@ packages:
 
   emojibase-data@17.0.0:
     resolution: {integrity: sha512-Yvgb5AWoHViHV/gq1qr5ZAarcBip+B27/ZLRsUJkbgAEaLlZ/fof9g882LTpmEpyhBNEC0m2SEmItljHsTygjA==}
+    peerDependencies:
+      emojibase: '*'
+
+  emojibase-data@18.0.0:
+    resolution: {integrity: sha512-TPPRRYv2zPd0jKI+pTpMquwWNZXYAsC3IVsCMeg2X8y8fEzKwOks4/5bz0YavF5r6d71aGPpb6oDnUEwSLLMoA==}
     peerDependencies:
       emojibase: '*'
 
@@ -16460,26 +16449,14 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@tanstack/db-ivm@1.0.0-rc.1.5(typescript@7.0.2)':
-    optionalDependencies:
-      typescript: 7.0.2
-
   '@tanstack/db-ivm@1.0.0-rc.1.6(typescript@7.0.2)':
     optionalDependencies:
       typescript: 7.0.2
 
-  '@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.7(typescript@7.0.2)':
+  '@tanstack/db-sqlite-persistence-core@1.0.0-rc.1.8(typescript@7.0.2)':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      '@tanstack/db': 1.0.0-rc.1.7(typescript@7.0.2)
-    optionalDependencies:
-      typescript: 7.0.2
-
-  '@tanstack/db@1.0.0-rc.1.7(typescript@7.0.2)':
-    dependencies:
-      '@standard-schema/spec': 1.1.0
-      '@tanstack/db-ivm': 1.0.0-rc.1.5(typescript@7.0.2)
-      '@tanstack/pacer-lite': 0.3.0
+      '@tanstack/db': 1.0.0-rc.1.8(typescript@7.0.2)
     optionalDependencies:
       typescript: 7.0.2
 
@@ -16561,9 +16538,9 @@ snapshots:
       - csstype
       - utf-8-validate
 
-  '@tanstack/expo-db-sqlite-persistence@1.0.0-rc.1.7(expo-sqlite@58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(typescript@7.0.2)':
+  '@tanstack/expo-db-sqlite-persistence@1.0.0-rc.1.8(expo-sqlite@58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(typescript@7.0.2)':
     dependencies:
-      '@tanstack/db-sqlite-persistence-core': 1.0.0-rc.1.7(typescript@7.0.2)
+      '@tanstack/db-sqlite-persistence-core': 1.0.0-rc.1.8(typescript@7.0.2)
       expo-sqlite: 58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
     optionalDependencies:
       typescript: 7.0.2
@@ -18247,6 +18224,10 @@ snapshots:
   emoji-regex@8.0.0: {}
 
   emojibase-data@17.0.0(emojibase@18.0.0):
+    dependencies:
+      emojibase: 18.0.0
+
+  emojibase-data@18.0.0(emojibase@18.0.0):
     dependencies:
       emojibase: 18.0.0
 
