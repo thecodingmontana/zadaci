@@ -5,44 +5,44 @@ packages:
   - packages/*
 # one version of each dependency more than one package uses: packages refer to it as `catalog:`
 catalog:
-  "@apollo/client": "^4.3.9"
+  "@apollo/client": "^4.3.11"
   "@better-auth/passkey": "1.7.18"
   "@t3-oss/env-core": "^0.13.11"
-  "@tanstack/ai": "^1.11.0"
-  "@types/node": "^24.19.2"
+  "@tanstack/ai": "^1.13.1"
+  "@types/node": "^24.19.5"
   "@types/react": "^19.2.0"
   "better-auth": "1.7.18"
   "date-fns": "^4.4.0"
   "drizzle-orm": "1.0.0-rc.6"
-  "evlog": "^2.39.0"
+  "evlog": "^2.40.1"
   "nanoid": "^6.0.2"
-  "postgres": "^4.2.0"
+  "postgres": "^4.3.0"
   "react": "^19.3.1"
   "rxjs": "^7.8.2"
   "@supabase/realtime-js": "2.120.0"
-  "tsx": "^4.23.15"
+  "tsx": "^4.23.16"
   "zod": "^4.6.7"
 catalogs:
   # the editor's packages move together, at the version production runs
   tiptap:
-    "@tiptap/extension-details": "3.35.1"
-    "@tiptap/extension-emoji": "3.35.1"
-    "@tiptap/extension-file-handler": "3.35.1"
-    "@tiptap/extension-highlight": "3.35.1"
-    "@tiptap/extension-image": "3.35.1"
-    "@tiptap/extension-list": "3.35.1"
-    "@tiptap/extension-mathematics": "3.35.1"
-    "@tiptap/extension-mention": "3.35.1"
-    "@tiptap/extension-table": "3.35.1"
-    "@tiptap/extension-text-align": "3.35.1"
-    "@tiptap/extension-text-style": "3.35.1"
-    "@tiptap/extension-typography": "3.35.1"
-    "@tiptap/extension-youtube": "3.35.1"
-    "@tiptap/extensions": "3.35.1"
-    "@tiptap/pm": "3.35.1"
-    "@tiptap/react": "3.35.1"
-    "@tiptap/starter-kit": "3.35.1"
-    "@tiptap/suggestion": "3.35.1"
+    "@tiptap/extension-details": "3.35.2"
+    "@tiptap/extension-emoji": "3.35.2"
+    "@tiptap/extension-file-handler": "3.35.2"
+    "@tiptap/extension-highlight": "3.35.2"
+    "@tiptap/extension-image": "3.35.2"
+    "@tiptap/extension-list": "3.35.2"
+    "@tiptap/extension-mathematics": "3.35.2"
+    "@tiptap/extension-mention": "3.35.2"
+    "@tiptap/extension-table": "3.35.2"
+    "@tiptap/extension-text-align": "3.35.2"
+    "@tiptap/extension-text-style": "3.35.2"
+    "@tiptap/extension-typography": "3.35.2"
+    "@tiptap/extension-youtube": "3.35.2"
+    "@tiptap/extensions": "3.35.2"
+    "@tiptap/pm": "3.35.2"
+    "@tiptap/react": "3.35.2"
+    "@tiptap/starter-kit": "3.35.2"
+    "@tiptap/suggestion": "3.35.2"
 allowBuilds:
   # optional setup scripts the app doesn't need
   "@google/genai": false
@@ -99,7 +99,7 @@ overrides:
   # ... → @firebase/database → faye-websocket pins one with two high advisories (GHSA-mxfr-rg9v-vp3c)
   websocket-driver: ">=0.8.3"
   # one copy, so the chat client and our tool definitions share the same types
-  "@tanstack/ai": "^1.11.0"
+  "@tanstack/ai": "^1.13.1"
   # Firebase pins 1.9.1, which splits @tanstack/ai into two copies; the 1.x API is backward compatible
   "@opentelemetry/api": "1.10.0"
 peerDependencyRules:
