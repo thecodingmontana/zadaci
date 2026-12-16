@@ -456,9 +456,9 @@
     transform: translateY(16px);
   }
 }
+/* no fade: the headline is the phone's largest paint, so it shows from the first frame */
 @keyframes lp-word {
   from {
-    opacity: 0;
     transform: translateY(0.35em);
   }
 }
