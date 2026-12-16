@@ -376,7 +376,7 @@ importers:
         version: 1.0.0-rc.6(@opentelemetry/api@1.10.0)(expo-sqlite@58.0.19(expo@58.1.3)(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1))(postgres@4.3.0)(zod@4.6.7)
       evlog:
         specifier: 'catalog:'
-        version: 2.40.1(@tanstack/start-client-core@1.170.40)(express@5.3.0(supports-color@8.1.1))(hono@4.13.23)(next@16.5.0(@babel/core@7.29.16(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+        version: 2.40.1(@tanstack/start-client-core@1.170.40)(express@5.3.0(supports-color@8.1.1))(hono@5.0.3)(next@16.5.0(@babel/core@7.29.16(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -384,8 +384,8 @@ importers:
         specifier: ^6.2.0
         version: 6.2.0(graphql@17.1.0)
       hono:
-        specifier: ^4.13.19
-        version: 4.13.23
+        specifier: ^5.0.2
+        version: 5.0.3
       nanoid:
         specifier: 'catalog:'
         version: 6.0.2
@@ -8839,6 +8839,10 @@ packages:
   hono@4.13.23:
     resolution: {integrity: sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg==}
     engines: {node: '>=16.9.0'}
+
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@6.1.2:
     resolution: {integrity: sha512-+abwxtiEA52GCVIsQqut3S/uKTbUwYIp4Pe/vv+6py5XiXBCqMZHg6pA6Y5qhgLSEys0/cYuPbO0z1QFj5ZCmg==}
@@ -18377,6 +18381,15 @@ snapshots:
       react: 19.3.1
       vite: 8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
 
+  evlog@2.40.1(@tanstack/start-client-core@1.170.40)(express@5.3.0(supports-color@8.1.1))(hono@5.0.3)(next@16.5.0(@babel/core@7.29.16(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)):
+    optionalDependencies:
+      '@tanstack/start-client-core': 1.170.40
+      express: 5.3.0(supports-color@8.1.1)
+      hono: 5.0.3
+      next: 16.5.0(@babel/core@7.29.16(supports-color@8.1.1))(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      vite: 8.4.3(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+
   execa@5.1.1:
     dependencies:
       cross-spawn: 7.1.2
@@ -19101,6 +19114,8 @@ snapshots:
       react-native-screens: 4.31.0(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
 
   hono@4.13.23: {}
+
+  hono@5.0.3: {}
 
   hookable@6.1.2: {}
 
