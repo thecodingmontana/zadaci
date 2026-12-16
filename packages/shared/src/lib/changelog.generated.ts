@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-16",
 		kind: "faster",
 		area: "website",
+		title: "Load Apollo only on the app's pages",
+	},
+	{
+		date: "2026-12-16",
+		kind: "faster",
+		area: "website",
 		title: "Drop zod and the full changelog from the landing page",
 	},
 	{
