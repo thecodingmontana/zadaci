@@ -71,7 +71,6 @@ export function ThemedPicture({
 	sizes,
 	alt,
 	className,
-	priority = false,
 }: {
 	/** e.g. "/landing/board": the files are <src>-<theme>[-<half>].<avif|webp> */
 	src: string;
@@ -80,8 +79,6 @@ export function ThemedPicture({
 	sizes: string;
 	alt: string;
 	className?: string;
-	/** near the top of the page: fetched before other images */
-	priority?: boolean;
 }) {
 	const half = Math.round(width / 2);
 	const set = (theme: string, ext: string) =>
@@ -98,7 +95,6 @@ export function ThemedPicture({
 				alt={alt}
 				decoding="async"
 				loading="lazy"
-				fetchPriority={priority ? "high" : undefined}
 				className={cn(
 					className,
 					theme === "light" ? "block dark:hidden" : "hidden dark:block",
@@ -113,13 +109,11 @@ export function Shot({
 	name,
 	alt,
 	className,
-	priority = false,
 	sizes = "(min-width: 1200px) 1152px, 100vw",
 }: {
 	name: string;
 	alt: string;
 	className?: string;
-	priority?: boolean;
 	/** how wide it shows, so phones fetch the half-width file */
 	sizes?: string;
 }) {
@@ -130,7 +124,6 @@ export function Shot({
 			height={823}
 			sizes={sizes}
 			alt={alt}
-			priority={priority}
 			className={cn(className, "h-auto w-full")}
 		/>
 	);
