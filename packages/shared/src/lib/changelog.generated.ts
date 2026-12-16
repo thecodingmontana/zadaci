@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-16",
+		kind: "fixed",
+		area: "website",
+		title: "Sitemap lastmod dates and landing heading order",
+	},
+	{
+		date: "2026-12-16",
 		kind: "faster",
 		area: "website",
 		title: "Paint the landing headline first",
