@@ -183,3 +183,23 @@ export const CREATE_INVLOO_INVOICE: TypedDocumentNode<
 		}
 	}
 `;
+
+/** the mobile app's way in: Invloo's approval page, which answers to zadaci://invloo */
+export const INVLOO_CONNECT_URL: TypedDocumentNode<
+	{ invlooConnectUrl: string },
+	Record<string, never>
+> = gql`
+	query InvlooConnectUrl {
+		invlooConnectUrl
+	}
+`;
+
+/** the app's half of connecting: "account", "cancelled", "failed" or "expired" */
+export const FINISH_INVLOO_CONNECT: TypedDocumentNode<
+	{ finishInvlooConnect: string },
+	{ code?: string; state: string }
+> = gql`
+	mutation FinishInvlooConnect($code: String, $state: String!) {
+		finishInvlooConnect(code: $code, state: $state)
+	}
+`;

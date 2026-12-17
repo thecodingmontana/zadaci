@@ -14,6 +14,10 @@ import {
 	DISCONNECT_GITHUB_ACCOUNT,
 	GITHUB_ACCOUNT,
 } from "@zadaci/shared/graphql/github-operations";
+import {
+	DISCONNECT_INVLOO,
+	INVLOO_ACCOUNT,
+} from "@zadaci/shared/graphql/invloo-operations";
 import { describeDevice } from "@zadaci/shared/lib/devices";
 import { ago } from "@zadaci/shared/lib/time";
 import { toast } from "@zadaci/shared/lib/toast";
@@ -21,7 +25,9 @@ import { unwrap } from "@zadaci/shared/lib/session";
 import { AppLogo } from "@/app-logo";
 import { Icon, type IconName, iconOf } from "@/icons";
 import { graphql } from "@/lib/api";
+import { InvlooLogo } from "@/invloo-logo";
 import { connectGitHub } from "@/lib/github";
+import { connectInvloo } from "@/lib/invloo";
 import { authClient, signOut } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
 import { addPasskey } from "@/lib/passkey";
@@ -81,7 +87,7 @@ function ItemRow({
 	children,
 }: {
 	/** "zadaci": the app's own icon, for its sign-ins */
-	icon: IconName | "zadaci";
+	icon: IconName | "zadaci" | "invloo";
 	name: string;
 	badge?: ReactNode;
 	d: string;
@@ -94,6 +100,8 @@ function ItemRow({
 				<View className="flex-row flex-wrap items-center gap-2">
 					{icon === "zadaci" ? (
 						<AppLogo size={16} radius={4} />
+					) : icon === "invloo" ? (
+						<InvlooLogo size={16} />
 					) : (
 						<Icon name={icon} size={16} color={q.text2} />
 					)}
@@ -667,6 +675,7 @@ function ConnectedApps() {
 				</Button>
 			</View>
 			<GitHubAccountRow />
+			<InvlooAccountRow />
 			{apps === null ? (
 				<LoadingRow />
 			) : apps.length === 0 ? (
@@ -804,6 +813,69 @@ function GitHubAccountRow() {
 					}
 				/>
 			)}
+		</ItemRow>
+	);
+}
+
+/** Your Invloo account, to make draft invoices from a project's tracked time (website's
+ * settings/invloo-account.tsx). */
+function InvlooAccountRow() {
+	const onAccent = useThemeColor("accent-foreground");
+	const inv = useQuery(INVLOO_ACCOUNT, {});
+	const [confirming, setConfirming] = useState(false);
+	// not turned on on this server: nothing to connect
+	if (!inv.data?.invlooReady) return null;
+	const account = inv.data.invlooAccount;
+	const connected = account && !account.needsReconnect;
+	return (
+		<ItemRow
+			icon="invloo"
+			name="Invloo"
+			d={
+				account?.needsReconnect
+					? "Invloo turned down the saved sign-in. Connect it again."
+					: account
+						? `Connected${account.email ? ` as ${account.email}` : ""}. Make a draft invoice from a project's ⋯ → Billing.`
+						: "Turn a project's tracked time into a draft invoice in Invloo. You send it from Invloo."
+			}
+		>
+			{connected ? (
+				<Button
+					size="sm"
+					variant="secondary"
+					onPress={() => setConfirming(true)}
+				>
+					<Button.Label>Disconnect</Button.Label>
+				</Button>
+			) : (
+				<Button
+					size="sm"
+					onPress={() => void connectInvloo().then(() => inv.reload())}
+				>
+					<Icon name="solar:link-linear" size={14} color={onAccent} />
+					<Button.Label>
+						{account ? "Reconnect Invloo" : "Connect Invloo"}
+					</Button.Label>
+				</Button>
+			)}
+			<ConfirmModal
+				open={confirming}
+				onOpenChange={setConfirming}
+				title="Disconnect Invloo?"
+				ok="Disconnect"
+				danger
+				body="We delete your Invloo access here and revoke Zadaci at Invloo. Draft invoices you made stay in Invloo, and their links stay on your projects."
+				onConfirm={() =>
+					toast
+						.promise(graphql(DISCONNECT_INVLOO, {}), {
+							loading: "Disconnecting Invloo…",
+							success: "Invloo disconnected",
+							error: "Couldn't disconnect it",
+						})
+						.then(() => inv.reload())
+						.catch(() => {})
+				}
+			/>
 		</ItemRow>
 	);
 }

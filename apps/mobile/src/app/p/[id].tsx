@@ -27,6 +27,7 @@ import { ProjectActivity } from "@/project/activity";
 import { ProjectEditSheet, ShareSheet } from "@/project/edit";
 import { FilesView } from "@/project/files";
 import { AutomationsSheet } from "@/project/automations";
+import { BillingSheet } from "@/project/billing";
 import { GitHubSheet } from "@/project/github";
 import { ProjectMenu } from "@/project/menu";
 import { type ProjectChange, ProjectOverview } from "@/project/overview";
@@ -63,6 +64,7 @@ export default function ProjectPage() {
 	const [sharing, setSharing] = useState(false);
 	const [menu, setMenu] = useState(false);
 	const [github, setGithub] = useState(false);
+	const [billing, setBilling] = useState(false);
 	const [automating, setAutomating] = useState(false);
 	const page = useQuery(PROJECT_PAGE, slug ? { slug, projectId: id } : null);
 	const feed = useQuery(
@@ -360,6 +362,7 @@ export default function ProjectPage() {
 					onShare={() => setSharing(true)}
 					onGitHub={() => setGithub(true)}
 					onAutomations={() => setAutomating(true)}
+					onBilling={() => setBilling(true)}
 					onClose={() => setMenu(false)}
 				/>
 			)}
@@ -368,6 +371,13 @@ export default function ProjectPage() {
 					slug={slug}
 					projectId={project.id}
 					onClose={() => setAutomating(false)}
+				/>
+			)}
+			{project && billing && slug && (
+				<BillingSheet
+					slug={slug}
+					projectId={project.id}
+					onClose={() => setBilling(false)}
 				/>
 			)}
 			{project && github && slug && (

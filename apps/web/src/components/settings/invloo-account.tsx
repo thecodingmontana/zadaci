@@ -61,7 +61,7 @@ export function InvlooAccountRow() {
 				account?.needsReconnect
 					? "Invloo turned down the saved sign-in. Connect it again."
 					: account
-						? `Connected${account.email ? ` as ${account.email}` : ""}. Make a draft invoice from a project's ⋯ → Create invoice in Invloo.`
+						? `Connected${account.email ? ` as ${account.email}` : ""}. Make a draft invoice from a project's ⋯ → Billing.`
 						: "Turn a project's tracked time into a draft invoice in Invloo. You send it from Invloo."
 			}
 		>
