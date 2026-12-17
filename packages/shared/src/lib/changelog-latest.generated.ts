@@ -3,6 +3,13 @@ import type { Change } from "./changelog";
 
 export const LATEST_FEATURES: Change[] = [
 	{
+		date: "2026-12-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Show connecting apps with their logo, on the connect page and in Settings (#259)",
+	},
+	{
 		date: "2026-12-15",
 		kind: "new",
 		area: "everywhere",
@@ -20,11 +27,5 @@ export const LATEST_FEATURES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title: "Automations editor in the project menu, on the website and the app",
-	},
-	{
-		date: "2026-12-15",
-		kind: "new",
-		area: "app",
-		title: "Chat unread counts update live",
 	},
 ];
