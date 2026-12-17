@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-17",
 		kind: "new",
 		area: "everywhere",
+		title: "Bill a project's tracked time as a draft invoice in Invloo (#260)",
+	},
+	{
+		date: "2026-12-17",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Show connecting apps with their logo, on the connect page and in Settings (#259)",
 	},

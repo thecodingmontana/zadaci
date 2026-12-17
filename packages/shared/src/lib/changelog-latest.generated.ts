@@ -6,6 +6,12 @@ export const LATEST_FEATURES: Change[] = [
 		date: "2026-12-17",
 		kind: "new",
 		area: "everywhere",
+		title: "Bill a project's tracked time as a draft invoice in Invloo (#260)",
+	},
+	{
+		date: "2026-12-17",
+		kind: "new",
+		area: "everywhere",
 		title:
 			"Show connecting apps with their logo, on the connect page and in Settings (#259)",
 	},
@@ -21,11 +27,5 @@ export const LATEST_FEATURES: Change[] = [
 		area: "everywhere",
 		title:
 			"Task templates: save a task as a template and start New task from it",
-	},
-	{
-		date: "2026-12-15",
-		kind: "new",
-		area: "everywhere",
-		title: "Automations editor in the project menu, on the website and the app",
 	},
 ];
