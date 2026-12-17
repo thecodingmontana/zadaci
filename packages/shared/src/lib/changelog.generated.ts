@@ -7,6 +7,13 @@ export const CHANGES: Change[] = [
 		kind: "fixed",
 		area: "everywhere",
 		title:
+			"Pick from Invloo's currencies, with flags, and stop the project menu scrolling sideways (#267)",
+	},
+	{
+		date: "2026-12-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
 			"Send a failed connect back to Settings instead of a bare error page (#266)",
 	},
 	{
