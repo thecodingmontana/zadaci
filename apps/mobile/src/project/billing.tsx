@@ -1,0 +1,490 @@
+import * as WebBrowser from "expo-web-browser";
+import { Button, Spinner, useThemeColor } from "heroui-native";
+import { useState } from "react";
+import {
+	Modal,
+	ScrollView,
+	Text,
+	TextInput,
+	useWindowDimensions,
+	View,
+} from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import {
+	CREATE_INVLOO_INVOICE,
+	INVLOO_ACCOUNT,
+	INVLOO_CONTACTS,
+	INVLOO_WORKSPACES,
+	PROJECT_BILLING,
+	type ProjectBilling,
+	SET_PROJECT_BILLING,
+} from "@zadaci/shared/graphql/invloo-operations";
+import { currencyDigits, formatMinor, toMinor } from "@zadaci/shared/lib/money";
+import { toast } from "@zadaci/shared/lib/toast";
+import { InvlooLogo } from "@/invloo-logo";
+import { graphql } from "@/lib/api";
+import { connectInvloo } from "@/lib/invloo";
+import { useQuery } from "@/lib/query";
+import { SkeletonRows } from "@/workspace/parts";
+import { Sheet } from "@/workspace/sheet";
+import { Icon } from "@/icons";
+import { noOutline, PickPill, PillText, useQ } from "@/workspace/task-bits";
+
+// Project ⋯ → Billing, as the website's window (components/projects/billing.tsx): the project
+// linked once to an Invloo client, what's ready to bill, and its invoices. Nothing is invoiced on
+// its own: the draft is made when someone taps, as them, in Invloo, which sends it.
+
+const field =
+	"h-11 flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3";
+const input =
+	"h-11 rounded-lg border border-border bg-surface px-3 font-normal text-sm text-foreground";
+
+/** Link the project to an Invloo client: workspace, client, currency and hourly rate. */
+function SetupForm({
+	setup,
+	slug,
+	projectId,
+	onCancel,
+	onSaved,
+}: {
+	setup: ProjectBilling | null;
+	slug: string;
+	projectId: string;
+	onCancel?: () => void;
+	onSaved: () => void;
+}) {
+	const q = useQ();
+	const onAccent = useThemeColor("accent-foreground");
+	const { width: screenW } = useWindowDimensions();
+	const spaces = useQuery(INVLOO_WORKSPACES, {});
+	const list = spaces.data?.invlooWorkspaces ?? [];
+	// each field starts from the saved setup until someone changes it
+	const [picked, setPicked] = useState<string | null>(null);
+	const workspace = picked ?? setup?.workspace ?? list[0]?.slug ?? "";
+	const space = list.find((w) => w.slug === workspace);
+	const sameSpace = setup?.workspace === workspace;
+	const [search, setSearch] = useState("");
+	const query = search.trim();
+	const contacts = useQuery(
+		INVLOO_CONTACTS,
+		workspace ? { workspace, ...(query && { query }) } : null,
+	);
+	const [client, setClient] = useState<{ id: string; name: string } | null>(
+		null,
+	);
+	const contact =
+		client ??
+		(setup && sameSpace
+			? { id: setup.contactId, name: setup.contactName }
+			: null);
+	const [typed, setTyped] = useState<string | null>(null);
+	const code = (
+		typed ??
+		(sameSpace ? setup?.currency : null) ??
+		space?.currency ??
+		""
+	).toUpperCase();
+	const [rate, setRate] = useState<string | null>(null);
+	const rateText =
+		rate ??
+		(setup?.rateMinor
+			? String(setup.rateMinor / 10 ** currencyDigits(setup.currency))
+			: "");
+	const okCode = /^[A-Z]{3}$/.test(code);
+	const rateMinor = okCode ? toMinor(rateText, code) : null;
+	const [busy, setBusy] = useState(false);
+
+	const save = async () => {
+		if (!workspace || !contact || !okCode || !rateMinor)
+			return toast.error("Pick a client and enter an hourly rate");
+		setBusy(true);
+		try {
+			await graphql(SET_PROJECT_BILLING, {
+				slug,
+				projectId,
+				workspace,
+				contactId: contact.id,
+				contactName: contact.name,
+				currency: code,
+				rateMinor,
+			});
+			onSaved();
+		} catch (e) {
+			toast.error("Couldn't save billing", { desc: (e as Error).message });
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const choice = (name: string | null, empty: string) => (
+		<>
+			<PillText empty={!name}>{name ?? empty}</PillText>
+			<View className="flex-1" />
+			<Icon name="solar:alt-arrow-down-linear" size={14} color={q.text3} />
+		</>
+	);
+	const label = (t: string) => (
+		<Text className="font-medium text-sm text-foreground">{t}</Text>
+	);
+	const found = contacts.data?.invlooContacts;
+
+	return (
+		<View className="gap-4">
+			<View className="gap-2">
+				{label("Invloo workspace")}
+				<PickPill
+					label="Invloo workspace"
+					className={field}
+					width={screenW - 32}
+					pill={choice(space?.name ?? null, "Choose a workspace…")}
+					search="Search workspaces…"
+					items={list.map((w) => ({
+						id: w.slug,
+						name: w.name,
+						on: w.slug === workspace,
+					}))}
+					onPick={(slug) => {
+						setPicked(slug);
+						setClient(null);
+						setTyped(null);
+					}}
+				/>
+			</View>
+			<View className="gap-2">
+				{label("Client")}
+				<PickPill
+					label="Client"
+					className={field}
+					width={screenW - 32}
+					pill={choice(contact?.name ?? null, "Choose a client…")}
+					search="Search Invloo contacts…"
+					onSearch={setSearch}
+					items={(found ?? []).map((c) => ({
+						id: c.id,
+						name: c.name,
+						on: contact?.id === c.id,
+					}))}
+					onPick={(id) => {
+						const c = found?.find((x) => x.id === id);
+						if (c) setClient(c);
+					}}
+				/>
+				{workspace && found?.length === 0 && !query && (
+					<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+						No contacts in this workspace yet. Add them in Invloo.
+					</Text>
+				)}
+			</View>
+			<View className="flex-row gap-3">
+				<View className="w-24 gap-2">
+					{label("Currency")}
+					<TextInput
+						accessibilityLabel="Currency"
+						value={code}
+						onChangeText={(t) => setTyped(t.toUpperCase().slice(0, 3))}
+						placeholder="KES"
+						placeholderTextColor={q.text3}
+						autoCapitalize="characters"
+						autoCorrect={false}
+						style={noOutline}
+						className={input}
+					/>
+				</View>
+				<View className="flex-1 gap-2">
+					{label("Hourly rate")}
+					<TextInput
+						accessibilityLabel="Hourly rate"
+						value={rateText}
+						onChangeText={setRate}
+						placeholder="3,000"
+						placeholderTextColor={q.text3}
+						keyboardType="decimal-pad"
+						style={noOutline}
+						className={input}
+					/>
+				</View>
+			</View>
+			<Text
+				className="font-normal text-xs leading-4"
+				style={{ color: q.text3 }}
+			>
+				One line per task: tracked hours × this rate. Invloo picks the invoice
+				design.
+			</Text>
+			<View className="flex-row justify-end gap-2">
+				{onCancel && (
+					<Button size="md" variant="secondary" onPress={onCancel}>
+						<Button.Label>Cancel</Button.Label>
+					</Button>
+				)}
+				<Button size="md" onPress={() => void save()} isDisabled={busy}>
+					{busy ? (
+						<Spinner color={onAccent} />
+					) : (
+						<Button.Label>Save</Button.Label>
+					)}
+				</Button>
+			</View>
+		</View>
+	);
+}
+
+export function BillingSheet({
+	slug,
+	projectId,
+	onClose,
+}: {
+	slug: string;
+	projectId: string;
+	onClose: () => void;
+}) {
+	const q = useQ();
+	const onAccent = useThemeColor("accent-foreground");
+	const accent = useThemeColor("accent");
+	const vars = { slug, projectId };
+	const account = useQuery(INVLOO_ACCOUNT, {});
+	const connected =
+		!!account.data?.invlooAccount && !account.data.invlooAccount.needsReconnect;
+	const billing = useQuery(PROJECT_BILLING, connected ? vars : null);
+	const b = billing.data?.projectBilling;
+	const setup = b?.setup ?? null;
+	const [editing, setEditing] = useState(false);
+	const [creating, setCreating] = useState(false);
+	const form = connected && b && (!setup || editing);
+	const status: Record<string, string> = {
+		sent: accent,
+		paid: q.green,
+		overdue: q.red,
+	};
+
+	const make = async () => {
+		setCreating(true);
+		try {
+			const res = await graphql(CREATE_INVLOO_INVOICE, vars);
+			await billing.reload();
+			const link = res.createInvlooInvoice.link;
+			toast.success("Draft made in Invloo", {
+				desc: "Check it and send it from Invloo.",
+				action: {
+					label: "Open",
+					onClick: () => void WebBrowser.openBrowserAsync(link),
+				},
+			});
+		} catch (e) {
+			// Invloo's own words, e.g. "Your Invloo role can't create invoices. Ask an owner or admin."
+			toast.error("Couldn't make the draft", { desc: (e as Error).message });
+		} finally {
+			setCreating(false);
+		}
+	};
+
+	const faint = (t: string) => (
+		<Text className="font-normal text-sm leading-5" style={{ color: q.text3 }}>
+			{t}
+		</Text>
+	);
+	const heading = (t: string) => (
+		<Text className="font-medium text-xs uppercase" style={{ color: q.text3 }}>
+			{t}
+		</Text>
+	);
+	const money = (minor: number, currency: string) => (
+		<Text
+			className="font-normal text-sm text-foreground"
+			style={{ fontVariant: ["tabular-nums"] }}
+		>
+			{formatMinor(minor, currency)}
+		</Text>
+	);
+
+	const body = () => {
+		if (!account.data || (connected && !b)) return <SkeletonRows rows={3} />;
+		if (!connected)
+			return (
+				<View className="items-center gap-3 py-4">
+					<InvlooLogo size={40} />
+					<Text
+						className="max-w-80 text-center font-normal text-sm leading-5"
+						style={{ color: q.text2 }}
+					>
+						Connect your Invloo account to bill this project. Drafts are made as
+						you, with your role in Invloo.
+					</Text>
+					<Button
+						size="md"
+						onPress={() => void connectInvloo().then(() => account.reload())}
+					>
+						<Button.Label>
+							{account.data.invlooAccount
+								? "Reconnect Invloo"
+								: "Connect Invloo"}
+						</Button.Label>
+					</Button>
+				</View>
+			);
+		if (form)
+			return (
+				<SetupForm
+					setup={setup}
+					slug={slug}
+					projectId={projectId}
+					onCancel={setup ? () => setEditing(false) : undefined}
+					onSaved={() => {
+						setEditing(false);
+						void billing.reload();
+					}}
+				/>
+			);
+		if (!b || !setup) return null;
+		return (
+			<View className="gap-5">
+				<View className="flex-row items-center gap-2.5">
+					<InvlooLogo size={32} />
+					<View className="min-w-0 flex-1">
+						<Text
+							numberOfLines={1}
+							className="font-medium text-[15px] text-foreground"
+						>
+							{setup.contactName}
+						</Text>
+						<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+							{setup.rateMinor
+								? `${formatMinor(setup.rateMinor, setup.currency)} an hour`
+								: setup.currency}
+						</Text>
+					</View>
+					<Button size="sm" variant="ghost" onPress={() => setEditing(true)}>
+						<Button.Label>Edit</Button.Label>
+					</Button>
+				</View>
+				<View className="gap-2">
+					{heading("Ready to invoice")}
+					{b.ready ? (
+						<>
+							<View className="flex-row items-baseline gap-2">
+								<Text
+									className="font-semibold text-[22px] text-foreground"
+									style={{ fontVariant: ["tabular-nums"] }}
+								>
+									{formatMinor(b.ready.totalMinor, b.ready.currency)}
+								</Text>
+								{faint(
+									`${Math.round(b.ready.lines.reduce((s, l) => s + l.quantity, 0) * 100) / 100} h`,
+								)}
+							</View>
+							<View>
+								{b.ready.lines.map((l) => (
+									<View
+										key={l.description}
+										className="flex-row items-center gap-3 border-t border-border py-2.5"
+									>
+										<Text
+											numberOfLines={2}
+											className="flex-1 font-normal text-sm text-foreground"
+										>
+											{l.description}
+										</Text>
+										<Text
+											className="font-normal text-sm"
+											style={{ color: q.text3, fontVariant: ["tabular-nums"] }}
+										>
+											{l.quantity} h
+										</Text>
+										{money(l.totalMinor, b.ready?.currency ?? setup.currency)}
+									</View>
+								))}
+							</View>
+						</>
+					) : (
+						faint(
+							"Nothing new to bill. Tracked time shows here once it's stopped.",
+						)
+					)}
+					{b.alreadyInvoicedMinor > 0 &&
+						faint(
+							`Already invoiced on this project: ${formatMinor(b.alreadyInvoicedMinor, setup.currency)}`,
+						)}
+				</View>
+				{b.invoices.length > 0 && (
+					<View className="gap-2">
+						{heading("Invoices")}
+						{b.invoices.map((d) => (
+							<View
+								key={d.id}
+								className="min-h-9 flex-row items-center gap-2.5"
+							>
+								<Text
+									accessibilityRole="link"
+									onPress={() => void WebBrowser.openBrowserAsync(d.link)}
+									className="font-medium text-sm text-foreground"
+									style={{ textDecorationLine: "underline" }}
+								>
+									{d.number ?? "Invoice"}
+								</Text>
+								<Text
+									className="flex-1 font-normal text-sm"
+									style={{ color: q.text3 }}
+								>
+									{d.hours} h
+								</Text>
+								{money(d.totalMinor, d.currency)}
+								{d.status && (
+									<Text
+										className="rounded-md px-1.5 py-0.5 font-medium text-xs capitalize"
+										style={{
+											color: status[d.status] ?? q.text2,
+											backgroundColor: q.surface2,
+										}}
+									>
+										{d.status}
+									</Text>
+								)}
+							</View>
+						))}
+					</View>
+				)}
+			</View>
+		);
+	};
+
+	return (
+		<Modal transparent animationType="none" onRequestClose={onClose}>
+			<GestureHandlerRootView style={{ flex: 1 }}>
+				<Sheet
+					title="Billing"
+					busy={creating}
+					onClose={onClose}
+					footer={
+						connected &&
+						b &&
+						!form && (
+							<Button
+								size="md"
+								onPress={() => void make()}
+								isDisabled={!b.ready || creating}
+							>
+								{creating ? (
+									<Spinner color={onAccent} />
+								) : (
+									<Button.Label>Create draft in Invloo</Button.Label>
+								)}
+							</Button>
+						)
+					}
+				>
+					<ScrollView
+						keyboardShouldPersistTaps="handled"
+						contentContainerClassName="gap-4 px-4 pb-4"
+					>
+						{faint(
+							setup && !editing
+								? "Billed by the hour through Invloo. You send the invoices from there."
+								: "Link this project to an Invloo client once.",
+						)}
+						{body()}
+					</ScrollView>
+				</Sheet>
+			</GestureHandlerRootView>
+		</Modal>
+	);
+}

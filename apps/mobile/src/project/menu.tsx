@@ -16,6 +16,7 @@ import {
 	TASK_EMAIL,
 	TASKS,
 } from "@zadaci/shared/graphql/operations";
+import { INVLOO_ACCOUNT } from "@zadaci/shared/graphql/invloo-operations";
 import { download, fileName, tasksCsv } from "@zadaci/shared/lib/export";
 import {
 	can,
@@ -55,6 +56,7 @@ export function ProjectMenu({
 	onShare,
 	onGitHub,
 	onAutomations,
+	onBilling,
 	onClose,
 }: {
 	slug: string;
@@ -70,6 +72,7 @@ export function ProjectMenu({
 	onShare: () => void;
 	onGitHub: () => void;
 	onAutomations: () => void;
+	onBilling: () => void;
 	onClose: () => void;
 }) {
 	const q = useQ();
@@ -86,6 +89,9 @@ export function ProjectMenu({
 	const allowed = (p: "createProjects" | "deleteProjects" | "editProjects") =>
 		can(role as Role, p, settings);
 	const intake = useQuery(INTAKE_FORM, canEdit ? vars : null);
+	// Invloo turned on here: billing the project's time
+	const invloo = useQuery(INVLOO_ACCOUNT, canEdit ? {} : null).data
+		?.invlooReady;
 	const form = intake.data?.workspace?.project?.intakeForm ?? null;
 	const [deleting, setDeleting] = useState(false);
 	const projectsChanged = () =>
@@ -253,6 +259,12 @@ export function ProjectMenu({
 				: "Connect with GitHub",
 			onPress: run(onGitHub),
 			show: full,
+		},
+		{
+			icon: "solar:bill-list-linear",
+			label: "Billing",
+			onPress: run(onBilling),
+			show: canEdit && !!invloo,
 		},
 		{
 			icon: "solar:bolt-linear",
