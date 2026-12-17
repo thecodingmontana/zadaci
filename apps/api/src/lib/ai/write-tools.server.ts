@@ -1,6 +1,6 @@
 import { toolDefinition } from "@tanstack/ai";
 import { z } from "zod";
-import { LABELS } from "@zadaci/shared/lib/tasks";
+import { descriptionHtml, LABELS, linkHtml } from "@zadaci/shared/lib/tasks";
 import {
 	bulkUpdateTasksTool,
 	DAY,
@@ -139,6 +139,13 @@ export const createTask = toolDefinition({
 			.optional()
 			.describe(`tag names: ${TAG_LIST}`),
 		description: z.string().max(2000).optional(),
+		link: z
+			.url({ protocol: /^https?$/ })
+			.max(2000)
+			.optional()
+			.describe(
+				"a web link to add to the description, e.g. the invoice it's about",
+			),
 		assignToMe: z
 			.boolean()
 			.optional()
@@ -148,6 +155,11 @@ export const createTask = toolDefinition({
 	const tags = await tagIds(context, input.tags);
 	if ("error" in tags) return { error: tags.error };
 	const me = input.assignToMe === false ? null : await myMemberId(context);
+	// plain text and the link as the drawer's HTML, so the link can be clicked
+	const description =
+		(input.description?.trim()
+			? descriptionHtml(input.description.trim())
+			: "") + (input.link ? linkHtml(input.link) : "");
 	const res = await run<{
 		createTask: { id: string; key: string; name: string };
 	}>(
@@ -160,7 +172,7 @@ export const createTask = toolDefinition({
 				...(input.dueDate && { dueDate: input.dueDate }),
 				...(input.priority && { priority: input.priority }),
 				...(tags.ids.length && { labels: tags.ids }),
-				...(input.description && { description: input.description }),
+				...(description && { description }),
 				...(me && { assigneeIds: [me] }),
 			},
 		},
