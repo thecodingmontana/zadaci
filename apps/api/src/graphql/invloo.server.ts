@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { GraphQLError } from "graphql";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import {
 	disconnectInvloo,
@@ -7,6 +8,7 @@ import {
 	invlooReady,
 	invlooTool,
 	invoiceLines,
+	lineTotal,
 	projectTime,
 } from "../lib/invloo.server";
 import { requireProject } from "./projects.server";
@@ -27,6 +29,8 @@ export const invlooTypeDefs = /* GraphQL */ `
 	type InvlooWorkspace {
 		slug: String!
 		name: String!
+		"its usual currency, e.g. KES; the invoice starts with it"
+		currency: String
 	}
 
 	type InvlooContact {
@@ -39,6 +43,8 @@ export const invlooTypeDefs = /* GraphQL */ `
 		description: String!
 		quantity: Float!
 		unitPriceMinor: Int!
+		"quantity × unitPriceMinor rounded to a whole minor unit, as Invloo rounds it"
+		totalMinor: Int!
 	}
 
 	"a draft invoice made in Invloo from the project's tracked time"
@@ -52,6 +58,8 @@ export const invlooTypeDefs = /* GraphQL */ `
 		status: String
 		"its number in Invloo, e.g. INV-0012; null like status"
 		number: String
+		"the tracked hours that went into it"
+		hours: Float!
 	}
 
 	extend type Query {
@@ -60,7 +68,7 @@ export const invlooTypeDefs = /* GraphQL */ `
 		invlooAccount: InvlooAccount
 		invlooWorkspaces: [InvlooWorkspace!]!
 		invlooContacts(workspace: String!, query: String): [InvlooContact!]!
-		"the lines a draft invoice would get: by 'task' or 'person', at rateMinor per hour"
+		"the lines a draft invoice would get from time not yet in a draft: by 'task' or 'person', at rateMinor per hour"
 		invoicePreview(
 			slug: String!
 			projectId: ID!
@@ -128,7 +136,7 @@ export const invlooResolvers = {
 				: null;
 		},
 		invlooWorkspaces: async (_: unknown, __: unknown, ctx: GraphQLContext) =>
-			invlooTool<{ slug: string; name: string }[]>(
+			invlooTool<{ slug: string; name: string; currency?: string }[]>(
 				await token(ctx),
 				"listWorkspaces",
 				{},
@@ -154,10 +162,8 @@ export const invlooResolvers = {
 			const { project } = await requireProject(ctx, args.slug, args.projectId, {
 				right: "edit",
 			});
-			return invoiceLines(
-				await projectTime(project.id, by(args.by)),
-				rate(args.rateMinor),
-			);
+			const { rows } = await projectTime(project.id, by(args.by));
+			return invoiceLines(rows, rate(args.rateMinor));
 		},
 	},
 	Mutation: {
@@ -187,11 +193,16 @@ export const invlooResolvers = {
 			const currency = args.currency.trim().toUpperCase();
 			if (!/^[A-Z]{3}$/.test(currency)) badInput("Pick a currency like KES");
 			// worked out here from the tracked time, never taken from the browser
-			const lines = invoiceLines(
-				await projectTime(project.id, by(args.by)),
-				rate(args.rateMinor),
-			);
-			if (!lines.length) badInput("This project has no tracked time yet");
+			const time = await projectTime(project.id, by(args.by));
+			const lines = invoiceLines(time.rows, rate(args.rateMinor));
+			if (!lines.length)
+				badInput("No tracked time left to bill: it's all in a draft already");
+			// the same unbilled time gives the same key, so a double click or a retry gets the
+			// draft Invloo already made instead of a second one
+			const ids = time.entries.map((t) => t.id).sort();
+			const idempotencyKey = createHash("sha256")
+				.update(`${project.id}:${ids.join(",")}`)
+				.digest("hex");
 			const draft = await invlooTool<{ id: string; link: string }>(
 				await token(ctx),
 				"createDraftInvoice",
@@ -200,36 +211,70 @@ export const invlooResolvers = {
 					contactId: args.contactId,
 					currency,
 					lines,
+					idempotencyKey,
 				},
 			);
 			if (!draft?.id || !/^https?:\/\//.test(draft.link ?? ""))
 				throw new GraphQLError("Invloo didn't return the draft", {
 					extensions: { code: "BAD_GATEWAY" },
 				});
-			const [row] = await db
-				.insert(tables.project_invoice)
-				.values({
-					project_id: project.id,
-					workspace: args.workspace,
-					invoice_id: draft.id,
-					link: draft.link,
-					created_by: user.id,
-				})
-				.returning();
-			return row;
+			return db.transaction(async (tx) => {
+				const inv = tables.project_invoice;
+				await tx
+					.insert(inv)
+					.values({
+						project_id: project.id,
+						workspace: args.workspace,
+						invoice_id: draft.id,
+						link: draft.link,
+						created_by: user.id,
+					})
+					.onConflictDoNothing();
+				const [row] = await tx
+					.select()
+					.from(inv)
+					.where(
+						and(eq(inv.project_id, project.id), eq(inv.invoice_id, draft.id)),
+					);
+				// an entry another click already recorded stays on that draft
+				await tx
+					.insert(tables.project_invoice_entry)
+					.values(
+						time.entries.map((t) => ({
+							time_entry_id: t.id,
+							invoice_id: row.id,
+							seconds: t.seconds,
+						})),
+					)
+					.onConflictDoNothing();
+				return {
+					...row,
+					seconds: time.entries.reduce((n, t) => n + t.seconds, 0),
+				};
+			});
 		},
 	},
+	InvoiceLine: { totalMinor: lineTotal },
 	Project: {
-		invlooInvoices: (p: { id: string }) =>
-			db
-				.select()
-				.from(tables.project_invoice)
-				.where(eq(tables.project_invoice.project_id, p.id))
-				.orderBy(desc(tables.project_invoice.created_at)),
+		invlooInvoices: (p: { id: string }) => {
+			const inv = tables.project_invoice;
+			const entry = tables.project_invoice_entry;
+			return db
+				.select({
+					...getTableColumns(inv),
+					seconds: sql<number>`coalesce(sum(${entry.seconds}), 0)::int`,
+				})
+				.from(inv)
+				.leftJoin(entry, eq(entry.invoice_id, inv.id))
+				.where(eq(inv.project_id, p.id))
+				.groupBy(inv.id)
+				.orderBy(desc(inv.created_at));
+		},
 	},
 	ProjectInvoice: {
 		invoiceId: (r: { invoice_id: string }) => r.invoice_id,
 		createdAt: (r: { created_at: Date }) => r.created_at.toISOString(),
+		hours: (r: { seconds?: number }) => Math.round((r.seconds ?? 0) / 36) / 100,
 		// one call to Invloo per invoice, shared by status and number
 		status: async (r: Row, _: unknown, ctx: GraphQLContext) =>
 			(await invoice(r, ctx))?.status ?? null,

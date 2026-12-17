@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "d6645d04-27ea-4a81-ad77-da4e89787448",
+  "id": "6b27196a-cb79-4cbd-8a9a-614db38ea98d",
   "prevIds": [
     "4faf8922-42b0-4e10-8c4b-ce2b7e4d07f0"
   ],
@@ -65,6 +65,25 @@
       ]
     },
     {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_project_invoice_entry"
+      ],
+      "writes": [
+        "s|tbl|public.app_project_invoice_entry",
+        "n|tbl|public.app_project_invoice_entry",
+        "e|tbl|public.app_project_invoice_entry",
+        "n|rel|public.app_project_invoice_entry",
+        "n|type|public.app_project_invoice_entry",
+        "n|rel|public.app_project_invoice_entry_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
       "statementType": "create_index",
       "statementTarget": [
         "index",
@@ -82,6 +101,47 @@
         "n|tbl|public.app_project_invoice",
         "n|sch|public",
         "n|col|public.app_project_invoice.project_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_project_invoice",
+        "project_invoice_draft_idx"
+      ],
+      "writes": [
+        "s|idx|public.project_invoice_draft_idx",
+        "n|idx|public.project_invoice_draft_idx",
+        "e|idx|public.project_invoice_draft_idx",
+        "n|rel|public.project_invoice_draft_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_invoice",
+        "n|sch|public",
+        "n|col|public.app_project_invoice.project_id",
+        "n|col|public.app_project_invoice.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "app_project_invoice_entry",
+        "project_invoice_entry_invoice_idx"
+      ],
+      "writes": [
+        "s|idx|public.project_invoice_entry_invoice_idx",
+        "n|idx|public.project_invoice_entry_invoice_idx",
+        "e|idx|public.project_invoice_entry_invoice_idx",
+        "n|rel|public.project_invoice_entry_invoice_idx"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_invoice_entry",
+        "n|sch|public",
+        "n|col|public.app_project_invoice_entry.invoice_id"
       ]
     },
     {
@@ -152,6 +212,52 @@
         "n|col|public.app_user.id",
         "e|uniqueness|public.app_user.id"
       ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_project_invoice_entry"
+      ],
+      "writes": [
+        "s|fk|public.app_project_invoice_entry.app_project_invoice_entry_time_entry_id_app_time_entry_id_fkey",
+        "n|fk|public.app_project_invoice_entry.app_project_invoice_entry_time_entry_id_app_time_entry_id_fkey",
+        "e|fk|public.app_project_invoice_entry.app_project_invoice_entry_time_entry_id_app_time_entry_id_fkey",
+        "n|con|public.app_project_invoice_entry.app_project_invoice_entry_time_entry_id_app_time_entry_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_invoice_entry",
+        "n|sch|public",
+        "n|tbl|public.app_time_entry",
+        "n|sch|public",
+        "n|col|public.app_project_invoice_entry.time_entry_id",
+        "n|col|public.app_time_entry.id",
+        "e|uniqueness|public.app_time_entry.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_project_invoice_entry"
+      ],
+      "writes": [
+        "s|fk|public.app_project_invoice_entry.app_project_invoice_entry_B8SyBDPQHi6c_fkey",
+        "n|fk|public.app_project_invoice_entry.app_project_invoice_entry_B8SyBDPQHi6c_fkey",
+        "e|fk|public.app_project_invoice_entry.app_project_invoice_entry_B8SyBDPQHi6c_fkey",
+        "n|con|public.app_project_invoice_entry.app_project_invoice_entry_B8SyBDPQHi6c_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_invoice_entry",
+        "n|sch|public",
+        "n|tbl|public.app_project_invoice",
+        "n|sch|public",
+        "n|col|public.app_project_invoice_entry.invoice_id",
+        "n|col|public.app_project_invoice.id",
+        "e|uniqueness|public.app_project_invoice.id"
+      ]
     }
   ],
   "deltas": [
@@ -178,6 +284,15 @@
       "row": {
         "schema": "public",
         "name": "app_project_invoice",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_project_invoice_entry",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -458,12 +573,113 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "time_entry_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "invoice_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "seconds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "app_project_invoice",
         "name": "project_invoice_project_idx",
         "nameExplicit": true,
         "columns": [
           {
             "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice",
+        "name": "project_invoice_draft_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "project_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "project_invoice_entry_invoice_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "invoice_id",
             "isExpression": false,
             "asc": true,
             "nullsFirst": false,
@@ -541,6 +757,46 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "app_project_invoice_entry_time_entry_id_app_time_entry_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "time_entry_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_time_entry",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "app_project_invoice_entry_B8SyBDPQHi6c_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_project_invoice",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "app_invloo_account",
         "name": "app_invloo_account_pkey",
         "columns": [
@@ -571,6 +827,19 @@
         "name": "app_project_invoice_pkey",
         "columns": [
           "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice_entry",
+        "name": "app_project_invoice_entry_pkey",
+        "columns": [
+          "time_entry_id"
         ],
         "nameExplicit": false,
         "entityType": "pks"

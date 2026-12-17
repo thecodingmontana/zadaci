@@ -16,6 +16,10 @@ import { formatMinor, toMinor } from "@zadaci/shared/lib/money";
 import { cn } from "@zadaci/shared/lib/utils";
 import { toast } from "#/lib/toast";
 
+// every currency the browser knows, by code, named in the reader's language
+const CURRENCIES = Intl.supportedValuesOf("currency");
+const currencyName = new Intl.DisplayNames(undefined, { type: "currency" });
+
 const BY = [
 	["task", "Per task"],
 	["person", "Per person"],
@@ -45,6 +49,7 @@ export function InvlooModal({
 	const spaces = useQuery(INVLOO_WORKSPACES, { skip: !open || !connected });
 	const [picked, setPicked] = useState<string | null>(null);
 	const workspace = picked ?? spaces.data?.invlooWorkspaces[0]?.slug ?? "";
+	const space = spaces.data?.invlooWorkspaces.find((w) => w.slug === workspace);
 	const [search, setSearch] = useState("");
 	const query = useDeferredValue(search.trim());
 	const contacts = useQuery(INVLOO_CONTACTS, {
@@ -52,22 +57,20 @@ export function InvlooModal({
 		skip: !workspace,
 	});
 	const [contactId, setContactId] = useState("");
-	const [currency, setCurrency] = useState("KES");
+	// starts with the Invloo workspace's currency until someone picks another
+	const [chosen, setChosen] = useState<string | null>(null);
+	const code = chosen ?? space?.currency ?? "";
 	const [rate, setRate] = useState("");
 	const [by, setBy] = useState<"task" | "person">("task");
-	const code = currency.trim().toUpperCase();
-	const rateMinor = /^[A-Z]{3}$/.test(code) ? toMinor(rate, code) : null;
+	const rateMinor = code ? toMinor(rate, code) : null;
 	const preview = useQuery(INVOICE_PREVIEW, {
 		variables: { ...vars, by, rateMinor: rateMinor ?? 0 },
 		skip: !open || !rateMinor,
 	});
 	const lines = preview.data?.invoicePreview ?? [];
-	const total = lines.reduce(
-		(sum, l) => sum + Math.round(l.quantity * l.unitPriceMinor),
-		0,
-	);
+	const total = lines.reduce((sum, l) => sum + l.totalMinor, 0);
 	const [create, creating] = useMutation(CREATE_INVLOO_INVOICE, {
-		refetchQueries: ["ProjectInvoices"],
+		refetchQueries: ["ProjectInvoices", "InvoicePreview"],
 	});
 	const list = drafts.data?.workspace?.project?.invlooInvoices ?? [];
 	const ready = !!(workspace && contactId && rateMinor && lines.length);
@@ -183,6 +186,7 @@ export function InvlooModal({
 									onChange={(e) => {
 										setPicked(e.target.value);
 										setContactId("");
+										setChosen(null);
 									}}
 									disabled={!spaces.data}
 								>
@@ -241,14 +245,20 @@ export function InvlooModal({
 							className="row"
 							style={{ gap: 10, flexWrap: "wrap", alignItems: "end" }}
 						>
-							<label style={{ width: 90 }}>
+							<label style={{ width: 120 }}>
 								<span className="label">Currency</span>
-								<input
-									className="input"
-									value={currency}
-									maxLength={3}
-									onChange={(e) => setCurrency(e.target.value)}
-								/>
+								<select
+									className="select"
+									value={code}
+									onChange={(e) => setChosen(e.target.value)}
+								>
+									{!code && <option value="">Pick one</option>}
+									{CURRENCIES.map((c) => (
+										<option key={c} value={c} title={currencyName.of(c)}>
+											{c}
+										</option>
+									))}
+								</select>
 							</label>
 							<label className="grow" style={{ minWidth: 140 }}>
 								<span className="label">Rate per hour</span>
@@ -306,17 +316,16 @@ export function InvlooModal({
 											<td>{l.description}</td>
 											<td style={{ textAlign: "right" }}>{l.quantity}</td>
 											<td style={{ textAlign: "right" }}>
-												{formatMinor(
-													Math.round(l.quantity * l.unitPriceMinor),
-													code,
-												)}
+												{formatMinor(l.totalMinor, code)}
 											</td>
 										</tr>
 									))}
 									{preview.data && lines.length === 0 && (
 										<tr>
 											<td colSpan={3} className="faint">
-												No tracked time on this project yet.
+												{list.length
+													? "All tracked time is already in a draft below."
+													: "No tracked time on this project yet."}
 											</td>
 										</tr>
 									)}
@@ -357,6 +366,7 @@ export function InvlooModal({
 									>
 										{d.number ?? "Invoice"}
 									</a>
+									<span className="faint">{d.hours} h</span>
 									{d.status && (
 										<span
 											className="faint"

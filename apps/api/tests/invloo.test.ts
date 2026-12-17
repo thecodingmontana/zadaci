@@ -6,7 +6,12 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { db, tables } from "@zadaci/db";
-import { invlooCallback, invlooConnect, io } from "../src/lib/invloo.server";
+import {
+	invlooCallback,
+	invlooConnect,
+	io,
+	lineTotal,
+} from "../src/lib/invloo.server";
 import {
 	cleanup,
 	gql,
@@ -53,7 +58,9 @@ function mcp(request: Request) {
 				content: [{ type: "text", text: JSON.stringify(answer(args)) }],
 			};
 		}) as never);
-	tool("listWorkspaces", {}, () => [{ slug: "acme", name: "Acme Ltd" }]);
+	tool("listWorkspaces", {}, () => [
+		{ slug: "acme", name: "Acme Ltd", currency: "KES" },
+	]);
 	tool(
 		"listContacts",
 		{ workspace: z.string(), query: z.string().optional() },
@@ -72,6 +79,7 @@ function mcp(request: Request) {
 					unitPriceMinor: z.number().int(),
 				}),
 			),
+			idempotencyKey: z.string(),
 		},
 		() => ({ id: "inv_1", link: `${INVLOO}/i/inv_1` }),
 	);
@@ -214,10 +222,10 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 	});
 	const pick = await gql(
 		owner,
-		`{ invlooWorkspaces { slug name } invlooContacts(workspace: "acme", query: "big") { id name } }`,
+		`{ invlooWorkspaces { slug name currency } invlooContacts(workspace: "acme", query: "big") { id name } }`,
 	);
 	assert.deepEqual(pick.data, {
-		invlooWorkspaces: [{ slug: "acme", name: "Acme Ltd" }],
+		invlooWorkspaces: [{ slug: "acme", name: "Acme Ltd", currency: "KES" }],
 		invlooContacts: [{ id: "c1", name: "Big Client" }],
 	});
 
@@ -252,11 +260,16 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 
 	const preview = await gql(
 		owner,
-		`query($s: String!, $p: ID!) { invoicePreview(slug: $s, projectId: $p, by: "task", rateMinor: 300000) { description quantity unitPriceMinor } }`,
+		`query($s: String!, $p: ID!) { invoicePreview(slug: $s, projectId: $p, by: "task", rateMinor: 300000) { description quantity unitPriceMinor totalMinor } }`,
 		{ s: slug, p: projectId },
 	);
 	assert.deepEqual(preview.data?.invoicePreview, [
-		{ description: "Design the logo", quantity: 1.5, unitPriceMinor: 300000 },
+		{
+			description: "Design the logo",
+			quantity: 1.5,
+			unitPriceMinor: 300000,
+			totalMinor: 450000,
+		},
 	]);
 
 	const create = await gql(
@@ -269,24 +282,51 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 		link: `${INVLOO}/i/inv_1`,
 	});
 	// the lines were worked out on the server, money in minor units, as a draft for Invloo to send
-	assert.deepEqual(seen.find((s) => s.tool === "createDraftInvoice")?.args, {
+	const sent = seen.find((s) => s.tool === "createDraftInvoice")?.args as {
+		idempotencyKey: string;
+	};
+	assert.match(sent.idempotencyKey, /^[0-9a-f]{64}$/);
+	assert.deepEqual(sent, {
 		workspace: "acme",
 		contactId: "c1",
 		currency: "KES",
 		lines: [
 			{ description: "invloo-owner", quantity: 1.5, unitPriceMinor: 300000 },
 		],
+		idempotencyKey: sent.idempotencyKey,
 	});
+
+	// the billed time is gone from the preview, and a second draft is refused, not billed twice
+	const after = await gql(
+		owner,
+		`query($s: String!, $p: ID!) { invoicePreview(slug: $s, projectId: $p, by: "task", rateMinor: 300000) { quantity } }`,
+		{ s: slug, p: projectId },
+	);
+	assert.deepEqual(after.data?.invoicePreview, []);
+	const again = await gql(
+		owner,
+		`mutation($s: String!, $p: ID!) { createInvlooInvoice(slug: $s, projectId: $p, workspace: "acme", contactId: "c1", currency: "KES", by: "task", rateMinor: 300000) { id } }`,
+		{ s: slug, p: projectId },
+	);
+	assert.match(again.errors?.[0]?.message ?? "", /all in a draft/);
+	assert.equal(seen.filter((s) => s.tool === "createDraftInvoice").length, 1);
 
 	const linked = await gql(
 		owner,
-		`query($s: String!) { workspace(slug: $s) { projects { invlooInvoices { number status link } } } }`,
+		`query($s: String!) { workspace(slug: $s) { projects { invlooInvoices { number status link hours } } } }`,
 		{ s: slug },
 	);
 	assert.deepEqual(
 		(linked.data?.workspace as { projects: { invlooInvoices: unknown[] }[] })
 			.projects[0]?.invlooInvoices,
-		[{ number: "INV-0012", status: "draft", link: `${INVLOO}/i/inv_1` }],
+		[
+			{
+				number: "INV-0012",
+				status: "draft",
+				link: `${INVLOO}/i/inv_1`,
+				hours: 1.5,
+			},
+		],
 	);
 
 	// a bad rate is turned down before Invloo is asked
@@ -305,4 +345,10 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 		.from(tables.invloo_account)
 		.where(eq(tables.invloo_account.user_id, owner.id));
 	assert.equal(gone.length, 0);
+});
+
+test("a line's total rounds once, to the nearest minor unit, as Invloo does", () => {
+	assert.equal(lineTotal({ quantity: 0.15, unitPriceMinor: 10 }), 2); // 1.5, not 1.4999…
+	assert.equal(lineTotal({ quantity: 13.75, unitPriceMinor: 300000 }), 4125000);
+	assert.equal(lineTotal({ quantity: 0.33, unitPriceMinor: 333 }), 110); // 109.89
 });

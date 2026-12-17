@@ -1,5 +1,12 @@
-import { index, text, timestamp, varchar } from "drizzle-orm/pg-core";
-import { project } from "./project";
+import {
+	index,
+	integer,
+	text,
+	timestamp,
+	uniqueIndex,
+	varchar,
+} from "drizzle-orm/pg-core";
+import { project, time_entry } from "./project";
 import { user } from "./user";
 import { generateNanoId, pgTable } from "./utils";
 
@@ -51,5 +58,28 @@ export const project_invoice = pgTable(
 		),
 		created_at: when("created_at").notNull().defaultNow(),
 	},
-	(table) => [index("project_invoice_project_idx").on(table.project_id)],
+	(table) => [
+		index("project_invoice_project_idx").on(table.project_id),
+		// a retried create (same idempotency key) gets the same draft back: record it once
+		uniqueIndex("project_invoice_draft_idx").on(
+			table.project_id,
+			table.invoice_id,
+		),
+	],
+);
+
+/** Which tracked time went into which draft. The key on time_entry_id bills each entry once. */
+export const project_invoice_entry = pgTable(
+	"project_invoice_entry",
+	{
+		time_entry_id: varchar("time_entry_id", { length: 16 })
+			.primaryKey()
+			.references(() => time_entry.id, { onDelete: "cascade" }),
+		invoice_id: varchar("invoice_id", { length: 16 })
+			.notNull()
+			.references(() => project_invoice.id, { onDelete: "cascade" }),
+		/** the entry's length when billed, so later edits don't change the invoice's hours */
+		seconds: integer("seconds").notNull(),
+	},
+	(table) => [index("project_invoice_entry_invoice_idx").on(table.invoice_id)],
 );

@@ -7,6 +7,7 @@ export type InvoiceLine = {
 	description: string;
 	quantity: number;
 	unitPriceMinor: number;
+	totalMinor: number;
 };
 export type ProjectInvoice = {
 	id: string;
@@ -14,6 +15,7 @@ export type ProjectInvoice = {
 	createdAt: string;
 	status: string | null;
 	number: string | null;
+	hours: number;
 };
 
 export const INVLOO_ACCOUNT: TypedDocumentNode<
@@ -42,13 +44,16 @@ export const DISCONNECT_INVLOO: TypedDocumentNode<
 `;
 
 export const INVLOO_WORKSPACES: TypedDocumentNode<
-	{ invlooWorkspaces: { slug: string; name: string }[] },
+	{
+		invlooWorkspaces: { slug: string; name: string; currency: string | null }[];
+	},
 	Record<string, never>
 > = gql`
 	query InvlooWorkspaces {
 		invlooWorkspaces {
 			slug
 			name
+			currency
 		}
 	}
 `;
@@ -84,6 +89,7 @@ export const INVOICE_PREVIEW: TypedDocumentNode<
 			description
 			quantity
 			unitPriceMinor
+			totalMinor
 		}
 	}
 `;
@@ -108,6 +114,7 @@ export const PROJECT_INVOICES: TypedDocumentNode<
 					createdAt
 					status
 					number
+					hours
 				}
 			}
 		}

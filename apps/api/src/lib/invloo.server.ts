@@ -340,7 +340,7 @@ export async function invlooTool<T>(
 	}
 }
 
-/** The lines of a draft invoice: one per task or person, hours (to 2 places) × the rate. */
+/** Hours to 2 decimals, at a whole number of minor units an hour; empty lines dropped. */
 export function invoiceLines(
 	rows: { label: string; seconds: number }[],
 	rateMinor: number,
@@ -348,19 +348,29 @@ export function invoiceLines(
 	return rows
 		.map((r) => ({
 			description: r.label,
-			quantity: Math.round((r.seconds / 3600) * 100) / 100,
+			quantity: Math.round(r.seconds / 36) / 100,
 			unitPriceMinor: rateMinor,
 		}))
 		.filter((l) => l.quantity > 0);
 }
 
-/** A project's finished tracked time, per task or per person, longest first. */
+/** A line's total, the rule Invloo uses too: quantity × rate, rounded to a whole minor unit.
+ *  Worked in hundredths of an hour so 0.15 × 10 is 1.5 exactly, not 1.4999… */
+export const lineTotal = (l: { quantity: number; unitPriceMinor: number }) =>
+	Math.round((Math.round(l.quantity * 100) * l.unitPriceMinor) / 100);
+
+/** A project's finished tracked time not yet in an Invloo draft, per task or per person,
+ *  longest first, with the entries it's made of (to record them on the draft). */
 export async function projectTime(projectId: string, by: "task" | "person") {
 	const e = tables.time_entry;
-	const seconds = sql<number>`sum(extract(epoch from ${e.ended_at} - ${e.started_at}))::float`;
-	const label = by === "task" ? tables.task.name : tables.user.name;
-	const rows = await db
-		.select({ label, seconds })
+	const billed = tables.project_invoice_entry;
+	const entries = await db
+		.select({
+			id: e.id,
+			key: by === "task" ? tables.task.id : tables.user.id,
+			label: by === "task" ? tables.task.name : tables.user.name,
+			seconds: sql<number>`extract(epoch from ${e.ended_at} - ${e.started_at})::float`,
+		})
 		.from(e)
 		.innerJoin(tables.task, eq(tables.task.id, e.task_id))
 		.innerJoin(
@@ -371,14 +381,26 @@ export async function projectTime(projectId: string, by: "task" | "person") {
 			tables.user,
 			eq(tables.user.id, tables.workspace_members.user_id),
 		)
+		.leftJoin(billed, eq(billed.time_entry_id, e.id))
 		.where(
 			and(
 				eq(tables.task.project_id, projectId),
 				isNull(tables.task.deleted_at),
 				isNotNull(e.ended_at),
+				isNull(billed.time_entry_id),
 			),
-		)
-		.groupBy(by === "task" ? tables.task.id : tables.user.id, label)
-		.orderBy(sql`2 desc`);
-	return rows.map((r) => ({ label: r.label, seconds: Number(r.seconds) }));
+		);
+	const groups = new Map<string, { label: string; seconds: number }>();
+	for (const r of entries) {
+		const g = groups.get(r.key) ?? { label: r.label, seconds: 0 };
+		g.seconds += Number(r.seconds);
+		groups.set(r.key, g);
+	}
+	return {
+		rows: [...groups.values()].sort((x, y) => y.seconds - x.seconds),
+		entries: entries.map((r) => ({
+			id: r.id,
+			seconds: Math.round(Number(r.seconds)),
+		})),
+	};
 }
