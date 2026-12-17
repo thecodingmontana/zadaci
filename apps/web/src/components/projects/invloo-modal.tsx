@@ -147,11 +147,20 @@ export function InvlooModal({
 						<Sk w="100%" h={34} r={8} />
 					</div>
 				) : !connected ? (
-					<div className="row" style={{ gap: 12, alignItems: "center" }}>
-						<InvlooLogo className="size-8 shrink-0" />
-						<p className="grow">
-							Connect your Invloo account first. Zadaci then makes drafts as
-							you, with your role in Invloo.
+					<div
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							alignItems: "center",
+							gap: 10,
+							padding: "16px 0 8px",
+							textAlign: "center",
+						}}
+					>
+						<InvlooLogo className="size-10" />
+						<p className="muted" style={{ maxWidth: 340, margin: 0 }}>
+							Connect your Invloo account first. Zadaci makes drafts as you,
+							with your role in Invloo.
 						</p>
 						<button
 							type="button"
