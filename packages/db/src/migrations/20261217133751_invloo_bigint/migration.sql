@@ -1,0 +1,1 @@
+ALTER TABLE "app_project_invoice" ALTER COLUMN "total_minor" SET DATA TYPE bigint USING "total_minor"::bigint;

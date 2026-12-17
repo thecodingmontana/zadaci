@@ -366,9 +366,12 @@ export function PickPill({
 		onSearch?.("");
 		setCardH(0);
 	};
-	const list = (items ?? []).filter(
-		(it) => !q || it.name.toLowerCase().includes(q.toLowerCase()),
-	);
+	// a server-searched list comes back already matching
+	const list = onSearch
+		? (items ?? [])
+		: (items ?? []).filter(
+				(it) => !q || it.name.toLowerCase().includes(q.toLowerCase()),
+			);
 	const typed = q.trim();
 	const canCreate =
 		!!onCreate &&

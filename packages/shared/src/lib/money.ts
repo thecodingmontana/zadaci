@@ -14,11 +14,17 @@ export function currencyDigits(currency: string) {
 	}
 }
 
-/** "1,500.50" typed for KES → 150050; null when it isn't a positive amount. */
+/** "1,500.50" typed for KES → 150050; null when it isn't a positive amount. Worked on the digits,
+ *  so 1.005 USD rounds to 101 (as × 100 in floating point it'd be 100.4999…). */
 export function toMinor(amount: string, currency: string) {
-	const n = Number(amount.replace(/[,\s]/g, ""));
-	if (!Number.isFinite(n) || n <= 0) return null;
-	return Math.round(n * 10 ** currencyDigits(currency));
+	const m = /^(\d*)(?:\.(\d*))?$/.exec(amount.replace(/[,\s]/g, ""));
+	if (!m || !(m[1] || m[2])) return null;
+	const digits = currencyDigits(currency);
+	const fraction = (m[2] ?? "").padEnd(digits + 1, "0");
+	const minor =
+		Number((m[1] || "0") + fraction.slice(0, digits)) +
+		(Number(fraction[digits]) >= 5 ? 1 : 0);
+	return Number.isSafeInteger(minor) && minor > 0 ? minor : null;
 }
 
 /** 150050 in KES → "KES 1,500.50" (as Intl writes it). */

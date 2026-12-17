@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f0bbd957-64f1-43b6-9cec-71218830e229",
+  "prevIds": [
+    "e55c7164-4272-4da3-9438-a0294a7fbc33"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "app_project_invoice",
+        "total_minor"
+      ],
+      "writes": [
+        "s|colprop|public.app_project_invoice.total_minor.type",
+        "s|colprop|public.app_project_invoice.total_minor.default"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_invoice",
+        "n|sch|public",
+        "n|col|public.app_project_invoice.total_minor"
+      ],
+      "sqlHash": "de4342098523414d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"app_project_invoice\",\"total_minor\"]",
+      "set": {
+        "type": "bigint"
+      }
+    }
+  ]
+}

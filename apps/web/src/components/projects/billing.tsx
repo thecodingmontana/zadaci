@@ -45,6 +45,22 @@ const STATUS: Record<string, string> = {
 	overdue: "red",
 };
 
+/** A request that failed with nothing to show: what went wrong, and Retry. */
+function Failed({ error, retry }: { error: Error; retry: () => unknown }) {
+	return (
+		<div className="alert danger row" style={{ gap: 10 }}>
+			<span className="grow">{error.message}</span>
+			<button
+				type="button"
+				className="btn btn-secondary btn-sm"
+				onClick={() => void retry()}
+			>
+				Retry
+			</button>
+		</div>
+	);
+}
+
 /** A field that opens a searchable list (the GitHub repo picker's look). `search` hands the typed
  * text to the server instead of filtering here. */
 function Pick({
@@ -60,6 +76,7 @@ function Pick({
 	onPick,
 	search,
 	disabled,
+	failed,
 }: {
 	id: string;
 	label: string;
@@ -73,6 +90,8 @@ function Pick({
 	onPick: (id: string) => void;
 	search?: { value: string; onChange: (q: string) => void };
 	disabled?: boolean;
+	/** the list's request failed: said in the list, with Retry, not "no matches" */
+	failed?: { error: Error; retry: () => unknown } | null;
 }) {
 	const [open, setOpen] = useState(false);
 	return (
@@ -119,7 +138,11 @@ function Pick({
 							})}
 						/>
 						<CommandList>
-							{loading ? (
+							{failed ? (
+								<div style={{ padding: 8 }}>
+									<Failed error={failed.error} retry={failed.retry} />
+								</div>
+							) : loading ? (
 								<div style={{ display: "grid", gap: 6, padding: 8 }}>
 									<Sk w="70%" h={18} r={6} />
 									<Sk w="50%" h={18} r={6} />
@@ -158,16 +181,17 @@ function Pick({
 /** Link the project to an Invloo client: workspace, client, currency and hourly rate. */
 function SetupForm({
 	setup,
-	onSaved,
+	onSave,
+	saving,
 	formId,
-	slug,
-	projectId,
 }: {
 	setup: ProjectBilling | null;
-	onSaved: () => void;
+	/** rejects with the server's reason */
+	onSave: (
+		next: Omit<ProjectBilling, "method"> & { rateMinor: number },
+	) => Promise<unknown>;
+	saving: boolean;
 	formId: string;
-	slug: string;
-	projectId: string;
 }) {
 	const spaces = useQuery(INVLOO_WORKSPACES);
 	// each field starts from the saved setup until someone changes it
@@ -200,27 +224,20 @@ function SetupForm({
 			? String(setup.rateMinor / 10 ** currencyDigits(setup.currency))
 			: "");
 	const rateMinor = code ? toMinor(rateText, code) : null;
-	const [save] = useMutation(SET_PROJECT_BILLING, {
-		refetchQueries: ["ProjectBilling"],
-	});
-
 	async function submit(e: React.FormEvent) {
 		e.preventDefault();
+		// one save at a time: a second one landing first would be overwritten by the first
+		if (saving) return;
 		if (!workspace || !contact || !code || !rateMinor)
 			return toast.error("Pick a client and enter an hourly rate");
 		try {
-			await save({
-				variables: {
-					slug,
-					projectId,
-					workspace,
-					contactId: contact.id,
-					contactName: contact.name,
-					currency: code,
-					rateMinor,
-				},
+			await onSave({
+				workspace,
+				contactId: contact.id,
+				contactName: contact.name,
+				currency: code,
+				rateMinor,
 			});
-			onSaved();
 		} catch (err) {
 			toast.error("Couldn't save billing", { desc: (err as Error).message });
 		}
@@ -239,6 +256,11 @@ function SetupForm({
 				placeholder="Choose a workspace…"
 				searchPlaceholder="Search workspaces…"
 				loading={!spaces.data}
+				failed={
+					spaces.error && !spaces.data
+						? { error: spaces.error, retry: spaces.refetch }
+						: null
+				}
 				empty="No workspaces match."
 				items={(spaces.data?.invlooWorkspaces ?? []).map((w) => ({
 					id: w.slug,
@@ -258,6 +280,11 @@ function SetupForm({
 				placeholder="Choose a client…"
 				searchPlaceholder="Search Invloo contacts…"
 				loading={contacts.loading && !contacts.data}
+				failed={
+					contacts.error && !contacts.data
+						? { error: contacts.error, retry: contacts.refetch }
+						: null
+				}
 				empty="No contacts match. Add them in Invloo."
 				items={contacts.data?.invlooContacts ?? []}
 				on={contact?.id}
@@ -330,7 +357,18 @@ export function BillingModal({
 	const [create, creating] = useMutation(CREATE_INVLOO_INVOICE, {
 		refetchQueries: ["ProjectBilling"],
 	});
-	const loading = (account.loading && !account.data) || (connected && !b);
+	const [save, saving] = useMutation(SET_PROJECT_BILLING, {
+		refetchQueries: ["ProjectBilling"],
+		awaitRefetchQueries: true,
+	});
+	const failed =
+		account.error && !account.data
+			? { error: account.error, retry: account.refetch }
+			: connected && billing.error && !b
+				? { error: billing.error, retry: billing.refetch }
+				: null;
+	const loading =
+		!failed && ((account.loading && !account.data) || (connected && !b));
 	const form = connected && b && (!setup || editing);
 
 	async function make() {
@@ -365,7 +403,7 @@ export function BillingModal({
 					? "Billed by the hour through Invloo. You send the invoices from there."
 					: "Link this project to an Invloo client once."
 			}
-			busy={creating.loading}
+			busy={creating.loading || saving.loading}
 			footer={
 				connected &&
 				b && (
@@ -385,7 +423,11 @@ export function BillingModal({
 								<button
 									type="submit"
 									form="billing-setup"
-									className="btn btn-primary"
+									className={cn(
+										"btn btn-primary",
+										saving.loading && "is-loading",
+									)}
+									disabled={saving.loading}
 								>
 									Save
 								</button>
@@ -417,7 +459,9 @@ export function BillingModal({
 			}
 		>
 			<div className="modal-b">
-				{loading ? (
+				{failed ? (
+					<Failed error={failed.error} retry={failed.retry} />
+				) : loading ? (
 					<div aria-hidden="true" style={{ display: "grid", gap: 12 }}>
 						<Sk w="100%" h={44} r={8} />
 						<Sk w="40%" h={28} r={8} />
@@ -452,9 +496,12 @@ export function BillingModal({
 					<SetupForm
 						formId="billing-setup"
 						setup={setup}
-						slug={slug}
-						projectId={projectId}
-						onSaved={() => setEditing(false)}
+						saving={saving.loading}
+						onSave={(next) =>
+							save({ variables: { ...vars, ...next } }).then(() =>
+								setEditing(false),
+							)
+						}
 					/>
 				) : (
 					b &&

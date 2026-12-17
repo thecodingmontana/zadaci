@@ -39,19 +39,28 @@ const field =
 const input =
 	"h-11 rounded-lg border border-border bg-surface px-3 font-normal text-sm text-foreground";
 
+/** A request that failed with nothing saved to show: what went wrong, and Retry. */
+function Failed({ error, retry }: { error: string; retry: () => unknown }) {
+	return (
+		<View className="items-start gap-2 py-2">
+			<Text className="font-normal text-sm text-danger">{error}</Text>
+			<Button size="sm" variant="secondary" onPress={() => void retry()}>
+				<Button.Label>Retry</Button.Label>
+			</Button>
+		</View>
+	);
+}
+
 /** Link the project to an Invloo client: workspace, client, currency and hourly rate. */
 function SetupForm({
 	setup,
-	slug,
-	projectId,
 	onCancel,
-	onSaved,
+	onSave,
 }: {
 	setup: ProjectBilling | null;
-	slug: string;
-	projectId: string;
 	onCancel?: () => void;
-	onSaved: () => void;
+	/** shows at once and settles when the server has it; rejects (put back) if it refuses */
+	onSave: (setup: ProjectBilling) => Promise<unknown>;
 }) {
 	const q = useQ();
 	const onAccent = useThemeColor("accent-foreground");
@@ -95,20 +104,19 @@ function SetupForm({
 	const [busy, setBusy] = useState(false);
 
 	const save = async () => {
+		if (busy) return;
 		if (!workspace || !contact || !okCode || !rateMinor)
 			return toast.error("Pick a client and enter an hourly rate");
 		setBusy(true);
 		try {
-			await graphql(SET_PROJECT_BILLING, {
-				slug,
-				projectId,
+			await onSave({
 				workspace,
 				contactId: contact.id,
 				contactName: contact.name,
 				currency: code,
+				method: setup?.method ?? "hourly",
 				rateMinor,
 			});
-			onSaved();
 		} catch (e) {
 			toast.error("Couldn't save billing", { desc: (e as Error).message });
 		} finally {
@@ -130,6 +138,9 @@ function SetupForm({
 
 	return (
 		<View className="gap-4">
+			{spaces.error && !spaces.data && (
+				<Failed error={spaces.error} retry={spaces.reload} />
+			)}
 			<View className="gap-2">
 				{label("Invloo workspace")}
 				<PickPill
@@ -169,6 +180,9 @@ function SetupForm({
 						if (c) setClient(c);
 					}}
 				/>
+				{contacts.error && !found && (
+					<Failed error={contacts.error} retry={contacts.reload} />
+				)}
 				{workspace && found?.length === 0 && !query && (
 					<Text className="font-normal text-xs" style={{ color: q.text3 }}>
 						No contacts in this workspace yet. Add them in Invloo.
@@ -258,11 +272,16 @@ export function BillingSheet({
 	};
 
 	const make = async () => {
+		if (creating) return;
 		setCreating(true);
 		try {
-			const res = await graphql(CREATE_INVLOO_INVOICE, vars);
-			await billing.reload();
-			const link = res.createInvlooInvoice.link;
+			let link = "";
+			// settles once Invloo has the draft; the list's refresh after it never reads as a failure
+			await billing.change(() =>
+				graphql(CREATE_INVLOO_INVOICE, vars).then((r) => {
+					link = r.createInvlooInvoice.link;
+				}),
+			);
 			toast.success("Draft made in Invloo", {
 				desc: "Check it and send it from Invloo.",
 				action: {
@@ -298,6 +317,10 @@ export function BillingSheet({
 	);
 
 	const body = () => {
+		if (account.error && !account.data)
+			return <Failed error={account.error} retry={account.reload} />;
+		if (connected && billing.error && !b)
+			return <Failed error={billing.error} retry={billing.reload} />;
 		if (!account.data || (connected && !b)) return <SkeletonRows rows={3} />;
 		if (!connected)
 			return (
@@ -326,13 +349,25 @@ export function BillingSheet({
 			return (
 				<SetupForm
 					setup={setup}
-					slug={slug}
-					projectId={projectId}
 					onCancel={setup ? () => setEditing(false) : undefined}
-					onSaved={() => {
-						setEditing(false);
-						void billing.reload();
-					}}
+					onSave={(next) =>
+						billing
+							.change(
+								() =>
+									graphql(SET_PROJECT_BILLING, {
+										...vars,
+										workspace: next.workspace,
+										contactId: next.contactId,
+										contactName: next.contactName,
+										currency: next.currency,
+										rateMinor: next.rateMinor ?? 0,
+									}),
+								(d) => {
+									d.projectBilling.setup = next;
+								},
+							)
+							.then(() => setEditing(false))
+					}
 				/>
 			);
 		if (!b || !setup) return null;

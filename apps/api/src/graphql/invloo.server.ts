@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { GraphQLError } from "graphql";
 import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
+
+type Run = Pick<typeof db, "select">;
 import {
+	audit,
 	disconnectInvloo,
 	finishInvloo,
 	invlooAuthorizeUrl,
@@ -47,8 +50,8 @@ export const invlooTypeDefs = /* GraphQL */ `
 		description: String!
 		quantity: Float!
 		unitPriceMinor: Int!
-		"quantity × unitPriceMinor rounded to a whole minor unit, as Invloo rounds it"
-		totalMinor: Int!
+		"quantity × unitPriceMinor rounded to a whole minor unit, as Invloo rounds it. A whole number: Float because a big project passes Int's 2^31"
+		totalMinor: Float!
 	}
 
 	"how a project is billed: its Invloo workspace and client, currency and hourly rate"
@@ -66,7 +69,7 @@ export const invlooTypeDefs = /* GraphQL */ `
 	type ReadyToInvoice {
 		label: String!
 		lines: [InvoiceLine!]!
-		totalMinor: Int!
+		totalMinor: Float!
 		currency: String!
 	}
 
@@ -76,7 +79,7 @@ export const invlooTypeDefs = /* GraphQL */ `
 		invoiceId: String!
 		link: String!
 		createdAt: String!
-		totalMinor: Int!
+		totalMinor: Float!
 		currency: String!
 		"the tracked hours that went into it"
 		hours: Float!
@@ -93,7 +96,7 @@ export const invlooTypeDefs = /* GraphQL */ `
 		"null when there's nothing new to bill"
 		ready: ReadyToInvoice
 		"what drafts from this project already add up to, in the setup's currency"
-		alreadyInvoicedMinor: Int!
+		alreadyInvoicedMinor: Float!
 		invoices: [ProjectInvoice!]!
 	}
 
@@ -163,11 +166,14 @@ async function setupOf(projectId: string) {
 }
 
 /** The unbilled tracked time as invoice lines at the project's rate, or null when there's none. */
-async function readyOf(projectId: string, setup: Setup) {
+async function readyOf(projectId: string, setup: Setup, run: Run = db) {
 	if (!setup.rate_minor) return null;
-	const time = await projectTime(projectId);
-	const lines = invoiceLines(time.rows, setup.rate_minor);
-	if (!lines.length) return null;
+	const time = await projectTime(projectId, run);
+	const made = invoiceLines(time.rows, setup.rate_minor);
+	if (!made.length) return null;
+	const lines = made.map(({ row: _, ...l }) => l);
+	// a task too short to make a line (under 18 s) stays unbilled until it has more time
+	const keys = new Set(made.map((l) => l.row.key));
 	const hours =
 		Math.round(lines.reduce((h, l) => h + l.quantity, 0) * 100) / 100;
 	return {
@@ -175,7 +181,7 @@ async function readyOf(projectId: string, setup: Setup) {
 		lines,
 		totalMinor: lines.reduce((n, l) => n + lineTotal(l), 0),
 		currency: setup.currency,
-		entries: time.entries,
+		entries: time.entries.filter((t) => keys.has(t.key)),
 	};
 }
 
@@ -276,9 +282,12 @@ export const invlooResolvers = {
 			},
 			ctx: GraphQLContext,
 		) => {
-			const { project } = await requireProject(ctx, args.slug, args.projectId, {
-				right: "edit",
-			});
+			const { user, project } = await requireProject(
+				ctx,
+				args.slug,
+				args.projectId,
+				{ right: "edit" },
+			);
 			const currency = args.currency.trim().toUpperCase();
 			if (!/^[A-Z]{3}$/.test(currency)) badInput("Pick a currency like KES");
 			const values = {
@@ -298,6 +307,14 @@ export const invlooResolvers = {
 					set: values,
 				})
 				.returning();
+			audit("invloo.billing.set", user.id, "success", {
+				type: "project",
+				id: project.id,
+				workspace: values.workspace,
+				contactId: values.contact_id,
+				currency,
+				rateMinor: values.rate_minor,
+			});
 			return row;
 		},
 		createInvlooInvoice: async (
@@ -313,70 +330,101 @@ export const invlooResolvers = {
 			);
 			const setup = await setupOf(project.id);
 			if (!setup) badInput("Link this project to an Invloo client first");
-			// worked out here from the tracked time, never taken from the browser
-			const ready = await readyOf(project.id, setup);
-			if (!ready) badInput("Nothing left to bill: it's all in a draft already");
-			// the same unbilled time gives the same key, so a double click or a retry gets the
-			// draft Invloo already made instead of a second one
-			const ids = ready.entries.map((t) => t.id).sort();
-			const idempotencyKey = createHash("sha256")
-				.update(`${project.id}:${ids.join(",")}`)
-				.digest("hex");
-			const draft = await invlooTool<{ id: string; link: string }>(
-				await token(ctx),
-				"createDraftInvoice",
-				{
-					workspace: setup.workspace,
-					contactId: setup.contact_id,
-					currency: setup.currency,
-					lines: ready.lines,
-					source: {
-						app: "zadaci",
-						url: `${ORIGIN}/w/${args.slug}/p/${project.id}`,
-						label: project.title,
-					},
-					idempotencyKey,
-				},
-			);
-			if (!draft?.id || !/^https?:\/\//.test(draft.link ?? ""))
-				throw new GraphQLError("Invloo didn't return the draft", {
-					extensions: { code: "BAD_GATEWAY" },
-				});
+			const bearer = await token(ctx);
+			const target = { type: "project", id: project.id };
+			// One draft at a time per project: the lock holds until this transaction ends, so a second
+			// click (or a teammate) waits, then finds this draft's time already billed. No entry lands
+			// on two drafts.
+			// shortcut: if Invloo makes the draft but saving here fails, its time stays unbilled and
+			// the retry sends the same key, so Invloo returns that draft; time tracked in between
+			// changes the key. Move to a reservation saved before the call if that shows up.
 			return db.transaction(async (tx) => {
-				const inv = tables.project_invoice;
-				await tx
-					.insert(inv)
-					.values({
-						project_id: project.id,
+				await tx.execute(
+					sql`select pg_advisory_xact_lock(hashtextextended(${`invloo:${project.id}`}, 0))`,
+				);
+				// worked out here from the tracked time, never taken from the browser
+				const ready = await readyOf(project.id, setup, tx);
+				if (!ready)
+					badInput("Nothing left to bill: it's all in a draft already");
+				// the same unbilled time gives the same key, so a retry gets the draft Invloo
+				// already made instead of a second one
+				const ids = ready.entries.map((t) => t.id).sort();
+				const idempotencyKey = createHash("sha256")
+					.update(`${project.id}:${ids.join(",")}`)
+					.digest("hex");
+				const draft = await invlooTool<{ id: string; link: string }>(
+					bearer,
+					"createDraftInvoice",
+					{
 						workspace: setup.workspace,
-						invoice_id: draft.id,
-						link: draft.link,
-						total_minor: ready.totalMinor,
+						contactId: setup.contact_id,
 						currency: setup.currency,
-						created_by: user.id,
-					})
-					.onConflictDoNothing();
-				const [row] = await tx
-					.select()
-					.from(inv)
-					.where(
-						and(eq(inv.project_id, project.id), eq(inv.invoice_id, draft.id)),
-					);
-				// an entry another click already recorded stays on that draft
-				await tx
-					.insert(tables.project_invoice_entry)
-					.values(
-						ready.entries.map((t) => ({
-							time_entry_id: t.id,
-							invoice_id: row.id,
-							seconds: t.seconds,
-						})),
-					)
-					.onConflictDoNothing();
-				return {
-					...row,
-					seconds: ready.entries.reduce((n, t) => n + t.seconds, 0),
-				};
+						lines: ready.lines,
+						source: {
+							app: "zadaci",
+							url: `${ORIGIN}/w/${args.slug}/p/${project.id}`,
+							label: project.title,
+						},
+						idempotencyKey,
+					},
+				).catch((e: unknown) => {
+					audit("invloo.invoice.create", user.id, "failure", target);
+					throw e;
+				});
+				if (!draft?.id || !/^https?:\/\//.test(draft.link ?? "")) {
+					audit("invloo.invoice.create", user.id, "failure", target);
+					throw new GraphQLError("Invloo didn't return the draft", {
+						extensions: { code: "BAD_GATEWAY" },
+					});
+				}
+				try {
+					const inv = tables.project_invoice;
+					await tx
+						.insert(inv)
+						.values({
+							project_id: project.id,
+							workspace: setup.workspace,
+							invoice_id: draft.id,
+							link: draft.link,
+							total_minor: ready.totalMinor,
+							currency: setup.currency,
+							created_by: user.id,
+						})
+						.onConflictDoNothing();
+					const [row] = await tx
+						.select()
+						.from(inv)
+						.where(
+							and(eq(inv.project_id, project.id), eq(inv.invoice_id, draft.id)),
+						);
+					await tx
+						.insert(tables.project_invoice_entry)
+						.values(
+							ready.entries.map((t) => ({
+								time_entry_id: t.id,
+								invoice_id: row.id,
+								seconds: t.seconds,
+							})),
+						)
+						.onConflictDoNothing();
+					audit("invloo.invoice.create", user.id, "success", {
+						...target,
+						invoiceId: draft.id,
+						totalMinor: ready.totalMinor,
+						currency: setup.currency,
+					});
+					return {
+						...row,
+						seconds: ready.entries.reduce((n, t) => n + t.seconds, 0),
+					};
+				} catch (e) {
+					// the draft exists in Invloo: say which, so it can be found
+					audit("invloo.invoice.create", user.id, "failure", {
+						...target,
+						invoiceId: draft.id,
+					});
+					throw e;
+				}
 			});
 		},
 	},

@@ -856,15 +856,7 @@ function InvlooAccountRow() {
 						: "Turn a project's tracked time into a draft invoice in Invloo. You send it from Invloo."
 			}
 		>
-			{connected ? (
-				<Button
-					size="sm"
-					variant="secondary"
-					onPress={() => setConfirming(true)}
-				>
-					<Button.Label>Disconnect</Button.Label>
-				</Button>
-			) : (
+			{!connected && (
 				<Button
 					size="sm"
 					onPress={() => void connectInvloo().then(() => inv.reload())}
@@ -873,6 +865,16 @@ function InvlooAccountRow() {
 					<Button.Label>
 						{account ? "Reconnect Invloo" : "Connect Invloo"}
 					</Button.Label>
+				</Button>
+			)}
+			{/* also when a reconnect is needed: forgetting it never needs Invloo's say-so */}
+			{account && (
+				<Button
+					size="sm"
+					variant="secondary"
+					onPress={() => setConfirming(true)}
+				>
+					<Button.Label>Disconnect</Button.Label>
 				</Button>
 			)}
 			<ConfirmModal
@@ -884,12 +886,20 @@ function InvlooAccountRow() {
 				body="We delete your Invloo access here and revoke Zadaci at Invloo. Draft invoices you made stay in Invloo, and their links stay on your projects."
 				onConfirm={() =>
 					toast
-						.promise(graphql(DISCONNECT_INVLOO, {}), {
-							loading: "Disconnecting Invloo…",
-							success: "Invloo disconnected",
-							error: "Couldn't disconnect it",
-						})
-						.then(() => inv.reload())
+						.promise(
+							// gone from the screen at once; back, with the toast, if the server refuses
+							inv.change(
+								() => graphql(DISCONNECT_INVLOO, {}),
+								(d) => {
+									d.invlooAccount = null;
+								},
+							),
+							{
+								loading: "Disconnecting Invloo…",
+								success: "Invloo disconnected",
+								error: "Couldn't disconnect it",
+							},
+						)
 						.catch(() => {})
 				}
 			/>
