@@ -2,6 +2,7 @@ import * as Clipboard from "expo-clipboard";
 import { Button, Skeleton, Spinner, useThemeColor } from "heroui-native";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import {
+	Image,
 	Linking,
 	Modal,
 	Pressable,
@@ -75,6 +76,7 @@ function Badge({ children, color }: { children: string; color: string }) {
 /** One row of a list: an icon and name (with a badge), a line under it, and its buttons. */
 function ItemRow({
 	icon,
+	logo,
 	name,
 	badge,
 	d,
@@ -82,6 +84,8 @@ function ItemRow({
 }: {
 	/** "zadaci": the app's own icon, for its sign-ins */
 	icon: IconName | "zadaci";
+	/** the app's registered logo, shown instead of the icon */
+	logo?: string | null;
 	name: string;
 	badge?: ReactNode;
 	d: string;
@@ -92,7 +96,13 @@ function ItemRow({
 		<View className="gap-3 border-b border-border py-4">
 			<View className="gap-1">
 				<View className="flex-row flex-wrap items-center gap-2">
-					{icon === "zadaci" ? (
+					{logo ? (
+						<Image
+							source={{ uri: logo }}
+							style={{ width: 16, height: 16, borderRadius: 4 }}
+							accessibilityIgnoresInvertColors
+						/>
+					) : icon === "zadaci" ? (
 						<AppLogo size={16} radius={4} />
 					) : (
 						<Icon name={icon} size={16} color={q.text2} />
@@ -620,8 +630,12 @@ async function connectedApps() {
 			const r = await authFetch(
 				`/oauth2/public-client?client_id=${encodeURIComponent(c.clientId)}`,
 			);
-			const info = r.ok ? ((await r.json()) as { client_name?: string }) : {};
-			return { ...c, name: info.client_name || "An app" };
+			const info = r.ok
+				? ((await r.json()) as { client_name?: string; logo_uri?: string })
+				: {};
+			// the logo it registered: https only, as on the website
+			const logo = info.logo_uri?.startsWith("https://") ? info.logo_uri : null;
+			return { ...c, name: info.client_name || "An app", logo };
 		}),
 	);
 }
@@ -629,11 +643,13 @@ async function connectedApps() {
 /** AI agents (Claude Code, Cursor…) you let use Zadaci as you, through its MCP server, and GitHub. */
 function ConnectedApps() {
 	const q = useQ();
-	const [apps, setApps] = useState<(Consent & { name: string })[] | null>(null);
+	const [apps, setApps] = useState<Awaited<
+		ReturnType<typeof connectedApps>
+	> | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const [leaving, setLeaving] = useState<(Consent & { name: string }) | null>(
-		null,
-	);
+	const [leaving, setLeaving] = useState<
+		Awaited<ReturnType<typeof connectedApps>>[number] | null
+	>(null);
 	const load = useCallback(() => connectedApps().then(setApps), []);
 	useEffect(() => {
 		load().catch(() => setApps([]));
@@ -681,6 +697,7 @@ function ConnectedApps() {
 					<ItemRow
 						key={a.id}
 						icon={agentIcon(a.name)}
+						logo={a.logo}
 						name={a.name}
 						d={`Connected ${ago(a.createdAt)}`}
 					>

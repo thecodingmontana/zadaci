@@ -114,48 +114,65 @@ function Consent() {
 		: null;
 	return (
 		<AuthShell
-			title={name ? `${name} wants to use Zadaci as you` : "Connect an app"}
-			description="It acts with your account and your role in each workspace you belong to."
+			title={name ? `Connect ${name} to Zadaci` : "Connect an app"}
+			description="It works as you, with your role in each workspace you belong to."
 		>
-			{logo && (
-				<img
-					src={logo}
-					alt={`${name} logo`}
-					width={48}
-					height={48}
-					referrerPolicy="no-referrer"
-					className="size-12 rounded-xl border object-cover"
-				/>
-			)}
-			<ul className="flex flex-col gap-3 text-sm">
-				{WHAT_IT_CAN_DO.map(([icon, text]) => (
-					<li key={text} className="flex items-start gap-2.5">
-						<span
-							className={`${icon} mt-0.5 size-4 shrink-0 text-muted-foreground`}
-							aria-hidden="true"
+			<div className="rounded-xl border bg-card text-card-foreground">
+				<div className="flex items-center gap-3 border-b p-4">
+					{logo ? (
+						<img
+							src={logo}
+							alt=""
+							width={44}
+							height={44}
+							referrerPolicy="no-referrer"
+							className="size-11 shrink-0 rounded-xl object-cover"
 						/>
-						<span>{text}</span>
-					</li>
-				))}
-			</ul>
-			{dest && (
-				<p className="rounded-md border px-3 py-2 text-sm">
-					{dest.local ? (
-						<>
-							After you approve, it continues in an app on <b>this computer</b>{" "}
-							({dest.host}).
-						</>
 					) : (
-						<>
-							After you approve, you'll be sent to <b>{dest.host}</b>. The name
-							above is what the app calls itself: approve only if that's where
-							the app you're connecting lives.
-						</>
+						<span className="grid size-11 shrink-0 place-items-center rounded-xl border">
+							<span
+								className="icon-[solar--widget-linear] size-5 text-muted-foreground"
+								aria-hidden="true"
+							/>
+						</span>
 					)}
-				</p>
-			)}
-			<p className="text-xs text-muted-foreground">
-				Only approve an app you're connecting yourself right now.
+					<div className="min-w-0">
+						<p className="truncate font-semibold">{name ?? "\u00a0"}</p>
+						{dest && (
+							<p className="truncate text-xs text-muted-foreground">
+								{dest.local ? "An app on this computer" : dest.host}
+							</p>
+						)}
+					</div>
+				</div>
+				<div className="flex flex-col gap-3 p-4">
+					<p className="text-xs font-medium text-muted-foreground">
+						It will be able to
+					</p>
+					<ul className="flex flex-col gap-3 text-sm">
+						{WHAT_IT_CAN_DO.map(([icon, text]) => (
+							<li key={text} className="flex items-start gap-2.5">
+								<span
+									className={`${icon} mt-0.5 size-4 shrink-0 text-muted-foreground`}
+									aria-hidden="true"
+								/>
+								<span>{text}</span>
+							</li>
+						))}
+					</ul>
+				</div>
+			</div>
+			<p className="text-xs text-pretty text-muted-foreground">
+				{dest && !dest.local ? (
+					<>
+						Approving sends you to{" "}
+						<b className="text-foreground">{dest.host}</b>. The name is what the
+						app calls itself, so approve only if you're connecting it yourself
+						right now and that's where it lives.
+					</>
+				) : (
+					"Only approve an app you're connecting yourself right now."
+				)}
 			</p>
 			<div className="flex gap-2">
 				<Button
