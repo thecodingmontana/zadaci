@@ -391,3 +391,31 @@ test("a line's total rounds once, to the nearest minor unit, as Invloo does", ()
 	assert.equal(lineTotal({ quantity: 13.75, unitPriceMinor: 300000 }), 4125000);
 	assert.equal(lineTotal({ quantity: 0.33, unitPriceMinor: 333 }), 110); // 109.89
 });
+
+test("the app connects Invloo through zadaci://invloo, as the signed-in person", async () => {
+	const phone = await makeUser("invloo-phone");
+	const url = new URL(
+		(await gql(phone, `{ invlooConnectUrl }`)).data?.invlooConnectUrl as string,
+	);
+	const state = url.searchParams.get("state") ?? "";
+	// the app's browser has no Zadaci session: the callback hands the code back to the app
+	const res = await invlooCallback(
+		new Request(
+			`http://localhost:3000/api/invloo/callback?code=good&state=${encodeURIComponent(state)}`,
+		),
+	);
+	const to = location(res);
+	assert.equal(`${to.protocol}//${to.host}`, "zadaci://invloo");
+	assert.equal(to.searchParams.get("code"), "good");
+	const finish = (u: TestUser) =>
+		gql(
+			u,
+			`mutation($c: String, $s: String!) { finishInvlooConnect(code: $c, state: $s) }`,
+			{ c: "good", s: to.searchParams.get("state") },
+		).then((r) => r.data?.finishInvlooConnect);
+	// only the person who started it can finish it
+	assert.equal(await finish(await makeUser("invloo-other")), "expired");
+	assert.equal(await finish(phone), "account");
+	const me = await gql(phone, `{ invlooAccount { email } }`);
+	assert.deepEqual(me.data, { invlooAccount: { email: "me@invloo.test" } });
+});

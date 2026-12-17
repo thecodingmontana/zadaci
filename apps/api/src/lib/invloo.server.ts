@@ -130,19 +130,21 @@ async function oauthClient(meta: Meta) {
 
 const b64url = (b: Buffer) => b.toString("base64url");
 
-/** GET /api/invloo/connect?back=/…: off to Invloo to approve. */
-export async function invlooConnect(request: Request) {
-	if (!invlooReady()) return new Response("Not set up", { status: 404 });
-	const session = await auth.api.getSession({ headers: request.headers });
-	if (!session) return new Response("Sign in first", { status: 401 });
-	const b = safePath(new URL(request.url).searchParams.get("back")) ?? "/";
+const APP = "app."; // a state for the mobile app: the callback hands the code back to it
+
+/** Invloo's approval page for this person. The app's flow comes back through zadaci://invloo. */
+export async function invlooAuthorizeUrl(
+	userId: string,
+	back: string,
+	app = false,
+) {
 	const meta = await discover();
 	const client = await oauthClient(meta);
 	const verifier = b64url(randomBytes(32));
 	// sealed, so the PKCE verifier never shows in the browser or Invloo's logs
-	const state = sealKey(
-		JSON.stringify({ b, v: verifier, e: Date.now() + STATE_TTL }),
-		session.user.id,
+	const sealed = sealKey(
+		JSON.stringify({ b: back, v: verifier, e: Date.now() + STATE_TTL }),
+		userId,
 		"invloo-state",
 	);
 	const url = new URL(meta.authorization_endpoint);
@@ -151,12 +153,21 @@ export async function invlooConnect(request: Request) {
 		client_id: client.id,
 		redirect_uri: CALLBACK,
 		scope: SCOPES,
-		state,
+		state: app ? APP + sealed : sealed,
 		code_challenge: b64url(createHash("sha256").update(verifier).digest()),
 		code_challenge_method: "S256",
 		resource: mcpUrl(),
 	}).toString();
-	return Response.redirect(url.toString(), 302);
+	return url.toString();
+}
+
+/** GET /api/invloo/connect?back=/…: off to Invloo to approve. */
+export async function invlooConnect(request: Request) {
+	if (!invlooReady()) return new Response("Not set up", { status: 404 });
+	const session = await auth.api.getSession({ headers: request.headers });
+	if (!session) return new Response("Sign in first", { status: 401 });
+	const b = safePath(new URL(request.url).searchParams.get("back")) ?? "/";
+	return Response.redirect(await invlooAuthorizeUrl(session.user.id, b), 302);
 }
 
 function back(path: string, result: string) {
@@ -168,18 +179,45 @@ function back(path: string, result: string) {
 /** GET /api/invloo/callback?code&state: keep their (sealed) tokens. */
 export async function invlooCallback(request: Request) {
 	const q = new URL(request.url).searchParams;
+	const state = q.get("state") ?? "";
+	// the app's browser isn't signed in: hand the code to the app, which finishes as the person.
+	// The code is useless without the verifier, sealed to that person.
+	if (state.startsWith(APP)) {
+		const to = new URL("zadaci://invloo");
+		for (const k of ["code", "state", "error"]) {
+			const v = q.get(k);
+			if (v) to.searchParams.set(k, v);
+		}
+		return Response.redirect(to.toString(), 302);
+	}
 	const session = await auth.api.getSession({ headers: request.headers });
 	if (!session) return new Response("Sign in first", { status: 401 });
-	const userId = session.user.id;
+	const done = await finishInvloo(session.user.id, q.get("code"), state);
+	if (done.result === "expired")
+		return new Response("This link expired. Try again.", { status: 400 });
+	return back(done.back, done.result);
+}
+
+/** Swap Invloo's code for their tokens, as the person the state was made for. */
+export async function finishInvloo(
+	userId: string,
+	code: string | null,
+	sealed: string,
+): Promise<{
+	back: string;
+	result: "account" | "cancelled" | "failed" | "expired";
+}> {
 	// opens only for the person it was made for
-	const opened = openKey(q.get("state") ?? "", userId, "invloo-state");
+	const opened = openKey(
+		sealed.startsWith(APP) ? sealed.slice(APP.length) : sealed,
+		userId,
+		"invloo-state",
+	);
 	const state = opened
 		? (JSON.parse(opened) as { b: string; v: string; e: number })
 		: null;
-	if (!state || state.e < Date.now())
-		return new Response("This link expired. Try again.", { status: 400 });
-	const code = q.get("code");
-	if (!code) return back(state.b, "cancelled");
+	if (!state || state.e < Date.now()) return { back: "/", result: "expired" };
+	if (!code) return { back: state.b, result: "cancelled" };
 	const meta = await discover();
 	const grant = await exchange(meta, {
 		grant_type: "authorization_code",
@@ -187,7 +225,7 @@ export async function invlooCallback(request: Request) {
 		redirect_uri: CALLBACK,
 		code_verifier: state.v,
 	});
-	if (!grant.access_token) return back(state.b, "failed");
+	if (!grant.access_token) return { back: state.b, result: "failed" };
 	const email = await whoAmI(meta, grant.access_token);
 	const saved = sealGrant(userId, grant);
 	await db
@@ -197,7 +235,7 @@ export async function invlooCallback(request: Request) {
 			target: tables.invloo_account.user_id,
 			set: { email, ...saved, created_at: new Date() },
 		});
-	return back(state.b, "account");
+	return { back: state.b, result: "account" };
 }
 
 type Grant = {

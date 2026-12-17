@@ -4,6 +4,8 @@ import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { db, tables } from "@zadaci/db";
 import {
 	disconnectInvloo,
+	finishInvloo,
+	invlooAuthorizeUrl,
 	invlooAccount,
 	invlooReady,
 	invlooTool,
@@ -102,11 +104,15 @@ export const invlooTypeDefs = /* GraphQL */ `
 		invlooWorkspaces: [InvlooWorkspace!]!
 		invlooContacts(workspace: String!, query: String): [InvlooContact!]!
 		projectBilling(slug: String!, projectId: ID!): Billing!
+		"the mobile app's Connect Invloo: Invloo's approval page, which comes back to zadaci://invloo"
+		invlooConnectUrl: String!
 	}
 
 	extend type Mutation {
 		"forget your Invloo account here and revoke Zadaci at Invloo"
 		disconnectInvloo: Boolean!
+		"the mobile app's half of connecting: the code and state Invloo sent back. 'account', 'cancelled', 'failed' or 'expired'"
+		finishInvlooConnect(code: String, state: String!): String!
 		"link the project to an Invloo client and set how it's billed"
 		setProjectBilling(
 			slug: String!
@@ -207,6 +213,11 @@ export const invlooResolvers = {
 					...(args.query?.trim() && { query: args.query.trim() }),
 				},
 			),
+		invlooConnectUrl: (_: unknown, __: unknown, ctx: GraphQLContext) => {
+			const userId = requireUser(ctx).id;
+			if (!invlooReady()) badInput("Invloo isn't turned on here");
+			return invlooAuthorizeUrl(userId, "/", true);
+		},
 		projectBilling: async (
 			_: unknown,
 			args: { slug: string; projectId: string },
@@ -242,6 +253,15 @@ export const invlooResolvers = {
 		disconnectInvloo: async (_: unknown, __: unknown, ctx: GraphQLContext) => {
 			await disconnectInvloo(requireUser(ctx).id);
 			return true;
+		},
+		finishInvlooConnect: async (
+			_: unknown,
+			args: { code?: string | null; state: string },
+			ctx: GraphQLContext,
+		) => {
+			const userId = requireUser(ctx).id;
+			if (!invlooReady()) badInput("Invloo isn't turned on here");
+			return (await finishInvloo(userId, args.code ?? null, args.state)).result;
 		},
 		setProjectBilling: async (
 			_: unknown,

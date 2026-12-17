@@ -10,76 +10,42 @@ import {
 	INVLOO_CONTACTS,
 	INVLOO_WORKSPACES,
 	PROJECT_BILLING,
+	type ProjectBilling,
 	SET_PROJECT_BILLING,
 } from "@zadaci/shared/graphql/invloo-operations";
 import { currencyDigits, formatMinor, toMinor } from "@zadaci/shared/lib/money";
 import { cn } from "@zadaci/shared/lib/utils";
 import { toast } from "#/lib/toast";
 
+// Project ⋯ → Billing: the project linked once to an Invloo client, what's ready to bill, and its
+// invoices. Nothing is invoiced on its own: the draft is made when someone clicks, as them, in
+// Invloo, which sends it (and picks its design).
+
 // every currency the browser knows, by code, named in the reader's language
 const CURRENCIES = Intl.supportedValuesOf("currency");
 const currencyName = new Intl.DisplayNames(undefined, { type: "currency" });
 
-/** Invloo's account and whether this server has Invloo turned on. */
-function useInvloo(skip = false) {
-	const account = useQuery(INVLOO_ACCOUNT, { skip });
-	return {
-		loading: account.loading && !account.data,
-		on: !!account.data?.invlooReady,
-		connected:
-			!!account.data?.invlooAccount &&
-			!account.data.invlooAccount.needsReconnect,
-		known: !!account.data?.invlooAccount,
-	};
-}
+const STATUS: Record<string, string> = {
+	sent: "accent",
+	paid: "green",
+	overdue: "red",
+};
 
-function ConnectFirst({ again }: { again: boolean }) {
-	return (
-		<div
-			style={{
-				display: "flex",
-				flexDirection: "column",
-				alignItems: "center",
-				gap: 10,
-				padding: "16px 0 8px",
-				textAlign: "center",
-			}}
-		>
-			<InvlooLogo className="size-10" />
-			<p className="muted" style={{ maxWidth: 340, margin: 0 }}>
-				Connect your Invloo account first. Zadaci makes drafts as you, with your
-				role in Invloo.
-			</p>
-			<button type="button" className="btn btn-primary" onClick={connectInvloo}>
-				{again ? "Reconnect Invloo" : "Connect Invloo"}
-			</button>
-		</div>
-	);
-}
-
-/** Link a project to an Invloo client once: workspace, client, currency and hourly rate. */
-export function BillingModal({
+/** Link the project to an Invloo client: workspace, client, currency and hourly rate. */
+function SetupForm({
+	setup,
+	onSaved,
+	formId,
 	slug,
 	projectId,
-	open,
-	onOpenChange,
 }: {
+	setup: ProjectBilling | null;
+	onSaved: () => void;
+	formId: string;
 	slug: string;
 	projectId: string;
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
 }) {
-	const invloo = useInvloo(!open);
-	const vars = { slug, projectId };
-	const billing = useQuery(PROJECT_BILLING, {
-		variables: vars,
-		skip: !open,
-		fetchPolicy: "cache-and-network",
-	});
-	const setup = billing.data?.projectBilling.setup ?? null;
-	const spaces = useQuery(INVLOO_WORKSPACES, {
-		skip: !open || !invloo.connected,
-	});
+	const spaces = useQuery(INVLOO_WORKSPACES);
 	// each field starts from the saved setup until someone changes it
 	const [picked, setPicked] = useState<string | null>(null);
 	const workspace =
@@ -90,7 +56,7 @@ export function BillingModal({
 	const query = useDeferredValue(search.trim());
 	const contacts = useQuery(INVLOO_CONTACTS, {
 		variables: { workspace, ...(query && { query }) },
-		skip: !workspace || !invloo.connected,
+		skip: !workspace,
 	});
 	const [client, setClient] = useState<{ id: string; name: string } | null>(
 		null,
@@ -110,18 +76,19 @@ export function BillingModal({
 			? String(setup.rateMinor / 10 ** currencyDigits(setup.currency))
 			: "");
 	const rateMinor = code ? toMinor(rateText, code) : null;
-	const [save, saving] = useMutation(SET_PROJECT_BILLING, {
+	const [save] = useMutation(SET_PROJECT_BILLING, {
 		refetchQueries: ["ProjectBilling"],
 	});
-	const ready = !!(workspace && contact && code && rateMinor);
-	const invoices = billing.data?.projectBilling.invoices ?? [];
 
-	async function submit() {
-		if (!ready || !contact || !rateMinor) return;
+	async function submit(e: React.FormEvent) {
+		e.preventDefault();
+		if (!workspace || !contact || !code || !rateMinor)
+			return toast.error("Pick a client and enter an hourly rate");
 		try {
 			await save({
 				variables: {
-					...vars,
+					slug,
+					projectId,
 					workspace,
 					contactId: contact.id,
 					contactName: contact.name,
@@ -129,223 +96,151 @@ export function BillingModal({
 					rateMinor,
 				},
 			});
-			toast.success("Billing saved", {
-				desc: "The project shows Ready to invoice when there's time to bill.",
-			});
-			onOpenChange(false);
+			onSaved();
 		} catch (err) {
 			toast.error("Couldn't save billing", { desc: (err as Error).message });
 		}
 	}
 
 	return (
-		<Modal
-			open={open}
-			onOpenChange={onOpenChange}
-			title="Billing"
-			sub="Link this project to an Invloo client once. Drafts are made in Invloo, and you send them from there."
-			size="lg"
-			busy={saving.loading}
-			footer={
-				invloo.connected && (
-					<>
-						<span className="sp" />
-						<button
-							type="button"
-							className="btn btn-secondary"
-							onClick={() => onOpenChange(false)}
-						>
-							Close
-						</button>
-						<button
-							type="button"
-							className={cn("btn btn-primary", saving.loading && "is-loading")}
-							disabled={!ready || saving.loading}
-							onClick={() => void submit()}
-						>
-							Save
-						</button>
-					</>
-				)
-			}
+		<form
+			id={formId}
+			onSubmit={(e) => void submit(e)}
+			style={{ display: "flex", flexDirection: "column", gap: 14 }}
 		>
-			<div className="modal-b">
-				{invloo.loading ? (
-					<div
-						aria-hidden="true"
-						style={{ display: "flex", flexDirection: "column", gap: 12 }}
-					>
-						<Sk w="100%" h={34} r={8} />
-						<Sk w="60%" h={28} r={8} />
-						<Sk w="100%" h={34} r={8} />
-					</div>
-				) : !invloo.connected ? (
-					<ConnectFirst again={invloo.known} />
-				) : (
-					<>
-						<div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-							<label className="grow" style={{ minWidth: 180 }}>
-								<span className="label">Invloo workspace</span>
-								<select
-									className="select"
-									value={workspace}
-									onChange={(e) => {
-										setPicked(e.target.value);
-										setClient(null);
-										setChosen(null);
-									}}
-									disabled={!spaces.data}
-								>
-									{(spaces.data?.invlooWorkspaces ?? []).map((w) => (
-										<option key={w.slug} value={w.slug}>
-											{w.name}
-										</option>
-									))}
-								</select>
-							</label>
-							<label className="grow" style={{ minWidth: 180 }}>
-								<span className="label">Client</span>
-								<input
-									className="input"
-									value={search}
-									onChange={(e) => setSearch(e.target.value)}
-									placeholder="Search Invloo contacts"
-								/>
-							</label>
-						</div>
-						<div
-							role="radiogroup"
-							aria-label="Client"
-							className="row"
-							style={{ gap: 6, flexWrap: "wrap" }}
-						>
-							{contacts.loading && !contacts.data ? (
-								<span className="row" style={{ gap: 6 }} aria-hidden="true">
-									<Sk w={92} h={26} r={8} />
-									<Sk w={120} h={26} r={8} />
-									<Sk w={80} h={26} r={8} />
-								</span>
-							) : (contacts.data?.invlooContacts ?? []).length === 0 ? (
-								<span className="faint">
-									No contacts match. Add them in Invloo.
-								</span>
-							) : (
-								contacts.data?.invlooContacts.map((c) => (
-									<button
-										key={c.id}
-										type="button"
-										role="radio"
-										aria-checked={contact?.id === c.id}
-										className={cn(
-											"btn btn-sm",
-											contact?.id === c.id ? "btn-primary" : "btn-secondary",
-										)}
-										onClick={() => setClient(c)}
-									>
-										{c.name}
-									</button>
-								))
-							)}
-						</div>
-						<div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-							<label style={{ width: 120 }}>
-								<span className="label">Currency</span>
-								<select
-									className="select"
-									value={code}
-									onChange={(e) => setChosen(e.target.value)}
-								>
-									{!code && <option value="">Pick one</option>}
-									{CURRENCIES.map((c) => (
-										<option key={c} value={c} title={currencyName.of(c)}>
-											{c}
-										</option>
-									))}
-								</select>
-							</label>
-							<label className="grow" style={{ minWidth: 140 }}>
-								<span className="label">Hourly rate</span>
-								<input
-									className="input"
-									inputMode="decimal"
-									value={rateText}
-									onChange={(e) => setRate(e.target.value)}
-									placeholder="e.g. 3,000"
-								/>
-							</label>
-						</div>
-						<p className="faint" style={{ margin: 0 }}>
-							Billed by the hour: one line per task, tracked hours × this rate.
-							Invloo picks the invoice design.
-						</p>
-					</>
-				)}
-				{invoices.length > 0 && (
-					<div style={{ marginTop: 8 }}>
-						<div className="label">Invoices from this project</div>
-						<ul style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-							{invoices.map((d) => (
-								<li key={d.id} className="row" style={{ gap: 8 }}>
-									<InvlooLogo className="size-4 shrink-0" />
-									<a
-										href={d.link}
-										target="_blank"
-										rel="noopener noreferrer"
-										className="grow trunc"
-									>
-										{d.number ?? "Invoice"}
-									</a>
-									<span className="faint">
-										{d.hours} h · {formatMinor(d.totalMinor, d.currency)}
-									</span>
-									{d.status && (
-										<span
-											className="faint"
-											style={{ textTransform: "capitalize" }}
-										>
-											{d.status}
-										</span>
-									)}
-								</li>
-							))}
-						</ul>
-					</div>
-				)}
+			<label>
+				<span className="label">Invloo workspace</span>
+				<select
+					className="select"
+					value={workspace}
+					onChange={(e) => {
+						setPicked(e.target.value);
+						setClient(null);
+						setChosen(null);
+					}}
+					disabled={!spaces.data}
+				>
+					{(spaces.data?.invlooWorkspaces ?? []).map((w) => (
+						<option key={w.slug} value={w.slug}>
+							{w.name}
+						</option>
+					))}
+				</select>
+			</label>
+			<div>
+				<label className="label" htmlFor="billing-client">
+					Client
+				</label>
+				<input
+					id="billing-client"
+					className="input"
+					value={search}
+					onChange={(e) => setSearch(e.target.value)}
+					placeholder="Search Invloo contacts"
+				/>
+				<div
+					role="radiogroup"
+					aria-label="Client"
+					className="row"
+					style={{ gap: 6, flexWrap: "wrap", marginTop: 8 }}
+				>
+					{contacts.loading && !contacts.data ? (
+						<span className="row" style={{ gap: 6 }} aria-hidden="true">
+							<Sk w={92} h={26} r={8} />
+							<Sk w={120} h={26} r={8} />
+						</span>
+					) : (contacts.data?.invlooContacts ?? []).length === 0 ? (
+						<span className="faint">
+							No contacts match. Add them in Invloo.
+						</span>
+					) : (
+						contacts.data?.invlooContacts.map((c) => (
+							<button
+								key={c.id}
+								type="button"
+								role="radio"
+								aria-checked={contact?.id === c.id}
+								className={cn(
+									"btn btn-sm",
+									contact?.id === c.id ? "btn-primary" : "btn-secondary",
+								)}
+								onClick={() => setClient(c)}
+							>
+								{c.name}
+							</button>
+						))
+					)}
+				</div>
 			</div>
-		</Modal>
+			<div className="row" style={{ gap: 10 }}>
+				<label style={{ width: 120 }}>
+					<span className="label">Currency</span>
+					<select
+						className="select"
+						value={code}
+						onChange={(e) => setChosen(e.target.value)}
+					>
+						{!code && <option value="">Pick one</option>}
+						{CURRENCIES.map((c) => (
+							<option key={c} value={c} title={currencyName.of(c)}>
+								{c}
+							</option>
+						))}
+					</select>
+				</label>
+				<label className="grow">
+					<span className="label">Hourly rate</span>
+					<input
+						className="input"
+						inputMode="decimal"
+						value={rateText}
+						onChange={(e) => setRate(e.target.value)}
+						placeholder="3,000"
+					/>
+				</label>
+			</div>
+			<p className="faint" style={{ margin: 0, fontSize: 12.5 }}>
+				One line per task: tracked hours × this rate. Invloo picks the invoice
+				design.
+			</p>
+		</form>
 	);
 }
 
-/** "Ready to invoice: 13.75 h, KES 41,250.00" on the project, for editors. Nothing is
- *  invoiced on its own: the draft is made when someone clicks, as them, in Invloo. */
-export function ReadyToInvoice({
+export function BillingModal({
 	slug,
 	projectId,
+	open,
+	onOpenChange,
 }: {
 	slug: string;
 	projectId: string;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }) {
-	const invloo = useInvloo();
+	const account = useQuery(INVLOO_ACCOUNT, { skip: !open });
+	const connected =
+		!!account.data?.invlooAccount && !account.data.invlooAccount.needsReconnect;
 	const vars = { slug, projectId };
 	const billing = useQuery(PROJECT_BILLING, {
 		variables: vars,
-		skip: !invloo.on,
+		skip: !open,
 		fetchPolicy: "cache-and-network",
 	});
-	const [lines, setLines] = useState(false);
+	const b = billing.data?.projectBilling;
+	const setup = b?.setup ?? null;
+	const [editing, setEditing] = useState(false);
 	const [create, creating] = useMutation(CREATE_INVLOO_INVOICE, {
 		refetchQueries: ["ProjectBilling"],
 	});
-	const b = billing.data?.projectBilling;
-	if (!b?.setup) return null;
-	const latest = b.invoices[0];
-	if (!b.ready && !latest) return null;
+	const loading = (account.loading && !account.data) || (connected && !b);
+	const form = connected && b && (!setup || editing);
 
 	async function make() {
 		try {
 			const res = await create({ variables: vars });
 			const link = res.data?.createInvlooInvoice.link;
-			toast.success("Draft invoice made in Invloo", {
+			toast.success("Draft made in Invloo", {
 				desc: "Check it and send it from Invloo.",
 				...(link && {
 					action: {
@@ -361,91 +256,231 @@ export function ReadyToInvoice({
 	}
 
 	return (
-		<div className="alert" style={{ alignItems: "center", flexWrap: "wrap" }}>
-			<InvlooLogo className="size-5 shrink-0" />
-			{b.ready ? (
-				<>
-					<div className="grow" style={{ minWidth: 200 }}>
-						<b>
-							Ready to invoice: {b.ready.label},{" "}
-							{formatMinor(b.ready.totalMinor, b.ready.currency)}
-						</b>{" "}
-						<span className="faint">for {b.setup.contactName}</span>
-						{b.alreadyInvoicedMinor > 0 && (
-							<div className="faint">
-								Already invoiced on this project:{" "}
-								{formatMinor(b.alreadyInvoicedMinor, b.setup.currency)}
-							</div>
-						)}
-						{lines && (
-							<ul style={{ margin: "6px 0 0", paddingLeft: 16 }}>
-								{b.ready.lines.map((l) => (
-									<li key={l.description}>
-										{l.description}: {l.quantity} h,{" "}
-										{formatMinor(l.totalMinor, b.ready?.currency ?? "")}
-									</li>
-								))}
-							</ul>
-						)}
-					</div>
-					<button
-						type="button"
-						className="btn btn-ghost btn-sm"
-						aria-expanded={lines}
-						onClick={() => setLines(!lines)}
-					>
-						{lines ? "Hide lines" : "See lines"}
-					</button>
-					{invloo.connected ? (
-						<button
-							type="button"
-							className={cn(
-								"btn btn-primary btn-sm",
-								creating.loading && "is-loading",
-							)}
-							disabled={creating.loading}
-							onClick={() => void make()}
-						>
-							Create draft in Invloo
-						</button>
-					) : (
-						<button
-							type="button"
-							className="btn btn-primary btn-sm"
-							onClick={connectInvloo}
-						>
-							Connect Invloo
-						</button>
-					)}
-				</>
-			) : (
-				latest && (
+		<Modal
+			open={open}
+			onOpenChange={(o) => {
+				onOpenChange(o);
+				if (!o) setEditing(false);
+			}}
+			title="Billing"
+			sub={
+				setup && !editing
+					? "Billed by the hour through Invloo. You send the invoices from there."
+					: "Link this project to an Invloo client once."
+			}
+			busy={creating.loading}
+			footer={
+				connected &&
+				b && (
 					<>
-						<span className="grow">
-							{latest.number ?? "Invoice"}
-							{latest.status && (
-								<span style={{ textTransform: "capitalize" }}>
-									{" "}
-									· {latest.status}
-								</span>
-							)}
-							<span className="faint">
-								{" "}
-								· {latest.hours} h,{" "}
-								{formatMinor(latest.totalMinor, latest.currency)}
-							</span>
-						</span>
-						<a
-							className="btn btn-secondary btn-sm"
-							href={latest.link}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							Open in Invloo
-						</a>
+						<span className="sp" />
+						{form ? (
+							<>
+								{setup && (
+									<button
+										type="button"
+										className="btn btn-secondary"
+										onClick={() => setEditing(false)}
+									>
+										Cancel
+									</button>
+								)}
+								<button
+									type="submit"
+									form="billing-setup"
+									className="btn btn-primary"
+								>
+									Save
+								</button>
+							</>
+						) : (
+							<>
+								<button
+									type="button"
+									className="btn btn-secondary"
+									onClick={() => onOpenChange(false)}
+								>
+									Close
+								</button>
+								<button
+									type="button"
+									className={cn(
+										"btn btn-primary",
+										creating.loading && "is-loading",
+									)}
+									disabled={!b.ready || creating.loading}
+									onClick={() => void make()}
+								>
+									Create draft in Invloo
+								</button>
+							</>
+						)}
 					</>
 				)
-			)}
-		</div>
+			}
+		>
+			<div className="modal-b">
+				{loading ? (
+					<div aria-hidden="true" style={{ display: "grid", gap: 12 }}>
+						<Sk w="100%" h={44} r={8} />
+						<Sk w="40%" h={28} r={8} />
+						<Sk w="100%" h={90} r={8} />
+					</div>
+				) : !connected ? (
+					<div
+						style={{
+							display: "grid",
+							justifyItems: "center",
+							gap: 10,
+							padding: "12px 0 4px",
+							textAlign: "center",
+						}}
+					>
+						<InvlooLogo className="size-10" />
+						<p className="muted" style={{ maxWidth: 320, margin: 0 }}>
+							Connect your Invloo account to bill this project. Drafts are made
+							as you, with your role in Invloo.
+						</p>
+						<button
+							type="button"
+							className="btn btn-primary"
+							onClick={connectInvloo}
+						>
+							{account.data?.invlooAccount
+								? "Reconnect Invloo"
+								: "Connect Invloo"}
+						</button>
+					</div>
+				) : form ? (
+					<SetupForm
+						formId="billing-setup"
+						setup={setup}
+						slug={slug}
+						projectId={projectId}
+						onSaved={() => setEditing(false)}
+					/>
+				) : (
+					b &&
+					setup && (
+						<>
+							<div className="row" style={{ gap: 10 }}>
+								<InvlooLogo className="size-8 shrink-0" />
+								<div className="grow" style={{ minWidth: 0 }}>
+									<div className="trunc" style={{ fontWeight: 500 }}>
+										{setup.contactName}
+									</div>
+									<div className="faint" style={{ fontSize: 12.5 }}>
+										{setup.rateMinor
+											? `${formatMinor(setup.rateMinor, setup.currency)} an hour`
+											: setup.currency}
+									</div>
+								</div>
+								<button
+									type="button"
+									className="btn btn-ghost btn-sm"
+									onClick={() => setEditing(true)}
+								>
+									Edit
+								</button>
+							</div>
+							<section>
+								<div className="label">Ready to invoice</div>
+								{b.ready ? (
+									<>
+										<div
+											className="row"
+											style={{ alignItems: "baseline", gap: 8 }}
+										>
+											<span
+												style={{
+													fontSize: 22,
+													fontWeight: 600,
+													letterSpacing: "-0.02em",
+													fontVariantNumeric: "tabular-nums",
+												}}
+											>
+												{formatMinor(b.ready.totalMinor, b.ready.currency)}
+											</span>
+											<span className="faint">{b.ready.label}</span>
+										</div>
+										<ul style={{ marginTop: 8 }}>
+											{b.ready.lines.map((l) => (
+												<li
+													key={l.description}
+													className="row"
+													style={{
+														gap: 10,
+														padding: "7px 0",
+														borderTop: "1px solid var(--q-divider)",
+														fontSize: 13,
+													}}
+												>
+													<span className="grow">{l.description}</span>
+													<span className="faint">{l.quantity} h</span>
+													<span
+														style={{
+															minWidth: 96,
+															textAlign: "right",
+															fontVariantNumeric: "tabular-nums",
+														}}
+													>
+														{formatMinor(l.totalMinor, b.ready?.currency ?? "")}
+													</span>
+												</li>
+											))}
+										</ul>
+									</>
+								) : (
+									<p className="faint" style={{ margin: 0 }}>
+										Nothing new to bill. Tracked time shows here once it's
+										stopped.
+									</p>
+								)}
+								{b.alreadyInvoicedMinor > 0 && (
+									<p
+										className="faint"
+										style={{ margin: "8px 0 0", fontSize: 12.5 }}
+									>
+										Already invoiced on this project:{" "}
+										{formatMinor(b.alreadyInvoicedMinor, setup.currency)}
+									</p>
+								)}
+							</section>
+							{b.invoices.length > 0 && (
+								<section>
+									<div className="label">Invoices</div>
+									<ul style={{ display: "grid", gap: 8 }}>
+										{b.invoices.map((d) => (
+											<li key={d.id} className="row" style={{ gap: 10 }}>
+												<a
+													href={d.link}
+													target="_blank"
+													rel="noopener noreferrer"
+													style={{ fontWeight: 500 }}
+												>
+													{d.number ?? "Invoice"}
+												</a>
+												<span className="faint grow">{d.hours} h</span>
+												<span style={{ fontVariantNumeric: "tabular-nums" }}>
+													{formatMinor(d.totalMinor, d.currency)}
+												</span>
+												{d.status && (
+													<span
+														className={cn("badge", STATUS[d.status])}
+														style={{ textTransform: "capitalize" }}
+													>
+														{d.status}
+													</span>
+												)}
+											</li>
+										))}
+									</ul>
+								</section>
+							)}
+						</>
+					)
+				)}
+			</div>
+		</Modal>
 	);
 }

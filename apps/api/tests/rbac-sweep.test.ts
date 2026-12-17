@@ -39,6 +39,8 @@ const ACCOUNT_LEVEL = new Set([
 	// your own Invloo account, like GitHub's
 	"invlooReady",
 	"disconnectInvloo",
+	"invlooConnectUrl",
+	"finishInvlooConnect",
 	"unsplashPicked",
 	"updatePreferences",
 	"pushPublicKey",
