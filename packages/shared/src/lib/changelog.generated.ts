@@ -6,6 +6,12 @@ export const CHANGES: Change[] = [
 		date: "2026-12-17",
 		kind: "fixed",
 		area: "everywhere",
+		title: "Show currency flags as icons, not emoji (#268)",
+	},
+	{
+		date: "2026-12-17",
+		kind: "fixed",
+		area: "everywhere",
 		title:
 			"Pick from Invloo's currencies, with flags, and stop the project menu scrolling sideways (#267)",
 	},
