@@ -19,7 +19,14 @@ import {
 	type ProjectBilling,
 	SET_PROJECT_BILLING,
 } from "@zadaci/shared/graphql/invloo-operations";
-import { currencyDigits, formatMinor, toMinor } from "@zadaci/shared/lib/money";
+import {
+	currencyDigits,
+	flag,
+	formatMinor,
+	INVLOO_CURRENCIES,
+	invlooCurrency,
+	toMinor,
+} from "@zadaci/shared/lib/money";
 import { toast } from "@zadaci/shared/lib/toast";
 import { InvlooLogo } from "@/invloo-logo";
 import { graphql } from "@/lib/api";
@@ -87,12 +94,12 @@ function SetupForm({
 			? { id: setup.contactId, name: setup.contactName }
 			: null);
 	const [typed, setTyped] = useState<string | null>(null);
-	const code = (
+	const code =
 		typed ??
 		(sameSpace ? setup?.currency : null) ??
-		space?.currency ??
-		""
-	).toUpperCase();
+		invlooCurrency(space?.currency)?.code ??
+		"";
+	const currency = invlooCurrency(code);
 	const [rate, setRate] = useState<string | null>(null);
 	const rateText =
 		rate ??
@@ -190,18 +197,23 @@ function SetupForm({
 				)}
 			</View>
 			<View className="flex-row gap-3">
-				<View className="w-24 gap-2">
+				<View className="w-32 gap-2">
 					{label("Currency")}
-					<TextInput
-						accessibilityLabel="Currency"
-						value={code}
-						onChangeText={(t) => setTyped(t.toUpperCase().slice(0, 3))}
-						placeholder="KES"
-						placeholderTextColor={q.text3}
-						autoCapitalize="characters"
-						autoCorrect={false}
-						style={noOutline}
-						className={input}
+					<PickPill
+						label="Currency"
+						className={field}
+						width={screenW - 32}
+						pill={choice(
+							currency ? `${flag(currency.country)} ${currency.code}` : null,
+							"Pick",
+						)}
+						search="Search currencies…"
+						items={INVLOO_CURRENCIES.map((c) => ({
+							id: c.code,
+							name: `${flag(c.country)} ${c.code} · ${c.name}`,
+							on: c.code === code,
+						}))}
+						onPick={setTyped}
 					/>
 				</View>
 				<View className="flex-1 gap-2">

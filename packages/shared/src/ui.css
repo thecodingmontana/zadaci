@@ -3580,6 +3580,8 @@ fieldset.field {
 	transform-origin: top left;
 	max-height: min(420px, 70vh);
 	overflow-y: auto;
+	/* a long item never scrolls the menu sideways */
+	overflow-x: hidden;
 	font-size: var(--q-fs);
 }
 @keyframes popIn {

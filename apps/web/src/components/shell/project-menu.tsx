@@ -232,7 +232,7 @@ export function ProjectMenu({
 								else toast.error("Email to task isn't set up yet");
 							}}
 						>
-							Copy address for emailing tasks
+							Copy task email
 						</MenuItem>
 					)}
 					{canEdit && <IntakeItems slug={slug} projectId={project.id} />}
@@ -422,7 +422,7 @@ function IntakeItems({ slug, projectId }: { slug: string; projectId: string }) {
 					else toast.error("Couldn't turn the form on");
 				}}
 			>
-				Copy intake form link
+				Copy form link
 			</MenuItem>
 			{url && (
 				<MenuItem

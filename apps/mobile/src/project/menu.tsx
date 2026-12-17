@@ -279,13 +279,13 @@ export function ProjectMenu({
 		},
 		{
 			icon: "solar:letter-linear",
-			label: "Copy address for emailing tasks",
+			label: "Copy task email",
 			onPress: run(taskEmail),
 			show: canEdit,
 		},
 		{
 			icon: "solar:clipboard-list-linear",
-			label: "Copy intake form link",
+			label: "Copy form link",
 			onPress: run(intakeLink),
 			show: canEdit,
 		},
