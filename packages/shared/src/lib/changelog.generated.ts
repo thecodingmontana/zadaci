@@ -4,6 +4,12 @@ import type { Change } from "./changelog";
 export const CHANGES: Change[] = [
 	{
 		date: "2026-12-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Act on the review of the billing integration (#265)",
+	},
+	{
+		date: "2026-12-17",
 		kind: "new",
 		area: "everywhere",
 		title: "Bill a project's tracked time as a draft invoice in Invloo (#260)",
