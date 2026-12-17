@@ -194,7 +194,13 @@ export async function invlooConnect(request: Request) {
 	const session = await auth.api.getSession({ headers: request.headers });
 	if (!session) return new Response("Sign in first", { status: 401 });
 	const b = safePath(new URL(request.url).searchParams.get("back")) ?? "/";
-	return Response.redirect(await invlooAuthorizeUrl(session.user.id, b), 302);
+	try {
+		return Response.redirect(await invlooAuthorizeUrl(session.user.id, b), 302);
+	} catch (err) {
+		// back to where they were, with "couldn't connect", not a bare 500 page
+		requestLog()?.error?.(err as Error);
+		return back(b, "failed");
+	}
 }
 
 function back(path: string, result: string) {

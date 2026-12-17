@@ -108,6 +108,7 @@ function mcp(request: Request) {
 	return server.connect(transport).then(() => transport.handleRequest(request));
 }
 
+let refuseRegistration = false;
 io.fetch = async (input, init) => {
 	const request = new Request(input, init);
 	const url = new URL(request.url);
@@ -124,6 +125,7 @@ io.fetch = async (input, init) => {
 				userinfo_endpoint: `${INVLOO}/api/auth/oauth2/userinfo`,
 			});
 		case "/api/auth/oauth2/register":
+			if (refuseRegistration) return new Response(null, { status: 403 });
 			registrations++;
 			return Response.json({
 				client_id: "zadaci-client",
@@ -176,6 +178,18 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 	// not connected yet: Invloo's tools ask you to connect first
 	const early = await gql(owner, `{ invlooWorkspaces { slug } }`);
 	assert.match(early.errors?.[0]?.message ?? "", /Connect Invloo/);
+
+	// Invloo turns Zadaci away: back to Settings with "couldn't connect", not a bare 500
+	refuseRegistration = true;
+	const refused = await get(
+		invlooConnect,
+		owner,
+		"/api/invloo/connect?back=/settings",
+	);
+	refuseRegistration = false;
+	assert.equal(refused.status, 302);
+	assert.equal(location(refused).pathname, "/settings");
+	assert.equal(location(refused).searchParams.get("invloo"), "failed");
 
 	// off to Invloo, registered once, with PKCE and Invloo's MCP as the audience
 	const go = await get(
