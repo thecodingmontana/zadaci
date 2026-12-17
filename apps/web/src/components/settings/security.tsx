@@ -11,6 +11,7 @@ import { ago } from "@zadaci/shared/lib/time";
 import { copy, toast } from "#/lib/toast";
 import { cn } from "@zadaci/shared/lib/utils";
 import { GitHubAccountRow } from "./github-account";
+import { InvlooAccountRow } from "./invloo-account";
 import { SBlock, SettingsHeader, SRow } from "./ui";
 
 type Passkey = {
@@ -524,6 +525,7 @@ function ConnectedApps() {
 				</button>
 			</div>
 			<GitHubAccountRow />
+			<InvlooAccountRow />
 			{apps === null ? (
 				<div className="srow">
 					<span className="sk" style={{ height: 14, width: 200 }} />

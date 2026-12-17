@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AutomationsModal } from "#/components/projects/automations-modal";
 import { GitHubModal } from "#/components/projects/github-modal";
+import { InvlooModal } from "#/components/projects/invloo-modal";
 import { ProjectModalLoader } from "#/components/projects/project-modal";
 import { ShareModal } from "#/components/projects/share-modal";
 import { ConfirmModal } from "#/components/q/confirm";
@@ -27,6 +28,7 @@ import {
 	TASKS,
 	TOGGLE_FAVORITE,
 } from "@zadaci/shared/graphql/operations";
+import { INVLOO_ACCOUNT } from "@zadaci/shared/graphql/invloo-operations";
 import { openChatDock } from "#/lib/chat-dock";
 import { download, fileName, tasksCsv } from "@zadaci/shared/lib/export";
 import { hasRight, type Permission } from "@zadaci/shared/lib/permissions";
@@ -60,6 +62,9 @@ export function ProjectMenu({
 	const [sharing, setSharing] = useState(false);
 	// linking a repo: only people with full access to the project
 	const [github, setGithub] = useState(openGitHub);
+	const [invoicing, setInvoicing] = useState(false);
+	// Connect Invloo is on for this server (off until INVLOO_URL is set)
+	const invloo = useQuery(INVLOO_ACCOUNT).data?.invlooReady;
 	// automations change what happens to everyone's tasks: full access, as the API asks
 	const [automating, setAutomating] = useState(false);
 	const navigate = useNavigate();
@@ -189,6 +194,14 @@ export function ProjectMenu({
 							}
 						>
 							{project.githubRepo ? "GitHub" : "Connect with GitHub"}
+						</MenuItem>
+					)}
+					{canEdit && invloo && (
+						<MenuItem
+							icon="icon-[solar--bill-list-linear]"
+							onSelect={() => setInvoicing(true)}
+						>
+							Create invoice in Invloo
 						</MenuItem>
 					)}
 					{hasRight(project.myAccess, "full") && (
@@ -337,6 +350,14 @@ export function ProjectMenu({
 				<AutomationsModal
 					open={automating}
 					onOpenChange={setAutomating}
+					slug={slug}
+					projectId={project.id}
+				/>
+			)}
+			{invoicing && (
+				<InvlooModal
+					open={invoicing}
+					onOpenChange={setInvoicing}
 					slug={slug}
 					projectId={project.id}
 				/>

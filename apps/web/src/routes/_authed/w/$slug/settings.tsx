@@ -63,6 +63,7 @@ const searchParams = search((s: Search) => ({
 	sec: oneOf(s.sec, SECTIONS),
 	// back from connecting GitHub (github-connect.server.ts)
 	github: str(s.github, 20),
+	invloo: str(s.invloo, 20),
 }));
 
 export const Route = createFileRoute("/_authed/w/$slug/settings")({

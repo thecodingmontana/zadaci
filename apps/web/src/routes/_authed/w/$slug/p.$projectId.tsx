@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityItem } from "#/components/activity/activity-item";
 import { PIcon, projectColor, StatusMenu } from "#/components/projects/bits";
 import { useGitHubResult } from "#/components/projects/github-modal";
+import { useInvlooResult } from "#/components/settings/invloo-account";
 import { ProjectOverview } from "#/components/projects/overview";
 import { ProjectModal } from "#/components/projects/project-modal";
 import {
@@ -51,6 +52,7 @@ const searchParams = search((s: Search) => ({
 	),
 	// back from "Connect with GitHub" (github-connect.server.ts)
 	github: str(s.github, 20),
+	invloo: str(s.invloo, 20),
 }));
 
 export const Route = createFileRoute("/_authed/w/$slug/p/$projectId")({
@@ -97,6 +99,7 @@ function ProjectPage() {
 	const { slug, projectId } = Route.useParams();
 	const { tab = "board", github } = Route.useSearch();
 	useGitHubResult();
+	useInvlooResult();
 	const { user } = Route.useRouteContext();
 	// custom permissions live in the workspace settings the shell already loaded
 	const settings = useQuery(SHELL, { variables: { slug } }).data?.workspace
