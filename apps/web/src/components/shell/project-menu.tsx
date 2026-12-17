@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AutomationsModal } from "#/components/projects/automations-modal";
 import { GitHubModal } from "#/components/projects/github-modal";
-import { InvlooModal } from "#/components/projects/invloo-modal";
+import { BillingModal } from "#/components/projects/billing";
 import { ProjectModalLoader } from "#/components/projects/project-modal";
 import { ShareModal } from "#/components/projects/share-modal";
 import { ConfirmModal } from "#/components/q/confirm";
@@ -201,7 +201,7 @@ export function ProjectMenu({
 							icon="icon-[solar--bill-list-linear]"
 							onSelect={() => setInvoicing(true)}
 						>
-							Create invoice in Invloo
+							Billing
 						</MenuItem>
 					)}
 					{hasRight(project.myAccess, "full") && (
@@ -355,7 +355,7 @@ export function ProjectMenu({
 				/>
 			)}
 			{invoicing && (
-				<InvlooModal
+				<BillingModal
 					open={invoicing}
 					onOpenChange={setInvoicing}
 					slug={slug}

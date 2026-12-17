@@ -38,7 +38,26 @@ export const invloo_account = pgTable("invloo_account", {
 	created_at: when("created_at").notNull().defaultNow(),
 });
 
-/** A draft invoice made in Invloo from a project's tracked time, linked on the project. */
+/** How a project is billed through Invloo, set once in its Billing settings by an editor.
+ *  Drafts are made as whoever clicks Create draft, with their own Invloo account and role. */
+export const project_billing = pgTable("project_billing", {
+	project_id: varchar("project_id", { length: 16 })
+		.primaryKey()
+		.references(() => project.id, { onDelete: "cascade" }),
+	/** the Invloo workspace slug and the client (an Invloo contact) */
+	workspace: text("workspace").notNull(),
+	contact_id: text("contact_id").notNull(),
+	/** the contact's name when it was picked, to show without asking Invloo */
+	contact_name: text("contact_name").notNull(),
+	currency: varchar("currency", { length: 3 }).notNull(),
+	/** hourly for now; fixed price, milestones and per task come next */
+	method: text("method").notNull().default("hourly"),
+	/** hourly rate in minor units */
+	rate_minor: integer("rate_minor"),
+	updated_at: when("updated_at").notNull().defaultNow(),
+});
+
+/** A draft invoice made in Invloo from a project, linked on the project. */
 export const project_invoice = pgTable(
 	"project_invoice",
 	{
@@ -52,6 +71,9 @@ export const project_invoice = pgTable(
 		workspace: text("workspace").notNull(),
 		invoice_id: text("invoice_id").notNull(),
 		link: text("link").notNull(),
+		/** what it billed, so "Already invoiced on this project" needs no call to Invloo */
+		total_minor: integer("total_minor").notNull(),
+		currency: varchar("currency", { length: 3 }).notNull(),
 		created_by: varchar("created_by", { length: 16 }).references(
 			() => user.id,
 			{ onDelete: "set null" },

@@ -9,13 +9,15 @@ import {
 	invlooTool,
 	invoiceLines,
 	lineTotal,
+	ORIGIN,
 	projectTime,
 } from "../lib/invloo.server";
 import { requireProject } from "./projects.server";
 import { badInput, type GraphQLContext, requireUser } from "./schema.server";
 
-// Invloo, the invoicing app: your connected account, and draft invoices made from a project's
-// tracked time. Invloo checks your Invloo role on every call; Zadaci checks yours here.
+// Invloo, the invoicing app. A project is linked once to an Invloo client (Billing); then the
+// project offers "Ready to invoice" and an editor makes the draft. Nothing is invoiced or sent on
+// its own, and Invloo sends it, never Zadaci. Invloo checks your Invloo role; Zadaci checks yours.
 
 export const invlooTypeDefs = /* GraphQL */ `
 	"your Invloo account, connected in Settings → Connected apps"
@@ -29,7 +31,7 @@ export const invlooTypeDefs = /* GraphQL */ `
 	type InvlooWorkspace {
 		slug: String!
 		name: String!
-		"its usual currency, e.g. KES; the invoice starts with it"
+		"its usual currency, e.g. KES; a project's billing starts with it"
 		currency: String
 	}
 
@@ -47,19 +49,50 @@ export const invlooTypeDefs = /* GraphQL */ `
 		totalMinor: Int!
 	}
 
-	"a draft invoice made in Invloo from the project's tracked time"
+	"how a project is billed: its Invloo workspace and client, currency and hourly rate"
+	type ProjectBilling {
+		workspace: String!
+		contactId: ID!
+		contactName: String!
+		currency: String!
+		"hourly for now"
+		method: String!
+		rateMinor: Int
+	}
+
+	"what the project can bill now, e.g. 13.75 h, KES 41,250"
+	type ReadyToInvoice {
+		label: String!
+		lines: [InvoiceLine!]!
+		totalMinor: Int!
+		currency: String!
+	}
+
+	"a draft invoice made in Invloo from the project"
 	type ProjectInvoice {
 		id: ID!
-		workspace: String!
 		invoiceId: String!
 		link: String!
 		createdAt: String!
+		totalMinor: Int!
+		currency: String!
+		"the tracked hours that went into it"
+		hours: Float!
 		"draft, sent, paid or overdue, from Invloo as you; null when you can't see it there"
 		status: String
 		"its number in Invloo, e.g. INV-0012; null like status"
 		number: String
-		"the tracked hours that went into it"
-		hours: Float!
+	}
+
+	"a project's billing, for people who can edit it"
+	type Billing {
+		"null until someone links the project to an Invloo client"
+		setup: ProjectBilling
+		"null when there's nothing new to bill"
+		ready: ReadyToInvoice
+		"what drafts from this project already add up to, in the setup's currency"
+		alreadyInvoicedMinor: Int!
+		invoices: [ProjectInvoice!]!
 	}
 
 	extend type Query {
@@ -68,32 +101,24 @@ export const invlooTypeDefs = /* GraphQL */ `
 		invlooAccount: InvlooAccount
 		invlooWorkspaces: [InvlooWorkspace!]!
 		invlooContacts(workspace: String!, query: String): [InvlooContact!]!
-		"the lines a draft invoice would get from time not yet in a draft: by 'task' or 'person', at rateMinor per hour"
-		invoicePreview(
-			slug: String!
-			projectId: ID!
-			by: String!
-			rateMinor: Int!
-		): [InvoiceLine!]!
+		projectBilling(slug: String!, projectId: ID!): Billing!
 	}
 
 	extend type Mutation {
 		"forget your Invloo account here and revoke Zadaci at Invloo"
 		disconnectInvloo: Boolean!
-		"a draft invoice in Invloo from the project's tracked time, linked on the project. Invloo sends it, never Zadaci"
-		createInvlooInvoice(
+		"link the project to an Invloo client and set how it's billed"
+		setProjectBilling(
 			slug: String!
 			projectId: ID!
 			workspace: String!
 			contactId: ID!
+			contactName: String!
 			currency: String!
-			by: String!
 			rateMinor: Int!
-		): ProjectInvoice!
-	}
-
-	extend type Project {
-		invlooInvoices: [ProjectInvoice!]!
+		): ProjectBilling!
+		"a draft invoice in Invloo of what's ready to bill, as you. Invloo sends it, never Zadaci"
+		createInvlooInvoice(slug: String!, projectId: ID!): ProjectInvoice!
 	}
 `;
 
@@ -108,16 +133,44 @@ async function token(ctx: GraphQLContext) {
 	return account.token;
 }
 
-const by = (value: string) =>
-	value === "task" || value === "person"
-		? value
-		: badInput("by is task or person");
-
 function rate(value: number) {
 	// a whole number of minor units an hour, and nothing silly
 	if (!Number.isInteger(value) || value <= 0 || value > 100_000_000)
 		badInput("The rate must be a whole number of cents above 0");
 	return value;
+}
+
+const text = (value: string, what: string) => {
+	const v = value.trim();
+	if (!v || v.length > 200) badInput(`${what} is missing`);
+	return v;
+};
+
+type Setup = typeof tables.project_billing.$inferSelect;
+
+async function setupOf(projectId: string) {
+	const [row] = await db
+		.select()
+		.from(tables.project_billing)
+		.where(eq(tables.project_billing.project_id, projectId));
+	return row ?? null;
+}
+
+/** The unbilled tracked time as invoice lines at the project's rate, or null when there's none. */
+async function readyOf(projectId: string, setup: Setup) {
+	if (!setup.rate_minor) return null;
+	const time = await projectTime(projectId);
+	const lines = invoiceLines(time.rows, setup.rate_minor);
+	if (!lines.length) return null;
+	const hours =
+		Math.round(lines.reduce((h, l) => h + l.quantity, 0) * 100) / 100;
+	return {
+		label: `${hours} h`,
+		lines,
+		totalMinor: lines.reduce((n, l) => n + lineTotal(l), 0),
+		currency: setup.currency,
+		entries: time.entries,
+	};
 }
 
 type Invoice = { number?: string; status?: string };
@@ -154,16 +207,35 @@ export const invlooResolvers = {
 					...(args.query?.trim() && { query: args.query.trim() }),
 				},
 			),
-		invoicePreview: async (
+		projectBilling: async (
 			_: unknown,
-			args: { slug: string; projectId: string; by: string; rateMinor: number },
+			args: { slug: string; projectId: string },
 			ctx: GraphQLContext,
 		) => {
 			const { project } = await requireProject(ctx, args.slug, args.projectId, {
 				right: "edit",
 			});
-			const { rows } = await projectTime(project.id, by(args.by));
-			return invoiceLines(rows, rate(args.rateMinor));
+			const setup = await setupOf(project.id);
+			const inv = tables.project_invoice;
+			const entry = tables.project_invoice_entry;
+			const invoices = await db
+				.select({
+					...getTableColumns(inv),
+					seconds: sql<number>`coalesce(sum(${entry.seconds}), 0)::int`,
+				})
+				.from(inv)
+				.leftJoin(entry, eq(entry.invoice_id, inv.id))
+				.where(eq(inv.project_id, project.id))
+				.groupBy(inv.id)
+				.orderBy(desc(inv.created_at));
+			return {
+				setup,
+				ready: setup && (await readyOf(project.id, setup)),
+				alreadyInvoicedMinor: invoices
+					.filter((i) => i.currency === setup?.currency)
+					.reduce((n, i) => n + i.total_minor, 0),
+				invoices,
+			};
 		},
 	},
 	Mutation: {
@@ -171,17 +243,46 @@ export const invlooResolvers = {
 			await disconnectInvloo(requireUser(ctx).id);
 			return true;
 		},
-		createInvlooInvoice: async (
+		setProjectBilling: async (
 			_: unknown,
 			args: {
 				slug: string;
 				projectId: string;
 				workspace: string;
 				contactId: string;
+				contactName: string;
 				currency: string;
-				by: string;
 				rateMinor: number;
 			},
+			ctx: GraphQLContext,
+		) => {
+			const { project } = await requireProject(ctx, args.slug, args.projectId, {
+				right: "edit",
+			});
+			const currency = args.currency.trim().toUpperCase();
+			if (!/^[A-Z]{3}$/.test(currency)) badInput("Pick a currency like KES");
+			const values = {
+				workspace: text(args.workspace, "The Invloo workspace"),
+				contact_id: text(args.contactId, "The client"),
+				contact_name: text(args.contactName, "The client's name"),
+				currency,
+				method: "hourly",
+				rate_minor: rate(args.rateMinor),
+				updated_at: new Date(),
+			};
+			const [row] = await db
+				.insert(tables.project_billing)
+				.values({ project_id: project.id, ...values })
+				.onConflictDoUpdate({
+					target: tables.project_billing.project_id,
+					set: values,
+				})
+				.returning();
+			return row;
+		},
+		createInvlooInvoice: async (
+			_: unknown,
+			args: { slug: string; projectId: string },
 			ctx: GraphQLContext,
 		) => {
 			const { user, project } = await requireProject(
@@ -190,16 +291,14 @@ export const invlooResolvers = {
 				args.projectId,
 				{ right: "edit" },
 			);
-			const currency = args.currency.trim().toUpperCase();
-			if (!/^[A-Z]{3}$/.test(currency)) badInput("Pick a currency like KES");
+			const setup = await setupOf(project.id);
+			if (!setup) badInput("Link this project to an Invloo client first");
 			// worked out here from the tracked time, never taken from the browser
-			const time = await projectTime(project.id, by(args.by));
-			const lines = invoiceLines(time.rows, rate(args.rateMinor));
-			if (!lines.length)
-				badInput("No tracked time left to bill: it's all in a draft already");
+			const ready = await readyOf(project.id, setup);
+			if (!ready) badInput("Nothing left to bill: it's all in a draft already");
 			// the same unbilled time gives the same key, so a double click or a retry gets the
 			// draft Invloo already made instead of a second one
-			const ids = time.entries.map((t) => t.id).sort();
+			const ids = ready.entries.map((t) => t.id).sort();
 			const idempotencyKey = createHash("sha256")
 				.update(`${project.id}:${ids.join(",")}`)
 				.digest("hex");
@@ -207,10 +306,15 @@ export const invlooResolvers = {
 				await token(ctx),
 				"createDraftInvoice",
 				{
-					workspace: args.workspace,
-					contactId: args.contactId,
-					currency,
-					lines,
+					workspace: setup.workspace,
+					contactId: setup.contact_id,
+					currency: setup.currency,
+					lines: ready.lines,
+					source: {
+						app: "zadaci",
+						url: `${ORIGIN}/w/${args.slug}/p/${project.id}`,
+						label: project.title,
+					},
 					idempotencyKey,
 				},
 			);
@@ -224,9 +328,11 @@ export const invlooResolvers = {
 					.insert(inv)
 					.values({
 						project_id: project.id,
-						workspace: args.workspace,
+						workspace: setup.workspace,
 						invoice_id: draft.id,
 						link: draft.link,
+						total_minor: ready.totalMinor,
+						currency: setup.currency,
 						created_by: user.id,
 					})
 					.onConflictDoNothing();
@@ -240,7 +346,7 @@ export const invlooResolvers = {
 				await tx
 					.insert(tables.project_invoice_entry)
 					.values(
-						time.entries.map((t) => ({
+						ready.entries.map((t) => ({
 							time_entry_id: t.id,
 							invoice_id: row.id,
 							seconds: t.seconds,
@@ -249,31 +355,21 @@ export const invlooResolvers = {
 					.onConflictDoNothing();
 				return {
 					...row,
-					seconds: time.entries.reduce((n, t) => n + t.seconds, 0),
+					seconds: ready.entries.reduce((n, t) => n + t.seconds, 0),
 				};
 			});
 		},
 	},
-	InvoiceLine: { totalMinor: lineTotal },
-	Project: {
-		invlooInvoices: (p: { id: string }) => {
-			const inv = tables.project_invoice;
-			const entry = tables.project_invoice_entry;
-			return db
-				.select({
-					...getTableColumns(inv),
-					seconds: sql<number>`coalesce(sum(${entry.seconds}), 0)::int`,
-				})
-				.from(inv)
-				.leftJoin(entry, eq(entry.invoice_id, inv.id))
-				.where(eq(inv.project_id, p.id))
-				.groupBy(inv.id)
-				.orderBy(desc(inv.created_at));
-		},
+	ProjectBilling: {
+		contactId: (r: Setup) => r.contact_id,
+		contactName: (r: Setup) => r.contact_name,
+		rateMinor: (r: Setup) => r.rate_minor,
 	},
+	InvoiceLine: { totalMinor: lineTotal },
 	ProjectInvoice: {
 		invoiceId: (r: { invoice_id: string }) => r.invoice_id,
 		createdAt: (r: { created_at: Date }) => r.created_at.toISOString(),
+		totalMinor: (r: { total_minor: number }) => r.total_minor,
 		hours: (r: { seconds?: number }) => Math.round((r.seconds ?? 0) / 36) / 100,
 		// one call to Invloo per invoice, shared by status and number
 		status: async (r: Row, _: unknown, ctx: GraphQLContext) =>

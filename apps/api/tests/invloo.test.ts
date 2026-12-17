@@ -39,6 +39,7 @@ const INVLOO = "https://invloo.test";
 const seen: { tool: string; args: Record<string, unknown> }[] = [];
 const revoked: string[] = [];
 let registrations = 0;
+let refuse = "";
 
 /** Invloo's MCP server, answering as whoever holds the access token. */
 function mcp(request: Request) {
@@ -79,9 +80,14 @@ function mcp(request: Request) {
 					unitPriceMinor: z.number().int(),
 				}),
 			),
+			source: z.object({ app: z.string(), url: z.string(), label: z.string() }),
 			idempotencyKey: z.string(),
 		},
-		() => ({ id: "inv_1", link: `${INVLOO}/i/inv_1` }),
+		() => {
+			// Invloo's own refusal, as a tool error
+			if (refuse) throw new Error(refuse);
+			return { id: "inv_1", link: `${INVLOO}/i/inv_1` };
+		},
 	);
 	tool("getInvoice", { workspace: z.string(), invoiceId: z.string() }, (a) => ({
 		number: "INV-0012",
@@ -233,11 +239,11 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 	const ws = (
 		await gql(
 			owner,
-			`query($s: String!) { workspace(slug: $s) { projects { id } members { id isMe } } }`,
+			`query($s: String!) { workspace(slug: $s) { projects { id title } members { id isMe } } }`,
 			{ s: slug },
 		)
 	).data?.workspace as {
-		projects: { id: string }[];
+		projects: { id: string; title: string }[];
 		members: { id: string; isMe: boolean }[];
 	};
 	const projectId = ws.projects[0]?.id ?? "";
@@ -258,84 +264,117 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 		ended_at: new Date(started.getTime() + 5400_000),
 	});
 
-	const preview = await gql(
-		owner,
-		`query($s: String!, $p: ID!) { invoicePreview(slug: $s, projectId: $p, by: "task", rateMinor: 300000) { description quantity unitPriceMinor totalMinor } }`,
-		{ s: slug, p: projectId },
-	);
-	assert.deepEqual(preview.data?.invoicePreview, [
-		{
-			description: "Design the logo",
-			quantity: 1.5,
-			unitPriceMinor: 300000,
-			totalMinor: 450000,
-		},
-	]);
+	const P = { s: slug, p: projectId };
+	const billing = (fields: string) =>
+		gql(
+			owner,
+			`query($s: String!, $p: ID!) { projectBilling(slug: $s, projectId: $p) { ${fields} } }`,
+			P,
+		).then((r) => r.data?.projectBilling as Record<string, unknown>);
+	const link = (rateMinor: number) =>
+		gql(
+			owner,
+			`mutation($s: String!, $p: ID!, $r: Int!) { setProjectBilling(slug: $s, projectId: $p, workspace: "acme", contactId: "c1", contactName: "Big Client", currency: "kes", rateMinor: $r) { currency rateMinor } }`,
+			{ ...P, r: rateMinor },
+		);
+	const make = () =>
+		gql(
+			owner,
+			`mutation($s: String!, $p: ID!) { createInvlooInvoice(slug: $s, projectId: $p) { invoiceId link totalMinor hours } }`,
+			P,
+		);
 
-	const create = await gql(
-		owner,
-		`mutation($s: String!, $p: ID!) { createInvlooInvoice(slug: $s, projectId: $p, workspace: "acme", contactId: "c1", currency: "kes", by: "person", rateMinor: 300000) { invoiceId link } }`,
-		{ s: slug, p: projectId },
+	// nothing offered until the project is linked to an Invloo client
+	assert.deepEqual(await billing("setup { currency } ready { label }"), {
+		setup: null,
+		ready: null,
+	});
+	assert.match(
+		(await make()).errors?.[0]?.message ?? "",
+		/Invloo client first/,
 	);
-	assert.deepEqual(create.data?.createInvlooInvoice, {
+	// a bad rate is turned down
+	assert.match((await link(-5)).errors?.[0]?.message ?? "", /rate/);
+	assert.deepEqual((await link(300000)).data?.setProjectBilling, {
+		currency: "KES",
+		rateMinor: 300000,
+	});
+
+	assert.deepEqual(
+		await billing(
+			"ready { label totalMinor currency lines { description quantity unitPriceMinor totalMinor } }",
+		),
+		{
+			ready: {
+				label: "1.5 h",
+				totalMinor: 450000,
+				currency: "KES",
+				lines: [
+					{
+						description: "Design the logo",
+						quantity: 1.5,
+						unitPriceMinor: 300000,
+						totalMinor: 450000,
+					},
+				],
+			},
+		},
+	);
+
+	// Invloo's refusal reaches the person in Invloo's words, and nothing is recorded
+	refuse = "Your Invloo role can't create invoices. Ask an owner or admin.";
+	assert.equal((await make()).errors?.[0]?.message, refuse);
+	refuse = "";
+
+	assert.deepEqual((await make()).data?.createInvlooInvoice, {
 		invoiceId: "inv_1",
 		link: `${INVLOO}/i/inv_1`,
+		totalMinor: 450000,
+		hours: 1.5,
 	});
-	// the lines were worked out on the server, money in minor units, as a draft for Invloo to send
-	const sent = seen.find((s) => s.tool === "createDraftInvoice")?.args as {
-		idempotencyKey: string;
-	};
+	// one line per task, worked out on the server, linked back to the project, as a draft
+	const sent = seen.filter((s) => s.tool === "createDraftInvoice").at(-1)
+		?.args as { idempotencyKey: string };
 	assert.match(sent.idempotencyKey, /^[0-9a-f]{64}$/);
 	assert.deepEqual(sent, {
 		workspace: "acme",
 		contactId: "c1",
 		currency: "KES",
 		lines: [
-			{ description: "invloo-owner", quantity: 1.5, unitPriceMinor: 300000 },
+			{ description: "Design the logo", quantity: 1.5, unitPriceMinor: 300000 },
 		],
+		source: {
+			app: "zadaci",
+			url: `http://localhost:3000/w/${slug}/p/${projectId}`,
+			label: ws.projects[0]?.title,
+		},
 		idempotencyKey: sent.idempotencyKey,
 	});
 
-	// the billed time is gone from the preview, and a second draft is refused, not billed twice
-	const after = await gql(
-		owner,
-		`query($s: String!, $p: ID!) { invoicePreview(slug: $s, projectId: $p, by: "task", rateMinor: 300000) { quantity } }`,
-		{ s: slug, p: projectId },
-	);
-	assert.deepEqual(after.data?.invoicePreview, []);
-	const again = await gql(
-		owner,
-		`mutation($s: String!, $p: ID!) { createInvlooInvoice(slug: $s, projectId: $p, workspace: "acme", contactId: "c1", currency: "KES", by: "task", rateMinor: 300000) { id } }`,
-		{ s: slug, p: projectId },
-	);
-	assert.match(again.errors?.[0]?.message ?? "", /all in a draft/);
-	assert.equal(seen.filter((s) => s.tool === "createDraftInvoice").length, 1);
-
-	const linked = await gql(
-		owner,
-		`query($s: String!) { workspace(slug: $s) { projects { invlooInvoices { number status link hours } } } }`,
-		{ s: slug },
-	);
+	// billed time isn't offered again, and a second draft is refused, not billed twice
 	assert.deepEqual(
-		(linked.data?.workspace as { projects: { invlooInvoices: unknown[] }[] })
-			.projects[0]?.invlooInvoices,
-		[
-			{
-				number: "INV-0012",
-				status: "draft",
-				link: `${INVLOO}/i/inv_1`,
-				hours: 1.5,
-			},
-		],
+		await billing(
+			"ready { label } alreadyInvoicedMinor invoices { number status link hours totalMinor }",
+		),
+		{
+			ready: null,
+			alreadyInvoicedMinor: 450000,
+			invoices: [
+				{
+					number: "INV-0012",
+					status: "draft",
+					link: `${INVLOO}/i/inv_1`,
+					hours: 1.5,
+					totalMinor: 450000,
+				},
+			],
+		},
 	);
-
-	// a bad rate is turned down before Invloo is asked
-	const bad = await gql(
-		owner,
-		`query($s: String!, $p: ID!) { invoicePreview(slug: $s, projectId: $p, by: "task", rateMinor: -5) { quantity } }`,
-		{ s: slug, p: projectId },
+	assert.match((await make()).errors?.[0]?.message ?? "", /all in a draft/);
+	assert.equal(
+		seen.filter((s) => s.tool === "createDraftInvoice").length,
+		2, // the refused one and the real one
 	);
-	assert.match(bad.errors?.[0]?.message ?? "", /rate/);
 
 	// disconnecting revokes both tokens at Invloo and forgets them here
 	await gql(owner, `mutation { disconnectInvloo }`);

@@ -1,4 +1,5 @@
 import { createError } from "evlog";
+import { GraphQLError } from "graphql";
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -15,7 +16,7 @@ import { env } from "../env";
 // invoices: Invloo sends them, and no money ever moves through Zadaci.
 // Off until INVLOO_URL is set (Invloo's site, e.g. https://invloo.thegoodslab.tech).
 
-const ORIGIN = new URL(MCP_RESOURCE).origin;
+export const ORIGIN = new URL(MCP_RESOURCE).origin;
 const CALLBACK = `${ORIGIN}/api/invloo/callback`;
 const SCOPES = "profile email offline_access";
 const STATE_TTL = 10 * 60 * 1000;
@@ -329,10 +330,11 @@ export async function invlooTool<T>(
 		const text = (res.content as { type: string; text?: string }[])?.find(
 			(c) => c.type === "text",
 		)?.text;
+		// Invloo's own words reach the person as they are, e.g. "Your Invloo role can't create
+		// invoices. Ask an owner or admin."
 		if (res.isError)
-			throw createError({
-				message: text || `Invloo couldn't ${name}`,
-				status: 502,
+			throw new GraphQLError(text?.slice(0, 500) || `Invloo couldn't ${name}`, {
+				extensions: { code: "INVLOO_REFUSED" },
 			});
 		return (res.structuredContent ?? JSON.parse(text ?? "null")) as T;
 	} finally {
@@ -359,28 +361,21 @@ export function invoiceLines(
 export const lineTotal = (l: { quantity: number; unitPriceMinor: number }) =>
 	Math.round((Math.round(l.quantity * 100) * l.unitPriceMinor) / 100);
 
-/** A project's finished tracked time not yet in an Invloo draft, per task or per person,
- *  longest first, with the entries it's made of (to record them on the draft). */
-export async function projectTime(projectId: string, by: "task" | "person") {
+/** A project's finished tracked time not yet in an Invloo draft, per task (never per person,
+ *  which would put staff names on the client's invoice), longest first, with the entries it's
+ *  made of (to record them on the draft). */
+export async function projectTime(projectId: string) {
 	const e = tables.time_entry;
 	const billed = tables.project_invoice_entry;
 	const entries = await db
 		.select({
 			id: e.id,
-			key: by === "task" ? tables.task.id : tables.user.id,
-			label: by === "task" ? tables.task.name : tables.user.name,
+			key: tables.task.id,
+			label: tables.task.name,
 			seconds: sql<number>`extract(epoch from ${e.ended_at} - ${e.started_at})::float`,
 		})
 		.from(e)
 		.innerJoin(tables.task, eq(tables.task.id, e.task_id))
-		.innerJoin(
-			tables.workspace_members,
-			eq(tables.workspace_members.id, e.member_id),
-		)
-		.innerJoin(
-			tables.user,
-			eq(tables.user.id, tables.workspace_members.user_id),
-		)
 		.leftJoin(billed, eq(billed.time_entry_id, e.id))
 		.where(
 			and(

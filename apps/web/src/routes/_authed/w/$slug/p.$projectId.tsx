@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useSuspenseQuery } from "@apollo/client/react";
+import { ReadyToInvoice } from "#/components/projects/billing";
 import { search, str, type Search } from "#/lib/search";
 import {
 	createFileRoute,
@@ -316,6 +317,7 @@ function ProjectPage() {
 						/>
 					</div>
 				</div>
+				{canEdit && <ReadyToInvoice slug={slug} projectId={project.id} />}
 				<nav className="tabs" aria-label="Project views" ref={tabsRef}>
 					{PROJECT_PAGE_TABS.map((t) => (
 						<Link

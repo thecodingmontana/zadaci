@@ -13,9 +13,19 @@ export type ProjectInvoice = {
 	id: string;
 	link: string;
 	createdAt: string;
+	totalMinor: number;
+	currency: string;
+	hours: number;
 	status: string | null;
 	number: string | null;
-	hours: number;
+};
+export type ProjectBilling = {
+	workspace: string;
+	contactId: string;
+	contactName: string;
+	currency: string;
+	method: string;
+	rateMinor: number | null;
 };
 
 export const INVLOO_ACCOUNT: TypedDocumentNode<
@@ -70,87 +80,104 @@ export const INVLOO_CONTACTS: TypedDocumentNode<
 	}
 `;
 
-export const INVOICE_PREVIEW: TypedDocumentNode<
-	{ invoicePreview: InvoiceLine[] },
-	{ slug: string; projectId: string; by: "task" | "person"; rateMinor: number }
+export const PROJECT_BILLING: TypedDocumentNode<
+	{
+		projectBilling: {
+			setup: ProjectBilling | null;
+			ready: {
+				label: string;
+				totalMinor: number;
+				currency: string;
+				lines: InvoiceLine[];
+			} | null;
+			alreadyInvoicedMinor: number;
+			invoices: ProjectInvoice[];
+		};
+	},
+	{ slug: string; projectId: string }
 > = gql`
-	query InvoicePreview(
-		$slug: String!
-		$projectId: ID!
-		$by: String!
-		$rateMinor: Int!
-	) {
-		invoicePreview(
-			slug: $slug
-			projectId: $projectId
-			by: $by
-			rateMinor: $rateMinor
-		) {
-			description
-			quantity
-			unitPriceMinor
-			totalMinor
+	query ProjectBilling($slug: String!, $projectId: ID!) {
+		projectBilling(slug: $slug, projectId: $projectId) {
+			setup {
+				workspace
+				contactId
+				contactName
+				currency
+				method
+				rateMinor
+			}
+			ready {
+				label
+				totalMinor
+				currency
+				lines {
+					description
+					quantity
+					unitPriceMinor
+					totalMinor
+				}
+			}
+			alreadyInvoicedMinor
+			invoices {
+				id
+				link
+				createdAt
+				totalMinor
+				currency
+				hours
+				status
+				number
+			}
 		}
 	}
 `;
 
-export const PROJECT_INVOICES: TypedDocumentNode<
+export const SET_PROJECT_BILLING: TypedDocumentNode<
+	{ setProjectBilling: ProjectBilling },
 	{
-		workspace: {
-			id: string;
-			project: { id: string; invlooInvoices: ProjectInvoice[] } | null;
-		} | null;
-	},
-	{ slug: string; projectId: string }
+		slug: string;
+		projectId: string;
+		workspace: string;
+		contactId: string;
+		contactName: string;
+		currency: string;
+		rateMinor: number;
+	}
 > = gql`
-	query ProjectInvoices($slug: String!, $projectId: ID!) {
-		workspace(slug: $slug) {
-			id
-			project(id: $projectId) {
-				id
-				invlooInvoices {
-					id
-					link
-					createdAt
-					status
-					number
-					hours
-				}
-			}
+	mutation SetProjectBilling(
+		$slug: String!
+		$projectId: ID!
+		$workspace: String!
+		$contactId: ID!
+		$contactName: String!
+		$currency: String!
+		$rateMinor: Int!
+	) {
+		setProjectBilling(
+			slug: $slug
+			projectId: $projectId
+			workspace: $workspace
+			contactId: $contactId
+			contactName: $contactName
+			currency: $currency
+			rateMinor: $rateMinor
+		) {
+			workspace
+			contactId
+			contactName
+			currency
+			method
+			rateMinor
 		}
 	}
 `;
 
 export const CREATE_INVLOO_INVOICE: TypedDocumentNode<
 	{ createInvlooInvoice: { id: string; link: string } },
-	{
-		slug: string;
-		projectId: string;
-		workspace: string;
-		contactId: string;
-		currency: string;
-		by: "task" | "person";
-		rateMinor: number;
-	}
+	{ slug: string; projectId: string }
 > = gql`
-	mutation CreateInvlooInvoice(
-		$slug: String!
-		$projectId: ID!
-		$workspace: String!
-		$contactId: ID!
-		$currency: String!
-		$by: String!
-		$rateMinor: Int!
-	) {
-		createInvlooInvoice(
-			slug: $slug
-			projectId: $projectId
-			workspace: $workspace
-			contactId: $contactId
-			currency: $currency
-			by: $by
-			rateMinor: $rateMinor
-		) {
+	mutation CreateInvlooInvoice($slug: String!, $projectId: ID!) {
+		createInvlooInvoice(slug: $slug, projectId: $projectId) {
 			id
 			link
 		}

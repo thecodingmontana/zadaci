@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "6b27196a-cb79-4cbd-8a9a-614db38ea98d",
+  "id": "e55c7164-4272-4da3-9438-a0294a7fbc33",
   "prevIds": [
     "4faf8922-42b0-4e10-8c4b-ce2b7e4d07f0"
   ],
@@ -40,6 +40,25 @@
         "n|rel|public.app_invloo_client",
         "n|type|public.app_invloo_client",
         "n|rel|public.app_invloo_client_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "app_project_billing"
+      ],
+      "writes": [
+        "s|tbl|public.app_project_billing",
+        "n|tbl|public.app_project_billing",
+        "e|tbl|public.app_project_billing",
+        "n|rel|public.app_project_billing",
+        "n|type|public.app_project_billing",
+        "n|rel|public.app_project_billing_pkey"
       ],
       "reads": [
         "n|sch|public"
@@ -172,6 +191,29 @@
       "statementTarget": [
         "table",
         "public",
+        "app_project_billing"
+      ],
+      "writes": [
+        "s|fk|public.app_project_billing.app_project_billing_project_id_app_project_id_fkey",
+        "n|fk|public.app_project_billing.app_project_billing_project_id_app_project_id_fkey",
+        "e|fk|public.app_project_billing.app_project_billing_project_id_app_project_id_fkey",
+        "n|con|public.app_project_billing.app_project_billing_project_id_app_project_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.app_project_billing",
+        "n|sch|public",
+        "n|tbl|public.app_project",
+        "n|sch|public",
+        "n|col|public.app_project_billing.project_id",
+        "n|col|public.app_project.id",
+        "e|uniqueness|public.app_project.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
         "app_project_invoice"
       ],
       "writes": [
@@ -275,6 +317,15 @@
       "row": {
         "schema": "public",
         "name": "app_invloo_client",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "app_project_billing",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -461,6 +512,134 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "app_project_billing",
+        "name": "project_id",
+        "type": "varchar(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "workspace",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "contact_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "contact_name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "currency",
+        "type": "varchar(3)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "method",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'hourly'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "rate_minor",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "app_project_invoice",
         "name": "id",
         "type": "varchar(16)",
@@ -528,6 +707,38 @@
         "table": "app_project_invoice",
         "name": "link",
         "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice",
+        "name": "total_minor",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_invoice",
+        "name": "currency",
+        "type": "varchar(3)",
         "typeSchema": null,
         "notNull": true,
         "dimensions": 0,
@@ -717,6 +928,26 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "app_project_billing",
+        "name": "app_project_billing_project_id_app_project_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "project_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "app_project",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "app_project_invoice",
         "name": "app_project_invoice_project_id_app_project_id_fkey",
         "nameExplicit": false,
@@ -814,6 +1045,19 @@
         "name": "app_invloo_client_pkey",
         "columns": [
           "issuer"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "app_project_billing",
+        "name": "app_project_billing_pkey",
+        "columns": [
+          "project_id"
         ],
         "nameExplicit": false,
         "entityType": "pks"
