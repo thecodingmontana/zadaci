@@ -6,6 +6,13 @@ export const CHANGES: Change[] = [
 		date: "2026-12-17",
 		kind: "fixed",
 		area: "everywhere",
+		title:
+			"Send a failed connect back to Settings instead of a bare error page (#266)",
+	},
+	{
+		date: "2026-12-17",
+		kind: "fixed",
+		area: "everywhere",
 		title: "Act on the review of the billing integration (#265)",
 	},
 	{
