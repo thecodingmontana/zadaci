@@ -87,6 +87,7 @@
 		"uniwind": "^1.14.1"
 	},
 	"devDependencies": {
+		"@iconify-json/circle-flags": "1.2.15",
 		"@iconify-json/devicon": "^1.2.90",
 		"@iconify-json/hugeicons": "^1.2.36",
 		"@iconify-json/logos": "^1.2.21",

@@ -29,7 +29,6 @@ import {
 } from "@zadaci/shared/graphql/invloo-operations";
 import {
 	currencyDigits,
-	flag,
 	formatMinor,
 	INVLOO_CURRENCIES,
 	invlooCurrency,
@@ -45,7 +44,8 @@ import { toast } from "#/lib/toast";
 // the currencies Invloo invoices in, with their flags
 const CURRENCIES = INVLOO_CURRENCIES.map((c) => ({
 	id: c.code,
-	name: `${flag(c.country)} ${c.code} · ${c.name}`,
+	name: `${c.code} · ${c.name}`,
+	icon: c.icon,
 }));
 
 const STATUS: Record<string, string> = {
@@ -94,7 +94,7 @@ function Pick({
 	searchPlaceholder: string;
 	loading: boolean;
 	empty: string;
-	items: { id: string; name: string }[];
+	items: { id: string; name: string; icon?: string }[];
 	on: string | undefined;
 	onPick: (id: string) => void;
 	search?: { value: string; onChange: (q: string) => void };
@@ -103,6 +103,7 @@ function Pick({
 	failed?: { error: Error; retry: () => unknown } | null;
 }) {
 	const [open, setOpen] = useState(false);
+	const chosenIcon = items.find((it) => it.id === on)?.icon;
 	return (
 		<div>
 			<span className="label" id={`${id}-l`}>
@@ -120,6 +121,12 @@ function Pick({
 						className="w-full justify-start font-normal"
 						disabled={disabled}
 					>
+						{chosen && chosenIcon && (
+							<span
+								className={cn(chosenIcon, "size-4 shrink-0")}
+								aria-hidden="true"
+							/>
+						)}
 						<span
 							className={cn(
 								"grow truncate text-left",
@@ -169,6 +176,12 @@ function Pick({
 											setOpen(false);
 										}}
 									>
+										{it.icon && (
+											<span
+												className={cn(it.icon, "size-4 shrink-0")}
+												aria-hidden="true"
+											/>
+										)}
 										<span className="grow truncate">{it.name}</span>
 										{on === it.id && (
 											<span
@@ -313,10 +326,7 @@ function SetupForm({
 					<Pick
 						id="billing-currency"
 						label="Currency"
-						chosen={(() => {
-							const c = invlooCurrency(code);
-							return c && `${flag(c.country)} ${c.code}`;
-						})()}
+						chosen={invlooCurrency(code)?.code}
 						placeholder="Pick one"
 						searchPlaceholder="Search currencies…"
 						loading={false}

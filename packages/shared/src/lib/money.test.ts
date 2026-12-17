@@ -1,12 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-	currencyDigits,
-	flag,
-	formatMinor,
-	invlooCurrency,
-	toMinor,
-} from "./money";
+import { currencyDigits, formatMinor, invlooCurrency, toMinor } from "./money";
 
 test("amounts become whole minor units by each currency's decimals", () => {
 	assert.equal(currencyDigits("KES"), 2);
@@ -27,9 +21,7 @@ test("amounts become whole minor units by each currency's decimals", () => {
 	assert.match(formatMinor(150050, "KES"), /1,500\.50/);
 });
 
-test("Invloo's currencies, with their flags", () => {
-	assert.equal(flag("KE"), "🇰🇪");
-	assert.equal(flag("eu"), "🇪🇺");
-	assert.equal(invlooCurrency("kes")?.country, "KE");
+test("Invloo's currencies, each with a flag icon", () => {
+	assert.equal(invlooCurrency("kes")?.icon, "icon-[circle-flags--ke]");
 	assert.equal(invlooCurrency("JPY"), undefined);
 });
