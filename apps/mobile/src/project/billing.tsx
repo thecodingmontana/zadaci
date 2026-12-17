@@ -3,10 +3,10 @@ import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useState } from "react";
 import {
 	Modal,
-	Pressable,
 	ScrollView,
 	Text,
 	TextInput,
+	useWindowDimensions,
 	View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -27,44 +27,17 @@ import { connectInvloo } from "@/lib/invloo";
 import { useQuery } from "@/lib/query";
 import { SkeletonRows } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
-import { noOutline, useQ } from "@/workspace/task-bits";
+import { Icon } from "@/icons";
+import { noOutline, PickPill, PillText, useQ } from "@/workspace/task-bits";
 
 // Project ⋯ → Billing, as the website's window (components/projects/billing.tsx): the project
 // linked once to an Invloo client, what's ready to bill, and its invoices. Nothing is invoiced on
 // its own: the draft is made when someone taps, as them, in Invloo, which sends it.
 
+const field =
+	"h-11 flex-row items-center gap-2 rounded-lg border border-border bg-surface px-3";
 const input =
 	"h-11 rounded-lg border border-border bg-surface px-3 font-normal text-sm text-foreground";
-
-/** A choice among a few: the picked one filled with the accent, as the website's radio chips. */
-function Chip({
-	label,
-	on,
-	onPress,
-}: {
-	label: string;
-	on: boolean;
-	onPress: () => void;
-}) {
-	const onAccent = useThemeColor("accent-foreground");
-	const fg = useThemeColor("foreground");
-	return (
-		<Pressable
-			accessibilityRole="radio"
-			accessibilityState={{ checked: on }}
-			onPress={onPress}
-			className={`min-h-9 justify-center rounded-lg border px-3 ${on ? "border-accent bg-accent" : "border-border bg-surface"}`}
-		>
-			<Text
-				numberOfLines={1}
-				className="font-medium text-sm"
-				style={{ color: on ? onAccent : fg }}
-			>
-				{label}
-			</Text>
-		</Pressable>
-	);
-}
 
 /** Link the project to an Invloo client: workspace, client, currency and hourly rate. */
 function SetupForm({
@@ -82,6 +55,7 @@ function SetupForm({
 }) {
 	const q = useQ();
 	const onAccent = useThemeColor("accent-foreground");
+	const { width: screenW } = useWindowDimensions();
 	const spaces = useQuery(INVLOO_WORKSPACES, {});
 	const list = spaces.data?.invlooWorkspaces ?? [];
 	// each field starts from the saved setup until someone changes it
@@ -142,6 +116,13 @@ function SetupForm({
 		}
 	};
 
+	const choice = (name: string | null, empty: string) => (
+		<>
+			<PillText empty={!name}>{name ?? empty}</PillText>
+			<View className="flex-1" />
+			<Icon name="solar:alt-arrow-down-linear" size={14} color={q.text3} />
+		</>
+	);
 	const label = (t: string) => (
 		<Text className="font-medium text-sm text-foreground">{t}</Text>
 	);
@@ -152,58 +133,48 @@ function SetupForm({
 			{list.length > 1 && (
 				<View className="gap-2">
 					{label("Invloo workspace")}
-					<View
-						accessibilityRole="radiogroup"
-						className="flex-row flex-wrap gap-1.5"
-					>
-						{list.map((w) => (
-							<Chip
-								key={w.slug}
-								label={w.name}
-								on={w.slug === workspace}
-								onPress={() => {
-									setPicked(w.slug);
-									setClient(null);
-									setTyped(null);
-								}}
-							/>
-						))}
-					</View>
+					<PickPill
+						label="Invloo workspace"
+						className={field}
+						width={screenW - 32}
+						pill={choice(space?.name ?? null, "Choose a workspace…")}
+						items={list.map((w) => ({
+							id: w.slug,
+							name: w.name,
+							on: w.slug === workspace,
+						}))}
+						onPick={(slug) => {
+							setPicked(slug);
+							setClient(null);
+							setTyped(null);
+						}}
+					/>
 				</View>
 			)}
 			<View className="gap-2">
 				{label("Client")}
-				<TextInput
-					accessibilityLabel="Search Invloo contacts"
-					value={search}
-					onChangeText={setSearch}
-					placeholder="Search Invloo contacts"
-					placeholderTextColor={q.text3}
-					autoCorrect={false}
-					style={noOutline}
-					className={input}
+				<PickPill
+					label="Client"
+					className={field}
+					width={screenW - 32}
+					pill={choice(contact?.name ?? null, "Choose a client…")}
+					search="Search Invloo contacts…"
+					onSearch={setSearch}
+					items={(found ?? []).map((c) => ({
+						id: c.id,
+						name: c.name,
+						on: contact?.id === c.id,
+					}))}
+					onPick={(id) => {
+						const c = found?.find((x) => x.id === id);
+						if (c) setClient(c);
+					}}
 				/>
-				<View
-					accessibilityRole="radiogroup"
-					className="flex-row flex-wrap gap-1.5"
-				>
-					{!spaces.data || (workspace && !found) ? (
-						<SkeletonRows rows={1} />
-					) : !found?.length ? (
-						<Text className="font-normal text-sm" style={{ color: q.text3 }}>
-							No contacts match. Add them in Invloo.
-						</Text>
-					) : (
-						found.map((c) => (
-							<Chip
-								key={c.id}
-								label={c.name}
-								on={contact?.id === c.id}
-								onPress={() => setClient(c)}
-							/>
-						))
-					)}
-				</View>
+				{workspace && found?.length === 0 && !query && (
+					<Text className="font-normal text-xs" style={{ color: q.text3 }}>
+						No contacts in this workspace yet. Add them in Invloo.
+					</Text>
+				)}
 			</View>
 			<View className="flex-row gap-3">
 				<View className="w-24 gap-2">

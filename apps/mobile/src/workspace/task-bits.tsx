@@ -330,6 +330,7 @@ export function PickPill({
 	width = 240,
 	content,
 	onCreate,
+	onSearch,
 }: {
 	label: string;
 	pill: ReactNode;
@@ -346,6 +347,8 @@ export function PickPill({
 	content?: (close: () => void) => ReactNode;
 	/** a "New …" row under the list, making one from what was typed (the website's New label) */
 	onCreate?: { label: string; make: (name: string) => void };
+	/** the typed filter, for a list the server searches (Invloo's contacts) */
+	onSearch?: (q: string) => void;
 }) {
 	const anchor = useRef<ComponentRef<typeof Pressable>>(null);
 	const [at, setAt] = useState<{ x: number; y: number; h: number } | null>(
@@ -360,6 +363,7 @@ export function PickPill({
 	const close = () => {
 		setAt(null);
 		setQ("");
+		onSearch?.("");
 		setCardH(0);
 	};
 	const list = (items ?? []).filter(
@@ -442,7 +446,10 @@ export function PickPill({
 											placeholder={search}
 											placeholderTextColor={qc.text3}
 											value={q}
-											onChangeText={setQ}
+											onChangeText={(t) => {
+												setQ(t);
+												onSearch?.(t.trim());
+											}}
 											autoFocus
 											style={noOutline}
 											className="px-1 font-normal text-base text-foreground"

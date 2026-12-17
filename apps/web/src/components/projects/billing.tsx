@@ -3,6 +3,20 @@ import { useDeferredValue, useState } from "react";
 import { InvlooLogo } from "#/components/invloo-logo";
 import { Modal } from "#/components/q/modal";
 import { Sk } from "#/components/tasks/skeletons";
+import { Button } from "#/components/ui/button";
+import {
+	Command,
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList,
+} from "#/components/ui/command";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "#/components/ui/popover";
 import { connectInvloo } from "#/components/settings/invloo-account";
 import {
 	CREATE_INVLOO_INVOICE,
@@ -53,6 +67,7 @@ function SetupForm({
 	const space = spaces.data?.invlooWorkspaces.find((w) => w.slug === workspace);
 	const sameSpace = setup?.workspace === workspace;
 	const [search, setSearch] = useState("");
+	const [picking, setPicking] = useState(false);
 	const query = useDeferredValue(search.trim());
 	const contacts = useQuery(INVLOO_CONTACTS, {
 		variables: { workspace, ...(query && { query }) },
@@ -128,49 +143,81 @@ function SetupForm({
 				</select>
 			</label>
 			<div>
-				<label className="label" htmlFor="billing-client">
+				<span className="label" id="billing-client-l">
 					Client
-				</label>
-				<input
-					id="billing-client"
-					className="input"
-					value={search}
-					onChange={(e) => setSearch(e.target.value)}
-					placeholder="Search Invloo contacts"
-				/>
-				<div
-					role="radiogroup"
-					aria-label="Client"
-					className="row"
-					style={{ gap: 6, flexWrap: "wrap", marginTop: 8 }}
-				>
-					{contacts.loading && !contacts.data ? (
-						<span className="row" style={{ gap: 6 }} aria-hidden="true">
-							<Sk w={92} h={26} r={8} />
-							<Sk w={120} h={26} r={8} />
-						</span>
-					) : (contacts.data?.invlooContacts ?? []).length === 0 ? (
-						<span className="faint">
-							No contacts match. Add them in Invloo.
-						</span>
-					) : (
-						contacts.data?.invlooContacts.map((c) => (
-							<button
-								key={c.id}
-								type="button"
-								role="radio"
-								aria-checked={contact?.id === c.id}
+				</span>
+				<Popover open={picking} onOpenChange={setPicking}>
+					<PopoverTrigger asChild>
+						<Button
+							type="button"
+							variant="outline"
+							// oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix's trigger adds aria-controls
+							role="combobox"
+							aria-expanded={picking}
+							aria-labelledby="billing-client-l"
+							className="w-full justify-start font-normal"
+							disabled={!workspace}
+						>
+							<span
 								className={cn(
-									"btn btn-sm",
-									contact?.id === c.id ? "btn-primary" : "btn-secondary",
+									"grow truncate text-left",
+									!contact && "text-muted-foreground",
 								)}
-								onClick={() => setClient(c)}
 							>
-								{c.name}
-							</button>
-						))
-					)}
-				</div>
+								{contact?.name ?? "Choose a client…"}
+							</span>
+							<span
+								className="icon-[solar--alt-arrow-down-linear] size-3.5 opacity-50"
+								aria-hidden="true"
+							/>
+						</Button>
+					</PopoverTrigger>
+					<PopoverContent
+						className="w-(--radix-popover-trigger-width) p-0"
+						align="start"
+					>
+						{/* Invloo searches its contacts, so the list isn't filtered again here */}
+						<Command shouldFilter={false}>
+							<CommandInput
+								placeholder="Search Invloo contacts…"
+								value={search}
+								onValueChange={setSearch}
+							/>
+							<CommandList>
+								{contacts.loading && !contacts.data ? (
+									<div style={{ display: "grid", gap: 6, padding: 8 }}>
+										<Sk w="70%" h={18} r={6} />
+										<Sk w="50%" h={18} r={6} />
+									</div>
+								) : (
+									<CommandEmpty>
+										No contacts match. Add them in Invloo.
+									</CommandEmpty>
+								)}
+								<CommandGroup>
+									{(contacts.data?.invlooContacts ?? []).map((c) => (
+										<CommandItem
+											key={c.id}
+											value={c.id}
+											onSelect={() => {
+												setClient(c);
+												setPicking(false);
+											}}
+										>
+											<span className="grow truncate">{c.name}</span>
+											{contact?.id === c.id && (
+												<span
+													className="icon-[solar--check-read-linear] size-4"
+													aria-hidden="true"
+												/>
+											)}
+										</CommandItem>
+									))}
+								</CommandGroup>
+							</CommandList>
+						</Command>
+					</PopoverContent>
+				</Popover>
 			</div>
 			<div className="row" style={{ gap: 10 }}>
 				<label style={{ width: 120 }}>
