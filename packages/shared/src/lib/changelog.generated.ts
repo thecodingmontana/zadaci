@@ -3,6 +3,13 @@ import type { Change } from "./changelog";
 
 export const CHANGES: Change[] = [
 	{
+		date: "2026-12-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Show connecting apps with their logo, on the connect page and in Settings (#259)",
+	},
+	{
 		date: "2026-12-16",
 		kind: "fixed",
 		area: "app",
