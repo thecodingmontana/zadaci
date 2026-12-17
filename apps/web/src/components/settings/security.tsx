@@ -471,19 +471,25 @@ async function connectedApps() {
 			const r = await fetch(
 				`/api/auth/oauth2/public-client?client_id=${encodeURIComponent(c.clientId)}`,
 			);
-			const info = r.ok ? ((await r.json()) as { client_name?: string }) : {};
-			return { ...c, name: info.client_name || "An app" };
+			const info = r.ok
+				? ((await r.json()) as { client_name?: string; logo_uri?: string })
+				: {};
+			// the logo it registered: https only, as on the connect page
+			const logo = info.logo_uri?.startsWith("https://") ? info.logo_uri : null;
+			return { ...c, name: info.client_name || "An app", logo };
 		}),
 	);
 }
 
 /** AI agents (Claude Code, Cursor…) you let use Zadaci as you, through its MCP server. */
 function ConnectedApps() {
-	const [apps, setApps] = useState<(Consent & { name: string })[] | null>(null);
+	const [apps, setApps] = useState<Awaited<
+		ReturnType<typeof connectedApps>
+	> | null>(null);
 	const [refreshing, setRefreshing] = useState(false);
-	const [leaving, setLeaving] = useState<(Consent & { name: string }) | null>(
-		null,
-	);
+	const [leaving, setLeaving] = useState<
+		Awaited<ReturnType<typeof connectedApps>>[number] | null
+	>(null);
 	const load = useCallback(() => connectedApps().then(setApps), []);
 	useEffect(() => {
 		load();
@@ -540,10 +546,21 @@ function ConnectedApps() {
 						key={a.id}
 						t={
 							<span className="row" style={{ gap: 8 }}>
-								<span
-									className={cn(brandIcon(a.name), "size-4 shrink-0")}
-									aria-hidden="true"
-								/>
+								{a.logo ? (
+									<img
+										src={a.logo}
+										alt=""
+										width={16}
+										height={16}
+										referrerPolicy="no-referrer"
+										className="size-4 shrink-0 rounded"
+									/>
+								) : (
+									<span
+										className={cn(brandIcon(a.name), "size-4 shrink-0")}
+										aria-hidden="true"
+									/>
+								)}
 								{a.name}
 							</span>
 						}
