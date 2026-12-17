@@ -36,6 +36,9 @@ const ACCOUNT_LEVEL = new Set([
 	// connecting your own GitHub account from the app
 	"githubAppConnectUrl",
 	"finishGitHubConnect",
+	// your own Invloo account, like GitHub's
+	"invlooReady",
+	"disconnectInvloo",
 	"unsplashPicked",
 	"updatePreferences",
 	"pushPublicKey",

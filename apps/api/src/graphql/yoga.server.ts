@@ -16,6 +16,7 @@ import { bookmarksResolvers, bookmarksTypeDefs } from "./bookmarks.server";
 import { chatResolvers, chatTypeDefs } from "./chat.server";
 import { feedbackResolvers, feedbackTypeDefs } from "./feedback.server";
 import { githubResolvers, githubTypeDefs } from "./github.server";
+import { invlooResolvers, invlooTypeDefs } from "./invloo.server";
 import { membersResolvers, membersTypeDefs } from "./members.server";
 import { notesResolvers, notesTypeDefs } from "./notes.server";
 import {
@@ -70,6 +71,7 @@ export const schema = createSchema<GraphQLContext>({
 		aiTypeDefs,
 		chatTypeDefs,
 		githubTypeDefs,
+		invlooTypeDefs,
 		feedbackTypeDefs,
 		sessionTypeDefs,
 	],
@@ -94,6 +96,7 @@ export const schema = createSchema<GraphQLContext>({
 		aiResolvers,
 		chatResolvers,
 		githubResolvers,
+		invlooResolvers,
 		feedbackResolvers,
 		sessionResolvers,
 	],

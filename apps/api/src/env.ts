@@ -34,6 +34,8 @@ export const env = createEnv({
 		GITHUB_APP_WEBHOOK_SECRET: optional,
 		GITHUB_SYNC_BUDGET_MS: optional,
 		GITHUB_SYNC_PAUSE_MS: optional,
+		// Invloo, the invoicing app (lib/invloo.server): its site. Unset, the connection stays off
+		INVLOO_URL: z.url().optional(),
 
 		RESEND_API_KEY: optional,
 		// email to task (lib/task-email.server): the receiving domain, e.g. <id>.resend.app, and the

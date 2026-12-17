@@ -15,6 +15,8 @@ import { handlers as githubWebhook } from "./routes/api/github/$projectId";
 import { handlers as githubApp } from "./routes/api/github/app";
 import { handlers as githubCallback } from "./routes/api/github/callback";
 import { handlers as githubConnect } from "./routes/api/github/connect";
+import { handlers as invlooCallback } from "./routes/api/invloo/callback";
+import { handlers as invlooConnect } from "./routes/api/invloo/connect";
 import { handlers as githubRepo } from "./routes/api/github-repo";
 import { handlers as graphql } from "./routes/api/graphql";
 import { handlers as mcp } from "./routes/api/mcp";
@@ -58,6 +60,8 @@ const ROUTES: [string, Handlers][] = [
 	["/api/github/:projectId", githubWebhook],
 	["/api/inbound-email", inboundEmailRoute],
 	["/api/intake/:token", intake],
+	["/api/invloo/callback", invlooCallback],
+	["/api/invloo/connect", invlooConnect],
 	["/api/releases", releases],
 	["/api/version", version],
 	["/.well-known/oauth-authorization-server", authServer],
