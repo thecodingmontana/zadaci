@@ -45,6 +45,116 @@ const STATUS: Record<string, string> = {
 	overdue: "red",
 };
 
+/** A field that opens a searchable list (the GitHub repo picker's look). `search` hands the typed
+ * text to the server instead of filtering here. */
+function Pick({
+	id,
+	label,
+	chosen,
+	placeholder,
+	searchPlaceholder,
+	loading,
+	empty,
+	items,
+	on,
+	onPick,
+	search,
+	disabled,
+}: {
+	id: string;
+	label: string;
+	chosen: string | undefined;
+	placeholder: string;
+	searchPlaceholder: string;
+	loading: boolean;
+	empty: string;
+	items: { id: string; name: string }[];
+	on: string | undefined;
+	onPick: (id: string) => void;
+	search?: { value: string; onChange: (q: string) => void };
+	disabled?: boolean;
+}) {
+	const [open, setOpen] = useState(false);
+	return (
+		<div>
+			<span className="label" id={`${id}-l`}>
+				{label}
+			</span>
+			<Popover open={open} onOpenChange={setOpen}>
+				<PopoverTrigger asChild>
+					<Button
+						type="button"
+						variant="outline"
+						// oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix's trigger adds aria-controls
+						role="combobox"
+						aria-expanded={open}
+						aria-labelledby={`${id}-l`}
+						className="w-full justify-start font-normal"
+						disabled={disabled}
+					>
+						<span
+							className={cn(
+								"grow truncate text-left",
+								!chosen && "text-muted-foreground",
+							)}
+						>
+							{chosen ?? placeholder}
+						</span>
+						<span
+							className="icon-[solar--alt-arrow-down-linear] size-3.5 opacity-50"
+							aria-hidden="true"
+						/>
+					</Button>
+				</PopoverTrigger>
+				<PopoverContent
+					className="w-(--radix-popover-trigger-width) p-0"
+					align="start"
+				>
+					<Command shouldFilter={!search}>
+						<CommandInput
+							placeholder={searchPlaceholder}
+							{...(search && {
+								value: search.value,
+								onValueChange: search.onChange,
+							})}
+						/>
+						<CommandList>
+							{loading ? (
+								<div style={{ display: "grid", gap: 6, padding: 8 }}>
+									<Sk w="70%" h={18} r={6} />
+									<Sk w="50%" h={18} r={6} />
+								</div>
+							) : (
+								<CommandEmpty>{empty}</CommandEmpty>
+							)}
+							<CommandGroup>
+								{items.map((it) => (
+									<CommandItem
+										key={it.id}
+										value={search ? it.id : `${it.name} ${it.id}`}
+										onSelect={() => {
+											onPick(it.id);
+											setOpen(false);
+										}}
+									>
+										<span className="grow truncate">{it.name}</span>
+										{on === it.id && (
+											<span
+												className="icon-[solar--check-read-linear] size-4"
+												aria-hidden="true"
+											/>
+										)}
+									</CommandItem>
+								))}
+							</CommandGroup>
+						</CommandList>
+					</Command>
+				</PopoverContent>
+			</Popover>
+		</div>
+	);
+}
+
 /** Link the project to an Invloo client: workspace, client, currency and hourly rate. */
 function SetupForm({
 	setup,
@@ -67,7 +177,6 @@ function SetupForm({
 	const space = spaces.data?.invlooWorkspaces.find((w) => w.slug === workspace);
 	const sameSpace = setup?.workspace === workspace;
 	const [search, setSearch] = useState("");
-	const [picking, setPicking] = useState(false);
 	const query = useDeferredValue(search.trim());
 	const contacts = useQuery(INVLOO_CONTACTS, {
 		variables: { workspace, ...(query && { query }) },
@@ -123,102 +232,43 @@ function SetupForm({
 			onSubmit={(e) => void submit(e)}
 			style={{ display: "flex", flexDirection: "column", gap: 14 }}
 		>
-			<label>
-				<span className="label">Invloo workspace</span>
-				<select
-					className="select"
-					value={workspace}
-					onChange={(e) => {
-						setPicked(e.target.value);
-						setClient(null);
-						setChosen(null);
-					}}
-					disabled={!spaces.data}
-				>
-					{(spaces.data?.invlooWorkspaces ?? []).map((w) => (
-						<option key={w.slug} value={w.slug}>
-							{w.name}
-						</option>
-					))}
-				</select>
-			</label>
-			<div>
-				<span className="label" id="billing-client-l">
-					Client
-				</span>
-				<Popover open={picking} onOpenChange={setPicking}>
-					<PopoverTrigger asChild>
-						<Button
-							type="button"
-							variant="outline"
-							// oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Radix's trigger adds aria-controls
-							role="combobox"
-							aria-expanded={picking}
-							aria-labelledby="billing-client-l"
-							className="w-full justify-start font-normal"
-							disabled={!workspace}
-						>
-							<span
-								className={cn(
-									"grow truncate text-left",
-									!contact && "text-muted-foreground",
-								)}
-							>
-								{contact?.name ?? "Choose a client…"}
-							</span>
-							<span
-								className="icon-[solar--alt-arrow-down-linear] size-3.5 opacity-50"
-								aria-hidden="true"
-							/>
-						</Button>
-					</PopoverTrigger>
-					<PopoverContent
-						className="w-(--radix-popover-trigger-width) p-0"
-						align="start"
-					>
-						{/* Invloo searches its contacts, so the list isn't filtered again here */}
-						<Command shouldFilter={false}>
-							<CommandInput
-								placeholder="Search Invloo contacts…"
-								value={search}
-								onValueChange={setSearch}
-							/>
-							<CommandList>
-								{contacts.loading && !contacts.data ? (
-									<div style={{ display: "grid", gap: 6, padding: 8 }}>
-										<Sk w="70%" h={18} r={6} />
-										<Sk w="50%" h={18} r={6} />
-									</div>
-								) : (
-									<CommandEmpty>
-										No contacts match. Add them in Invloo.
-									</CommandEmpty>
-								)}
-								<CommandGroup>
-									{(contacts.data?.invlooContacts ?? []).map((c) => (
-										<CommandItem
-											key={c.id}
-											value={c.id}
-											onSelect={() => {
-												setClient(c);
-												setPicking(false);
-											}}
-										>
-											<span className="grow truncate">{c.name}</span>
-											{contact?.id === c.id && (
-												<span
-													className="icon-[solar--check-read-linear] size-4"
-													aria-hidden="true"
-												/>
-											)}
-										</CommandItem>
-									))}
-								</CommandGroup>
-							</CommandList>
-						</Command>
-					</PopoverContent>
-				</Popover>
-			</div>
+			<Pick
+				id="billing-workspace"
+				label="Invloo workspace"
+				chosen={space?.name}
+				placeholder="Choose a workspace…"
+				searchPlaceholder="Search workspaces…"
+				loading={!spaces.data}
+				empty="No workspaces match."
+				items={(spaces.data?.invlooWorkspaces ?? []).map((w) => ({
+					id: w.slug,
+					name: w.name,
+				}))}
+				on={workspace}
+				onPick={(slug) => {
+					setPicked(slug);
+					setClient(null);
+					setChosen(null);
+				}}
+			/>
+			<Pick
+				id="billing-client"
+				label="Client"
+				chosen={contact?.name}
+				placeholder="Choose a client…"
+				searchPlaceholder="Search Invloo contacts…"
+				loading={contacts.loading && !contacts.data}
+				empty="No contacts match. Add them in Invloo."
+				items={contacts.data?.invlooContacts ?? []}
+				on={contact?.id}
+				onPick={(id) => {
+					const c = contacts.data?.invlooContacts.find((x) => x.id === id);
+					if (c) setClient(c);
+				}}
+				// Invloo searches its contacts, so the list isn't filtered again here
+				search={{ value: search, onChange: setSearch }}
+				disabled={!workspace}
+			/>
 			<div className="row" style={{ gap: 10 }}>
 				<label style={{ width: 120 }}>
 					<span className="label">Currency</span>

@@ -130,27 +130,26 @@ function SetupForm({
 
 	return (
 		<View className="gap-4">
-			{list.length > 1 && (
-				<View className="gap-2">
-					{label("Invloo workspace")}
-					<PickPill
-						label="Invloo workspace"
-						className={field}
-						width={screenW - 32}
-						pill={choice(space?.name ?? null, "Choose a workspace…")}
-						items={list.map((w) => ({
-							id: w.slug,
-							name: w.name,
-							on: w.slug === workspace,
-						}))}
-						onPick={(slug) => {
-							setPicked(slug);
-							setClient(null);
-							setTyped(null);
-						}}
-					/>
-				</View>
-			)}
+			<View className="gap-2">
+				{label("Invloo workspace")}
+				<PickPill
+					label="Invloo workspace"
+					className={field}
+					width={screenW - 32}
+					pill={choice(space?.name ?? null, "Choose a workspace…")}
+					search="Search workspaces…"
+					items={list.map((w) => ({
+						id: w.slug,
+						name: w.name,
+						on: w.slug === workspace,
+					}))}
+					onPick={(slug) => {
+						setPicked(slug);
+						setClient(null);
+						setTyped(null);
+					}}
+				/>
+			</View>
 			<View className="gap-2">
 				{label("Client")}
 				<PickPill
