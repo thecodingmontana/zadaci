@@ -144,6 +144,15 @@ export function descriptionHtml(text: string) {
 		.join("");
 }
 
+/** A web link as a description paragraph. Only http(s), so a link can't run a script. */
+export function linkHtml(url: string) {
+	const u = new URL(url);
+	if (u.protocol !== "https:" && u.protocol !== "http:")
+		throw new Error("Only http(s) links");
+	const href = escapeHtml(u.href).replace(/"/g, "&quot;");
+	return `<p><a href="${href}">${href}</a></p>`;
+}
+
 /** How far along a task is: done, its subtasks, else its status (reference taskProg). */
 export const taskProgress = (t: {
 	status: string;
