@@ -38,3 +38,27 @@ export function formatMinor(minor: number, currency: string) {
 		return `${currency} ${(minor / 10 ** digits).toFixed(digits)}`;
 	}
 }
+
+/** The currencies Invloo invoices in, with the country each comes from (Invloo's list). */
+export const INVLOO_CURRENCIES = [
+	{ code: "KES", country: "KE", name: "Kenyan shilling" },
+	{ code: "UGX", country: "UG", name: "Ugandan shilling" },
+	{ code: "TZS", country: "TZ", name: "Tanzanian shilling" },
+	{ code: "RWF", country: "RW", name: "Rwandan franc" },
+	{ code: "NGN", country: "NG", name: "Nigerian naira" },
+	{ code: "GHS", country: "GH", name: "Ghanaian cedi" },
+	{ code: "ZAR", country: "ZA", name: "South African rand" },
+	{ code: "GBP", country: "GB", name: "British pound" },
+	{ code: "USD", country: "US", name: "US dollar" },
+	{ code: "EUR", country: "EU", name: "Euro" },
+] as const;
+
+/** A country's flag emoji, from its two-letter code (KE → 🇰🇪). */
+export const flag = (country: string) =>
+	String.fromCodePoint(
+		...[...country.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)),
+	);
+
+/** Invloo invoices in it: one of INVLOO_CURRENCIES. */
+export const invlooCurrency = (code: string | null | undefined) =>
+	INVLOO_CURRENCIES.find((c) => c.code === code?.toUpperCase());

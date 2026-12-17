@@ -27,7 +27,14 @@ import {
 	type ProjectBilling,
 	SET_PROJECT_BILLING,
 } from "@zadaci/shared/graphql/invloo-operations";
-import { currencyDigits, formatMinor, toMinor } from "@zadaci/shared/lib/money";
+import {
+	currencyDigits,
+	flag,
+	formatMinor,
+	INVLOO_CURRENCIES,
+	invlooCurrency,
+	toMinor,
+} from "@zadaci/shared/lib/money";
 import { cn } from "@zadaci/shared/lib/utils";
 import { toast } from "#/lib/toast";
 
@@ -35,9 +42,11 @@ import { toast } from "#/lib/toast";
 // invoices. Nothing is invoiced on its own: the draft is made when someone clicks, as them, in
 // Invloo, which sends it (and picks its design).
 
-// every currency the browser knows, by code, named in the reader's language
-const CURRENCIES = Intl.supportedValuesOf("currency");
-const currencyName = new Intl.DisplayNames(undefined, { type: "currency" });
+// the currencies Invloo invoices in, with their flags
+const CURRENCIES = INVLOO_CURRENCIES.map((c) => ({
+	id: c.code,
+	name: `${flag(c.country)} ${c.code} · ${c.name}`,
+}));
 
 const STATUS: Record<string, string> = {
 	sent: "accent",
@@ -126,7 +135,7 @@ function Pick({
 					</Button>
 				</PopoverTrigger>
 				<PopoverContent
-					className="w-(--radix-popover-trigger-width) p-0"
+					className="w-(--radix-popover-trigger-width) min-w-60 p-0"
 					align="start"
 				>
 					<Command shouldFilter={!search}>
@@ -216,7 +225,10 @@ function SetupForm({
 			: null);
 	const [chosen, setChosen] = useState<string | null>(null);
 	const code =
-		chosen ?? (sameSpace ? setup?.currency : null) ?? space?.currency ?? "";
+		chosen ??
+		(sameSpace ? setup?.currency : null) ??
+		invlooCurrency(space?.currency)?.code ??
+		"";
 	const [rate, setRate] = useState<string | null>(null);
 	const rateText =
 		rate ??
@@ -297,21 +309,23 @@ function SetupForm({
 				disabled={!workspace}
 			/>
 			<div className="row" style={{ gap: 10 }}>
-				<label style={{ width: 120 }}>
-					<span className="label">Currency</span>
-					<select
-						className="select"
-						value={code}
-						onChange={(e) => setChosen(e.target.value)}
-					>
-						{!code && <option value="">Pick one</option>}
-						{CURRENCIES.map((c) => (
-							<option key={c} value={c} title={currencyName.of(c)}>
-								{c}
-							</option>
-						))}
-					</select>
-				</label>
+				<div style={{ width: 150 }}>
+					<Pick
+						id="billing-currency"
+						label="Currency"
+						chosen={(() => {
+							const c = invlooCurrency(code);
+							return c && `${flag(c.country)} ${c.code}`;
+						})()}
+						placeholder="Pick one"
+						searchPlaceholder="Search currencies…"
+						loading={false}
+						empty="Invloo doesn't invoice in that one."
+						items={CURRENCIES}
+						on={code}
+						onPick={setChosen}
+					/>
+				</div>
 				<label className="grow">
 					<span className="label">Hourly rate</span>
 					<input

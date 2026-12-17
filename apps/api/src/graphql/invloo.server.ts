@@ -1,3 +1,4 @@
+import { invlooCurrency } from "@zadaci/shared/lib/money";
 import { createHash } from "node:crypto";
 import { GraphQLError } from "graphql";
 import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
@@ -288,8 +289,8 @@ export const invlooResolvers = {
 				args.projectId,
 				{ right: "edit" },
 			);
-			const currency = args.currency.trim().toUpperCase();
-			if (!/^[A-Z]{3}$/.test(currency)) badInput("Pick a currency like KES");
+			const currency = invlooCurrency(args.currency.trim())?.code;
+			if (!currency) badInput("Pick a currency Invloo invoices in, like KES");
 			const values = {
 				workspace: text(args.workspace, "The Invloo workspace"),
 				contact_id: text(args.contactId, "The client"),
