@@ -9,6 +9,7 @@ import { safePath } from "@zadaci/shared/lib/next-path";
 import { openKey, sealKey } from "./ai/keys.server";
 import { auth, MCP_RESOURCE } from "./auth";
 import { env } from "../env";
+import { requestLog } from "../evlog";
 
 // "Connect Invloo" (the invoicing app): someone signs in to Invloo once (Settings → Connected
 // apps), and Zadaci keeps the tokens sealed like the GitHub connection's. With them it calls
@@ -27,6 +28,22 @@ export const io = {
 };
 
 export const invlooUrl = () => env.INVLOO_URL?.replace(/\/$/, "") || null;
+
+/** Codes and tokens go to Invloo only over https (plain http only to this machine, for tests). */
+function secure(url: string) {
+	const u = new URL(url);
+	if (
+		u.protocol !== "https:" &&
+		!(u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname))
+	)
+		throw createError({
+			message: "Invloo must be reached over https",
+			status: 502,
+			why: `${u.origin} isn't https`,
+			fix: "Set INVLOO_URL to Invloo's https address",
+		});
+	return url;
+}
 export const invlooReady = () => !!invlooUrl();
 
 function base() {
@@ -38,7 +55,7 @@ function base() {
 			why: "INVLOO_URL is missing",
 			fix: "Set INVLOO_URL to Invloo's site to turn the Invloo connection on",
 		});
-	return url;
+	return secure(url);
 }
 const mcpUrl = () => `${base()}/api/mcp`;
 
@@ -62,7 +79,17 @@ async function discover(): Promise<Meta> {
 			status: 502,
 			why: `Invloo's discovery document answered ${res.status}`,
 		});
-	return (await res.json()) as Meta;
+	const meta = (await res.json()) as Meta;
+	// every address Invloo names gets a code, a secret or a token
+	for (const url of [
+		meta.authorization_endpoint,
+		meta.token_endpoint,
+		meta.registration_endpoint,
+		meta.revocation_endpoint,
+		meta.userinfo_endpoint,
+	])
+		if (url) secure(url);
+	return meta;
 }
 
 /** Zadaci's registration with this Invloo (made once, with open registration). */
@@ -235,6 +262,7 @@ export async function finishInvloo(
 			target: tables.invloo_account.user_id,
 			set: { email, ...saved, created_at: new Date() },
 		});
+	audit("invloo.connect", userId, "success");
 	return { back: state.b, result: "account" };
 }
 
@@ -311,11 +339,35 @@ export async function invlooAccount(userId: string) {
 		if (!grant.access_token) return { email: row.email, token: null };
 		await db
 			.update(tables.invloo_account)
-			.set(sealGrant(userId, grant))
+			// Invloo may keep the refresh token instead of sending a new one (RFC 6749 §6)
+			.set(
+				sealGrant(userId, {
+					...grant,
+					refresh_token: grant.refresh_token ?? refresh,
+				}),
+			)
 			.where(eq(tables.invloo_account.user_id, userId));
 		return { email: row.email, token: grant.access_token };
 	}
 	return { email: row.email, token };
+}
+
+/** An audit entry for a change to someone's Invloo connection or a project's billing. */
+export function audit(
+	action: string,
+	userId: string,
+	outcome: "success" | "failure",
+	target: { type: string; id: string; [k: string]: unknown } = {
+		type: "invloo_account",
+		id: userId,
+	},
+) {
+	requestLog()?.audit?.({
+		action,
+		actor: { type: "user", id: userId },
+		target,
+		outcome,
+	});
 }
 
 /** Forget their Invloo account here, and revoke both tokens at Invloo (best effort). */
@@ -324,6 +376,7 @@ export async function disconnectInvloo(userId: string) {
 		.delete(tables.invloo_account)
 		.where(eq(tables.invloo_account.user_id, userId))
 		.returning();
+	if (row) audit("invloo.disconnect", userId, "success");
 	if (!row || !invlooReady()) return;
 	const meta = await discover().catch(() => null);
 	if (!meta?.revocation_endpoint) return;
@@ -381,12 +434,13 @@ export async function invlooTool<T>(
 }
 
 /** Hours to 2 decimals, at a whole number of minor units an hour; empty lines dropped. */
-export function invoiceLines(
-	rows: { label: string; seconds: number }[],
+export function invoiceLines<R extends { label: string; seconds: number }>(
+	rows: R[],
 	rateMinor: number,
 ) {
 	return rows
 		.map((r) => ({
+			row: r,
 			description: r.label,
 			quantity: Math.round(r.seconds / 36) / 100,
 			unitPriceMinor: rateMinor,
@@ -402,10 +456,13 @@ export const lineTotal = (l: { quantity: number; unitPriceMinor: number }) =>
 /** A project's finished tracked time not yet in an Invloo draft, per task (never per person,
  *  which would put staff names on the client's invoice), longest first, with the entries it's
  *  made of (to record them on the draft). */
-export async function projectTime(projectId: string) {
+export async function projectTime(
+	projectId: string,
+	run: Pick<typeof db, "select"> = db,
+) {
 	const e = tables.time_entry;
 	const billed = tables.project_invoice_entry;
-	const entries = await db
+	const entries = await run
 		.select({
 			id: e.id,
 			key: tables.task.id,
@@ -423,9 +480,12 @@ export async function projectTime(projectId: string) {
 				isNull(billed.time_entry_id),
 			),
 		);
-	const groups = new Map<string, { label: string; seconds: number }>();
+	const groups = new Map<
+		string,
+		{ key: string; label: string; seconds: number }
+	>();
 	for (const r of entries) {
-		const g = groups.get(r.key) ?? { label: r.label, seconds: 0 };
+		const g = groups.get(r.key) ?? { key: r.key, label: r.label, seconds: 0 };
 		g.seconds += Number(r.seconds);
 		groups.set(r.key, g);
 	}
@@ -433,6 +493,7 @@ export async function projectTime(projectId: string) {
 		rows: [...groups.values()].sort((x, y) => y.seconds - x.seconds),
 		entries: entries.map((r) => ({
 			id: r.id,
+			key: r.key,
 			seconds: Math.round(Number(r.seconds)),
 		})),
 	};

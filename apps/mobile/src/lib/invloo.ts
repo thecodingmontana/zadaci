@@ -9,7 +9,8 @@ import { graphql } from "./api";
 // Connect Invloo from the app, as GitHub (lib/github.ts): Invloo's approval page in the browser,
 // which answers to zadaci://invloo with a code the app hands the server as the signed-in person.
 
-const finished = new Set<string>();
+// the browser's answer and the app's link can both bring the same one: one swap, one answer
+const finishing = new Map<string, Promise<boolean>>();
 
 /** Invloo's answer (zadaci://invloo?code&state): true once connected. */
 export async function finishInvloo(url: string): Promise<boolean> {
@@ -21,10 +22,14 @@ export async function finishInvloo(url: string): Promise<boolean> {
 		});
 		return false;
 	}
-	// the browser's answer and the app's link can both bring it: one is enough
-	if (finished.has(state)) return true;
-	finished.add(state);
-	const code = q.get("code");
+	const pending = finishing.get(state);
+	if (pending) return pending;
+	const done = swap(state, q.get("code"));
+	finishing.set(state, done);
+	return done;
+}
+
+async function swap(state: string, code: string | null): Promise<boolean> {
 	const result = await graphql(FINISH_INVLOO_CONNECT, {
 		state,
 		...(code && { code }),

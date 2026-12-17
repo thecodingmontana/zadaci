@@ -65,21 +65,23 @@ export function InvlooAccountRow() {
 						: "Turn a project's tracked time into a draft invoice in Invloo. You send it from Invloo."
 			}
 		>
-			{account && !account.needsReconnect ? (
-				<button
-					type="button"
-					className="btn btn-secondary btn-sm"
-					onClick={() => setConfirming(true)}
-				>
-					Disconnect
-				</button>
-			) : (
+			{(!account || account.needsReconnect) && (
 				<button
 					type="button"
 					className="btn btn-primary btn-sm"
 					onClick={connectInvloo}
 				>
 					{account ? "Reconnect Invloo" : "Connect Invloo"}
+				</button>
+			)}
+			{/* also when a reconnect is needed: forgetting it never needs Invloo's say-so */}
+			{account && (
+				<button
+					type="button"
+					className="btn btn-secondary btn-sm"
+					onClick={() => setConfirming(true)}
+				>
+					Disconnect
 				</button>
 			)}
 			<ConfirmModal

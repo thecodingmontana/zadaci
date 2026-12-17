@@ -11,12 +11,17 @@ export default function InvlooReturn() {
 		error?: string;
 	}>();
 	useEffect(() => {
+		let here = true;
 		const url = new URL("zadaci://invloo");
 		if (p.code) url.searchParams.set("code", p.code);
 		if (p.state) url.searchParams.set("state", p.state);
-		void finishInvloo(url.toString()).finally(() =>
-			router.canGoBack() ? router.back() : router.replace("/"),
-		);
+		// the swap finishes either way; only this screen, while still open, steps back
+		void finishInvloo(url.toString()).finally(() => {
+			if (here) router.canGoBack() ? router.back() : router.replace("/");
+		});
+		return () => {
+			here = false;
+		};
 	}, [p.code, p.state]);
 	return <View className="flex-1 bg-background" />;
 }

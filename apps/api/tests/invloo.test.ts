@@ -7,6 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { db, tables } from "@zadaci/db";
 import {
+	invlooAccount,
 	invlooCallback,
 	invlooConnect,
 	io,
@@ -40,6 +41,7 @@ const seen: { tool: string; args: Record<string, unknown> }[] = [];
 const revoked: string[] = [];
 let registrations = 0;
 let refuse = "";
+const drafts = new Map<string, string>(); // idempotency key → draft id, as Invloo keeps them
 
 /** Invloo's MCP server, answering as whoever holds the access token. */
 function mcp(request: Request) {
@@ -83,10 +85,12 @@ function mcp(request: Request) {
 			source: z.object({ app: z.string(), url: z.string(), label: z.string() }),
 			idempotencyKey: z.string(),
 		},
-		() => {
+		(args) => {
 			// Invloo's own refusal, as a tool error
 			if (refuse) throw new Error(refuse);
-			return { id: "inv_1", link: `${INVLOO}/i/inv_1` };
+			const id = drafts.get(args.idempotencyKey) ?? `inv_${drafts.size + 1}`;
+			drafts.set(args.idempotencyKey, id);
+			return { id, link: `${INVLOO}/i/${id}` };
 		},
 	);
 	tool("getInvoice", { workspace: z.string(), invoiceId: z.string() }, (a) => ({
@@ -129,6 +133,11 @@ io.fetch = async (input, init) => {
 			const f = await form();
 			assert.equal(f.get("client_secret"), "zadaci-secret");
 			assert.equal(f.get("resource"), `${INVLOO}/api/mcp`);
+			// a renewal that keeps the refresh token: no new one sent (RFC 6749 §6)
+			if (f.get("grant_type") === "refresh_token")
+				return f.get("refresh_token") === "inv_refresh"
+					? Response.json({ access_token: "inv_access", expires_in: 3600 })
+					: Response.json({ error: "invalid_grant" }, { status: 400 });
 			if (f.get("code") !== "good" || !f.get("code_verifier"))
 				return Response.json({ error: "invalid_grant" }, { status: 400 });
 			return Response.json({
@@ -418,4 +427,112 @@ test("the app connects Invloo through zadaci://invloo, as the signed-in person",
 	assert.equal(await finish(phone), "account");
 	const me = await gql(phone, `{ invlooAccount { email } }`);
 	assert.deepEqual(me.data, { invlooAccount: { email: "me@invloo.test" } });
+});
+
+test("one draft per click at a time, short tasks wait, big totals fit, renewals keep the refresh token", async () => {
+	const owner = await makeUser("invloo-big");
+	const { slug } = await makeWorkspace(owner);
+	const url = new URL(
+		(await gql(owner, `{ invlooConnectUrl }`)).data?.invlooConnectUrl as string,
+	);
+	const done = await gql(
+		owner,
+		`mutation($s: String!) { finishInvlooConnect(code: "good", state: $s) }`,
+		{ s: url.searchParams.get("state") },
+	);
+	assert.equal(done.data?.finishInvlooConnect, "account");
+
+	// the access token ran out: renewed, and the saved refresh token kept for next time
+	const expire = () =>
+		db
+			.update(tables.invloo_account)
+			.set({ expires_at: new Date(Date.now() - 1000) })
+			.where(eq(tables.invloo_account.user_id, owner.id));
+	await expire();
+	assert.equal((await invlooAccount(owner.id))?.token, "inv_access");
+	await expire();
+	assert.equal((await invlooAccount(owner.id))?.token, "inv_access");
+
+	const ws = (
+		await gql(
+			owner,
+			`query($s: String!) { workspace(slug: $s) { projects { id } members { id isMe } } }`,
+			{ s: slug },
+		)
+	).data?.workspace as {
+		projects: { id: string }[];
+		members: { id: string; isMe: boolean }[];
+	};
+	const projectId = ws.projects[0]?.id ?? "";
+	const member = ws.members.find((m) => m.isMe)?.id ?? "";
+	const task = async (title: string, seconds: number) => {
+		const made = await gql(
+			owner,
+			`mutation($s: String!, $i: TaskInput!) { createTask(slug: $s, input: $i) { id } }`,
+			{ s: slug, i: { projectId, title } },
+		);
+		const started = new Date(Date.now() - seconds * 1000 - 60_000);
+		const [entry] = await db
+			.insert(tables.time_entry)
+			.values({
+				task_id: (made.data?.createTask as { id: string }).id,
+				member_id: member,
+				started_at: started,
+				ended_at: new Date(started.getTime() + seconds * 1000),
+			})
+			.returning();
+		return entry.id;
+	};
+	await task("Build the whole site", 22 * 3600);
+	const short = await task("Fix a typo", 10);
+
+	const P = { s: slug, p: projectId };
+	await gql(
+		owner,
+		`mutation($s: String!, $p: ID!) { setProjectBilling(slug: $s, projectId: $p, workspace: "acme", contactId: "c1", contactName: "Big Client", currency: "KES", rateMinor: 100000000) { rateMinor } }`,
+		P,
+	);
+	// 22 h × KES 1M an hour: past a 32-bit integer, still exact
+	const ready = await gql(
+		owner,
+		`query($s: String!, $p: ID!) { projectBilling(slug: $s, projectId: $p) { ready { totalMinor lines { description totalMinor } } } }`,
+		P,
+	);
+	assert.deepEqual(ready.data?.projectBilling, {
+		ready: {
+			totalMinor: 2_200_000_000,
+			lines: [
+				{ description: "Build the whole site", totalMinor: 2_200_000_000 },
+			],
+		},
+	});
+
+	// two clicks at once: one draft, and the other finds nothing left
+	const before = seen.filter((x) => x.tool === "createDraftInvoice").length;
+	const make = () =>
+		gql(
+			owner,
+			`mutation($s: String!, $p: ID!) { createInvlooInvoice(slug: $s, projectId: $p) { totalMinor } }`,
+			P,
+		);
+	const both = await Promise.all([make(), make()]);
+	assert.deepEqual(
+		both
+			.map((r) => r.data?.createInvlooInvoice ?? r.errors?.[0]?.message)
+			.sort(),
+		[
+			{ totalMinor: 2_200_000_000 },
+			"Nothing left to bill: it's all in a draft already",
+		].sort(),
+	);
+	assert.equal(
+		seen.filter((x) => x.tool === "createDraftInvoice").length - before,
+		1,
+	);
+	// the 10-second task made no line, so it isn't marked billed
+	const billed = await db
+		.select()
+		.from(tables.project_invoice_entry)
+		.where(eq(tables.project_invoice_entry.time_entry_id, short));
+	assert.equal(billed.length, 0);
 });

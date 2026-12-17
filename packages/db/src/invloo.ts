@@ -1,5 +1,6 @@
 import {
 	index,
+	bigint,
 	integer,
 	text,
 	timestamp,
@@ -72,7 +73,8 @@ export const project_invoice = pgTable(
 		invoice_id: text("invoice_id").notNull(),
 		link: text("link").notNull(),
 		/** what it billed, so "Already invoiced on this project" needs no call to Invloo */
-		total_minor: integer("total_minor").notNull(),
+		// bigint: KES 21.5M (2^31 cents) is one large project, not a ceiling
+		total_minor: bigint("total_minor", { mode: "number" }).notNull(),
 		currency: varchar("currency", { length: 3 }).notNull(),
 		created_by: varchar("created_by", { length: 16 }).references(
 			() => user.id,
