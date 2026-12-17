@@ -75,6 +75,7 @@
 	},
 	"devDependencies": {
 		"@babel/core": "^8.1.7",
+		"@iconify-json/circle-flags": "1.2.15",
 		"@iconify-json/devicon": "^1.2.90",
 		"@iconify-json/hugeicons": "^1.2.35",
 		"@iconify-json/logos": "^1.2.19",

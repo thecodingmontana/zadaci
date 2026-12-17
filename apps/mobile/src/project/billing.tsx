@@ -21,7 +21,6 @@ import {
 } from "@zadaci/shared/graphql/invloo-operations";
 import {
 	currencyDigits,
-	flag,
 	formatMinor,
 	INVLOO_CURRENCIES,
 	invlooCurrency,
@@ -34,7 +33,11 @@ import { connectInvloo } from "@/lib/invloo";
 import { useQuery } from "@/lib/query";
 import { SkeletonRows } from "@/workspace/parts";
 import { Sheet } from "@/workspace/sheet";
-import { Icon } from "@/icons";
+import { Icon, type IconName } from "@/icons";
+
+// the website's flag class (icon-[circle-flags--ke]) as the app's icon name (circle-flags:ke)
+const flagIcon = (cls: string) =>
+	cls.slice(6, -1).replace("--", ":") as IconName;
 import { noOutline, PickPill, PillText, useQ } from "@/workspace/task-bits";
 
 // Project ⋯ → Billing, as the website's window (components/projects/billing.tsx): the project
@@ -203,14 +206,17 @@ function SetupForm({
 						label="Currency"
 						className={field}
 						width={screenW - 32}
-						pill={choice(
-							currency ? `${flag(currency.country)} ${currency.code}` : null,
-							"Pick",
-						)}
+						pill={
+							<View className="flex-1 flex-row items-center gap-2">
+								{currency && <Icon name={flagIcon(currency.icon)} size={16} />}
+								{choice(currency?.code ?? null, "Pick")}
+							</View>
+						}
 						search="Search currencies…"
 						items={INVLOO_CURRENCIES.map((c) => ({
 							id: c.code,
-							name: `${flag(c.country)} ${c.code} · ${c.name}`,
+							name: `${c.code} · ${c.name}`,
+							icon: <Icon name={flagIcon(c.icon)} size={16} />,
 							on: c.code === code,
 						}))}
 						onPick={setTyped}

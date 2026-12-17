@@ -652,6 +652,9 @@ importers:
         specifier: ^1.14.1
         version: 1.14.1(@expo/metro-config@58.0.27(expo@58.1.3)(supports-color@8.1.1)(typescript@7.0.2))(metro-cache@0.88.2(supports-color@8.1.1))(metro-transform-worker@0.87.3(supports-color@8.1.1))(metro@0.88.2(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.16(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.29.16(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(tailwindcss@4.3.5)
     devDependencies:
+      '@iconify-json/circle-flags':
+        specifier: 1.2.15
+        version: 1.2.15
       '@iconify-json/devicon':
         specifier: ^1.2.90
         version: 1.2.91
@@ -851,6 +854,9 @@ importers:
       '@babel/core':
         specifier: ^8.1.7
         version: 8.1.7
+      '@iconify-json/circle-flags':
+        specifier: 1.2.15
+        version: 1.2.15
       '@iconify-json/devicon':
         specifier: ^1.2.90
         version: 1.2.91
@@ -2534,6 +2540,9 @@ packages:
     engines: {node: '>=20'}
     peerDependencies:
       hono: ^4 || ^5.0.0-0
+
+  '@iconify-json/circle-flags@1.2.15':
+    resolution: {integrity: sha512-GvM4PJXNx3NPjL2FGLCe1VJR2oA07mF7FOJieqpX6XDOnjXd3si/HK1CZqdQXxsD7ibCKKWiV8ALSZlbai6V4w==}
 
   '@iconify-json/devicon@1.2.91':
     resolution: {integrity: sha512-PBYlf0WnrztkXn2KMLE8wmbigMHE5yNyIWudCNuHGg8avO/PuQgOegcQmOCbThDIdHamwhBofvbpGG4qkFDndQ==}
@@ -13302,6 +13311,10 @@ snapshots:
   '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:
       hono: 4.13.23
+
+  '@iconify-json/circle-flags@1.2.15':
+    dependencies:
+      '@iconify/types': 2.0.0
 
   '@iconify-json/devicon@1.2.91':
     dependencies:

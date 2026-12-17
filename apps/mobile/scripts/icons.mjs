@@ -190,16 +190,18 @@ for (const [name, id] of Object.entries(ICONS)) {
 	const svg = iconToSVG(data);
 	// brand logos drawn in near-black (Anthropic, GitHub…) would vanish in dark mode: they take
 	// the text colour instead, as the unpainted ones do (the Icon's svg fills with currentColor)
-	const body = svg.body.replace(
-		/fill="#([0-9a-f]{3}|[0-9a-f]{6})"/gi,
-		(all, hex) => {
-			const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
-			const v = Number.parseInt(full, 16);
-			return ((v >> 16) + ((v >> 8) & 255) + (v & 255)) / 3 < 60
-				? 'fill="currentColor"'
-				: all;
-		},
-	);
+	// flags keep their own colours, dark stripes included
+	const body =
+		set === "circle-flags"
+			? svg.body
+			: svg.body.replace(/fill="#([0-9a-f]{3}|[0-9a-f]{6})"/gi, (all, hex) => {
+					const full =
+						hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+					const v = Number.parseInt(full, 16);
+					return ((v >> 16) + ((v >> 8) & 255) + (v & 255)) / 3 < 60
+						? 'fill="currentColor"'
+						: all;
+				});
 	icons[name] = { body, viewBox: svg.attributes.viewBox };
 }
 
