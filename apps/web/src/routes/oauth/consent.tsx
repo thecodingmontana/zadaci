@@ -21,7 +21,7 @@ export const Route = createFileRoute("/oauth/consent")({
 	component: Consent,
 });
 
-type PublicClient = { client_name?: string };
+type PublicClient = { client_name?: string; logo_uri?: string };
 
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -108,11 +108,25 @@ function Consent() {
 
 	// until its details load, a neutral heading (not a flash of "An app")
 	const name = client ? client.client_name?.trim() || "An app" : null;
+	// the logo the app registered: https only, and loaded without telling it where you are
+	const logo = client?.logo_uri?.startsWith("https://")
+		? client.logo_uri
+		: null;
 	return (
 		<AuthShell
 			title={name ? `${name} wants to use Zadaci as you` : "Connect an app"}
 			description="It acts with your account and your role in each workspace you belong to."
 		>
+			{logo && (
+				<img
+					src={logo}
+					alt={`${name} logo`}
+					width={48}
+					height={48}
+					referrerPolicy="no-referrer"
+					className="size-12 rounded-xl border object-cover"
+				/>
+			)}
 			<ul className="flex flex-col gap-3 text-sm">
 				{WHAT_IT_CAN_DO.map(([icon, text]) => (
 					<li key={text} className="flex items-start gap-2.5">
