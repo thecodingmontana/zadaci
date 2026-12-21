@@ -24,7 +24,7 @@
 		"@tanstack/expo-db-sqlite-persistence": "1.0.0-rc.1.8",
 		"@tanstack/query-core": "^5.108.7",
 		"@tanstack/query-db-collection": "1.5.4",
-		"@tanstack/react-db": "1.0.0-rc.1.8",
+		"@tanstack/react-db": "1.0.0-rc.1.10",
 		"@tiptap/extension-details": "catalog:tiptap",
 		"@tiptap/extension-image": "catalog:tiptap",
 		"@tiptap/extension-list": "catalog:tiptap",
