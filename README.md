@@ -5,11 +5,19 @@
 [![Latest APK](https://img.shields.io/github/v/release/thecodingmontana/zadaci?label=android)](https://github.com/thecodingmontana/zadaci/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A collaborative project and task manager for teams: plan work in the view that fits it, keep notes and chat next to it, and share exactly what each person should see.
+**Plan the work. Keep the chat with the task.**
+
+A collaborative project and task manager for teams: plan tasks in the view that fits them, keep notes and chat next to them, and share safely, showing exactly what each person should see.
 
 **[Website](https://zadaci.vercel.app)** · **[Android app](https://github.com/thecodingmontana/zadaci/releases/latest/download/zadaci.apk)** · **[Changelog](https://zadaci.vercel.app/changelog)** · **[Sponsor](https://github.com/sponsors/thecodingmontana)**
 
-![Zadaci board](apps/web/public/landing/board-light.webp)
+![Zadaci task board with Chat and Share controls](apps/web/public/landing/board-light.webp)
+
+## Try Zadaci
+
+- **Web (ready now):** Open [zadaci.vercel.app](https://zadaci.vercel.app) in your browser.
+- **Android (ready now):** Download the [latest APK](https://github.com/thecodingmontana/zadaci/releases/latest/download/zadaci.apk) and install it.
+- **iOS (not yet):** There is no iOS app yet, so use Zadaci on the web for now.
 
 ## Features
 
