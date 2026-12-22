@@ -7,7 +7,12 @@ import { db, tables } from "@zadaci/db";
 import { type AiContext, run } from "./ai/gql.server";
 import { userClock } from "./ai/limits.server";
 import { MORE_TOOLS } from "./ai/more-tools.server";
-import { READ_TOOLS } from "./ai/tools.server";
+import {
+	projectUrl,
+	READ_TOOLS,
+	taskUrl,
+	workspaceUrl,
+} from "./ai/tools.server";
 import { WRITE_TOOLS } from "./ai/write-tools.server";
 import { MCP_RESOURCE } from "./auth";
 import { takeAllowance } from "./rate-limit.server";
@@ -86,7 +91,7 @@ export async function verifyAgentToken(token: string) {
 	return consent ? { userId: sub, clientId: azp } : null;
 }
 
-// one plain shape for all 25 (the SDK checks each call against the tool's schema before it runs)
+// one plain shape for all of Zad's tools (the SDK checks each call against the tool's schema before it runs)
 type AnyTool = {
 	name: string;
 	description: string;
@@ -149,8 +154,23 @@ function serverFor(user: AiContext["user"], today: string) {
 				"List the Zadaci workspaces you belong to, with their slugs and your role. Every other tool needs a workspace slug.",
 			annotations: { readOnlyHint: true },
 		},
-		async () =>
-			reply(await run(ctx(""), `query { workspaces { slug name role } }`)),
+		async () => {
+			const res = await run<{
+				workspaces: { slug: string; name: string; role: string }[];
+			}>(ctx(""), `query { workspaces { slug name role } }`);
+			return reply(
+				"error" in res
+					? res
+					: {
+							data: {
+								workspaces: res.data.workspaces.map((w) => ({
+									...w,
+									url: workspaceUrl(w.slug),
+								})),
+							},
+						},
+			);
+		},
 	);
 	for (const tool of TOOLS) {
 		const schema = tool.inputSchema as z.ZodObject<z.ZodRawShape>;
@@ -168,7 +188,149 @@ function serverFor(user: AiContext["user"], today: string) {
 				reply(await tool.execute?.(args, { context: ctx(String(workspace)) })),
 		);
 	}
+	registerInvoiceTools(server, ctx, reply);
 	return server;
+}
+
+// For Invloo (the invoicing app), once a business connects Zadaci there: the time to bill, and
+// noting the invoice on the work. MCP only; Zad doesn't invoice.
+const idArg = z.string().min(1).max(16);
+const dayArg = z
+	.string()
+	.regex(/^\d{4}-\d{2}-\d{2}$/)
+	.describe("YYYY-MM-DD, in your time zone, inclusive");
+const LINK_FIELDS = "number url status totalMinor currency taskIds updatedAt";
+
+function registerInvoiceTools(
+	server: McpServer,
+	ctx: (slug: string) => AiContext,
+	reply: (result: unknown) => {
+		content: { type: "text"; text: string }[];
+		isError: boolean;
+	},
+) {
+	server.registerTool(
+		"getTrackedTime",
+		{
+			description:
+				"The time logged on a project's tasks, per task, with a total: finished time entries only (running timers aren't counted). Optionally only some tasks, and only entries started between from and to.",
+			inputSchema: {
+				workspace: workspaceArg,
+				projectId: idArg,
+				taskIds: z.array(idArg).max(200).optional(),
+				from: dayArg.optional(),
+				to: dayArg.optional(),
+			},
+			annotations: { readOnlyHint: true },
+		},
+		async ({ workspace, projectId, taskIds, from, to }) => {
+			const res = await run<{
+				trackedTime: {
+					tasks: { taskId: string; title: string; seconds: number }[];
+					totalSeconds: number;
+				};
+			}>(
+				ctx(workspace),
+				`query($slug: String!, $p: ID!, $t: [ID!], $f: String, $to: String) {
+					trackedTime(slug: $slug, projectId: $p, taskIds: $t, from: $f, to: $to) {
+						tasks { taskId title seconds } totalSeconds } }`,
+				{ p: projectId, t: taskIds ?? null, f: from ?? null, to: to ?? null },
+			);
+			if ("error" in res) return reply(res);
+			const { tasks, totalSeconds } = res.data.trackedTime;
+			return reply({
+				tasks: tasks.map((t) => ({
+					taskId: t.taskId,
+					title: t.title,
+					url: taskUrl(workspace, projectId, t.taskId),
+					seconds: t.seconds,
+				})),
+				totalSeconds,
+			});
+		},
+	);
+	server.registerTool(
+		"linkInvoice",
+		{
+			description:
+				'Note an invoice made in Invloo on a project, and on some of its tasks, so they show "Invoiced: INV-0012" with a link to it. Sending the same invoice url again updates the link. Needs edit rights on the project.',
+			inputSchema: {
+				workspace: workspaceArg,
+				projectId: idArg,
+				taskIds: z
+					.array(idArg)
+					.max(200)
+					.optional()
+					.describe(
+						"tasks of this project it covers; leave out for the whole project",
+					),
+				invoice: z.object({
+					number: z.string().min(1).max(40).describe("e.g. INV-0012"),
+					url: z
+						.string()
+						.url()
+						.max(500)
+						.describe("the invoice's https page in Invloo"),
+					status: z.string().min(1).max(20).describe("e.g. draft, sent, paid"),
+					totalMinor: z
+						.number()
+						.int()
+						.min(0)
+						.describe("whole minor units (cents)"),
+					currency: z.string().length(3).describe("e.g. KES"),
+				}),
+			},
+			annotations: { readOnlyHint: false, idempotentHint: true },
+		},
+		async ({ workspace, projectId, taskIds, invoice }) => {
+			const res = await run<{ linkInvoice: Record<string, unknown> }>(
+				ctx(workspace),
+				`mutation($slug: String!, $p: ID!, $t: [ID!], $i: InvoiceLinkInput!) {
+					linkInvoice(slug: $slug, projectId: $p, taskIds: $t, invoice: $i) { ${LINK_FIELDS} } }`,
+				{ p: projectId, t: taskIds ?? null, i: invoice },
+			);
+			return reply(
+				"error" in res
+					? res
+					: {
+							linked: {
+								...res.data.linkInvoice,
+								projectUrl: projectUrl(workspace, projectId),
+							},
+						},
+			);
+		},
+	);
+	server.registerTool(
+		"unlinkInvoice",
+		{
+			description:
+				"Remove an Invloo invoice's link from a project and its tasks, by the invoice's url. Needs edit rights on the project.",
+			inputSchema: {
+				workspace: workspaceArg,
+				projectId: idArg,
+				url: z
+					.string()
+					.min(1)
+					.max(500)
+					.describe("the invoice url it was linked with"),
+			},
+			annotations: {
+				readOnlyHint: false,
+				destructiveHint: true,
+				idempotentHint: true,
+			},
+		},
+		async ({ workspace, projectId, url }) => {
+			const res = await run<{ unlinkInvoice: boolean }>(
+				ctx(workspace),
+				`mutation($slug: String!, $p: ID!, $u: String!) {
+					unlinkInvoice(slug: $slug, projectId: $p, url: $u) }`,
+				{ p: projectId, u: url },
+			);
+			return reply("error" in res ? res : { removed: res.data.unlinkInvoice });
+		},
+	);
 }
 
 const challenge = (status: number, error: string) =>

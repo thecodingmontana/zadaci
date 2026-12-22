@@ -524,3 +524,36 @@ export function PullRequests({ t }: Pick<TaskCtx, "t">) {
 		</View>
 	);
 }
+
+/** Invoices in Invloo made from this task's time (Invloo notes them over MCP). */
+export function Invoices({ t }: Pick<TaskCtx, "t">) {
+	const q = useQ();
+	if (!t.invoiceLinks?.length) return null;
+	return (
+		<View>
+			<SectionHead title="Invoices" />
+			{t.invoiceLinks.map((i) => (
+				<Pressable
+					key={i.url}
+					accessibilityRole="link"
+					onPress={() => void WebBrowser.openBrowserAsync(i.url)}
+					className="flex-row items-center gap-2 py-1.5"
+				>
+					<Icon name="solar:bill-list-linear" size={15} color={q.text2} />
+					<Text
+						numberOfLines={1}
+						className="flex-1 font-normal text-sm text-foreground"
+					>
+						Invoiced: {i.number}
+					</Text>
+					<Text
+						className="font-normal text-xs capitalize"
+						style={{ color: q.text3 }}
+					>
+						{i.status}
+					</Text>
+				</Pressable>
+			))}
+		</View>
+	);
+}

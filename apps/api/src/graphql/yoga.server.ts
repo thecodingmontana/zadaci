@@ -17,6 +17,10 @@ import { chatResolvers, chatTypeDefs } from "./chat.server";
 import { feedbackResolvers, feedbackTypeDefs } from "./feedback.server";
 import { githubResolvers, githubTypeDefs } from "./github.server";
 import { invlooResolvers, invlooTypeDefs } from "./invloo.server";
+import {
+	invoiceLinkResolvers,
+	invoiceLinkTypeDefs,
+} from "./invoice-links.server";
 import { membersResolvers, membersTypeDefs } from "./members.server";
 import { notesResolvers, notesTypeDefs } from "./notes.server";
 import {
@@ -72,6 +76,7 @@ export const schema = createSchema<GraphQLContext>({
 		chatTypeDefs,
 		githubTypeDefs,
 		invlooTypeDefs,
+		invoiceLinkTypeDefs,
 		feedbackTypeDefs,
 		sessionTypeDefs,
 	],
@@ -97,6 +102,7 @@ export const schema = createSchema<GraphQLContext>({
 		chatResolvers,
 		githubResolvers,
 		invlooResolvers,
+		invoiceLinkResolvers,
 		feedbackResolvers,
 		sessionResolvers,
 	],

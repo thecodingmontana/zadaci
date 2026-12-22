@@ -107,3 +107,36 @@ export const project_invoice_entry = pgTable(
 	},
 	(table) => [index("project_invoice_entry_invoice_idx").on(table.invoice_id)],
 );
+
+/**
+ * An invoice in Invloo linked to a project, and to some of its tasks: Invloo sends it over MCP
+ * (linkInvoice) when an invoice is made from the work, and the project and tasks show
+ * "Invoiced: INV-0012". Sending the same invoice (its url) again updates the link.
+ */
+export const invoice_link = pgTable(
+	"invoice_link",
+	{
+		id: varchar("id", { length: 16 })
+			.primaryKey()
+			.$defaultFn(() => generateNanoId()),
+		project_id: varchar("project_id", { length: 16 })
+			.notNull()
+			.references(() => project.id, { onDelete: "cascade" }),
+		/** the invoice's page in Invloo, and what identifies it */
+		url: text("url").notNull(),
+		number: text("number").notNull(),
+		status: text("status").notNull(),
+		total_minor: bigint("total_minor", { mode: "number" }).notNull(),
+		currency: varchar("currency", { length: 3 }).notNull(),
+		/** the project's tasks it covers; empty when it's for the project as a whole */
+		task_ids: varchar("task_ids", { length: 16 }).array().notNull().default([]),
+		linked_by: varchar("linked_by", { length: 16 }).references(() => user.id, {
+			onDelete: "set null",
+		}),
+		created_at: when("created_at").notNull().defaultNow(),
+		updated_at: when("updated_at").notNull().defaultNow(),
+	},
+	(table) => [
+		uniqueIndex("invoice_link_url_idx").on(table.project_id, table.url),
+	],
+);
