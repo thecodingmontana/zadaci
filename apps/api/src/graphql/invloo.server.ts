@@ -204,7 +204,7 @@ export const invlooResolvers = {
 		invlooWorkspaces: async (_: unknown, __: unknown, ctx: GraphQLContext) =>
 			invlooTool<{ slug: string; name: string; currency?: string }[]>(
 				await token(ctx),
-				"listWorkspaces",
+				"list_workspaces",
 				{},
 			),
 		invlooContacts: async (
@@ -214,7 +214,7 @@ export const invlooResolvers = {
 		) =>
 			invlooTool<{ id: string; name: string }[]>(
 				await token(ctx),
-				"listContacts",
+				"list_clients",
 				{
 					workspace: args.workspace,
 					...(args.query?.trim() && { query: args.query.trim() }),
@@ -355,18 +355,21 @@ export const invlooResolvers = {
 					.digest("hex");
 				const draft = await invlooTool<{ id: string; link: string }>(
 					bearer,
-					"createDraftInvoice",
+					"create_draft_invoice",
 					{
 						workspace: setup.workspace,
-						contactId: setup.contact_id,
-						currency: setup.currency,
-						lines: ready.lines,
+						client_id: setup.contact_id,
+						lines: ready.lines.map((l) => ({
+							description: l.description,
+							quantity: l.quantity,
+							unit_price_minor: l.unitPriceMinor,
+						})),
 						source: {
 							app: "zadaci",
 							url: `${ORIGIN}/w/${args.slug}/p/${project.id}`,
 							label: project.title,
 						},
-						idempotencyKey,
+						idempotency_key: idempotencyKey,
 					},
 				).catch((e: unknown) => {
 					audit("invloo.invoice.create", user.id, "failure", target);
@@ -460,9 +463,9 @@ function invoice(r: Row, ctx: GraphQLContext) {
 		if (!invlooReady()) return null;
 		const account = await invlooAccount(requireUser(ctx).id);
 		if (!account?.token) return null;
-		return invlooTool<Invoice>(account.token, "getInvoice", {
+		return invlooTool<Invoice>(account.token, "get_invoice", {
 			workspace: r.workspace,
-			invoiceId: r.invoice_id,
+			invoice_id: r.invoice_id,
 		}).catch(() => null);
 	})();
 	return r.seen;

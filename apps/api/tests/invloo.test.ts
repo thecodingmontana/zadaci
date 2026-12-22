@@ -61,46 +61,49 @@ function mcp(request: Request) {
 				content: [{ type: "text", text: JSON.stringify(answer(args)) }],
 			};
 		}) as never);
-	tool("listWorkspaces", {}, () => [
+	tool("list_workspaces", {}, () => [
 		{ slug: "acme", name: "Acme Ltd", currency: "KES" },
 	]);
 	tool(
-		"listContacts",
+		"list_clients",
 		{ workspace: z.string(), query: z.string().optional() },
 		() => [{ id: "c1", name: "Big Client" }],
 	);
 	tool(
-		"createDraftInvoice",
+		"create_draft_invoice",
 		{
 			workspace: z.string(),
-			contactId: z.string(),
-			currency: z.string(),
+			client_id: z.string(),
 			lines: z.array(
 				z.object({
 					description: z.string(),
 					quantity: z.number(),
-					unitPriceMinor: z.number().int(),
+					unit_price_minor: z.number().int(),
 				}),
 			),
 			source: z.object({ app: z.string(), url: z.string(), label: z.string() }),
-			idempotencyKey: z.string(),
+			idempotency_key: z.string(),
 		},
 		(args) => {
 			// Invloo's own refusal, as a tool error
 			if (refuse) throw new Error(refuse);
-			const id = drafts.get(args.idempotencyKey) ?? `inv_${drafts.size + 1}`;
-			drafts.set(args.idempotencyKey, id);
+			const id = drafts.get(args.idempotency_key) ?? `inv_${drafts.size + 1}`;
+			drafts.set(args.idempotency_key, id);
 			return { id, link: `${INVLOO}/i/${id}` };
 		},
 	);
-	tool("getInvoice", { workspace: z.string(), invoiceId: z.string() }, (a) => ({
-		number: "INV-0012",
-		status: "draft",
-		total: 450_000,
-		currency: "KES",
-		dueDate: null,
-		link: `${INVLOO}/i/${a.invoiceId}`,
-	}));
+	tool(
+		"get_invoice",
+		{ workspace: z.string(), invoice_id: z.string() },
+		(a) => ({
+			number: "INV-0012",
+			status: "draft",
+			total: 450_000,
+			currency: "KES",
+			dueDate: null,
+			link: `${INVLOO}/i/${a.invoice_id}`,
+		}),
+	);
 	const transport = new WebStandardStreamableHTTPServerTransport({
 		sessionIdGenerator: undefined,
 		enableJsonResponse: true,
@@ -356,22 +359,25 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 		hours: 1.5,
 	});
 	// one line per task, worked out on the server, linked back to the project, as a draft
-	const sent = seen.filter((s) => s.tool === "createDraftInvoice").at(-1)
-		?.args as { idempotencyKey: string };
-	assert.match(sent.idempotencyKey, /^[0-9a-f]{64}$/);
+	const sent = seen.filter((s) => s.tool === "create_draft_invoice").at(-1)
+		?.args as { idempotency_key: string };
+	assert.match(sent.idempotency_key, /^[0-9a-f]{64}$/);
 	assert.deepEqual(sent, {
 		workspace: "acme",
-		contactId: "c1",
-		currency: "KES",
+		client_id: "c1",
 		lines: [
-			{ description: "Design the logo", quantity: 1.5, unitPriceMinor: 300000 },
+			{
+				description: "Design the logo",
+				quantity: 1.5,
+				unit_price_minor: 300000,
+			},
 		],
 		source: {
 			app: "zadaci",
 			url: `http://localhost:3000/w/${slug}/p/${projectId}`,
 			label: ws.projects[0]?.title,
 		},
-		idempotencyKey: sent.idempotencyKey,
+		idempotency_key: sent.idempotency_key,
 	});
 
 	// billed time isn't offered again, and a second draft is refused, not billed twice
@@ -395,7 +401,7 @@ test("connect, invoice a project's tracked time as a draft, read its status, dis
 	);
 	assert.match((await make()).errors?.[0]?.message ?? "", /all in a draft/);
 	assert.equal(
-		seen.filter((s) => s.tool === "createDraftInvoice").length,
+		seen.filter((s) => s.tool === "create_draft_invoice").length,
 		2, // the refused one and the real one
 	);
 
@@ -522,7 +528,7 @@ test("one draft per click at a time, short tasks wait, big totals fit, renewals 
 	});
 
 	// two clicks at once: one draft, and the other finds nothing left
-	const before = seen.filter((x) => x.tool === "createDraftInvoice").length;
+	const before = seen.filter((x) => x.tool === "create_draft_invoice").length;
 	const make = () =>
 		gql(
 			owner,
@@ -540,7 +546,7 @@ test("one draft per click at a time, short tasks wait, big totals fit, renewals 
 		].sort(),
 	);
 	assert.equal(
-		seen.filter((x) => x.tool === "createDraftInvoice").length - before,
+		seen.filter((x) => x.tool === "create_draft_invoice").length - before,
 		1,
 	);
 	// the 10-second task made no line, so it isn't marked billed
