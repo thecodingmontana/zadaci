@@ -98,6 +98,8 @@ overrides:
   "@grpc/grpc-js": ">=1.13.6"
   # ... → @firebase/database → faye-websocket pins one with two high advisories (GHSA-mxfr-rg9v-vp3c)
   websocket-driver: ">=0.8.3"
+  # Expo's config plugins → xcode → simple-plist pins 3.x, which has a high advisory (GHSA-rwwr-mcmf-whxp)
+  plist: "^5.0.1"
   # one copy, so the chat client and our tool definitions share the same types
   "@tanstack/ai": "^1.13.1"
   # Firebase pins 1.9.1, which splits @tanstack/ai into two copies; the 1.x API is backward compatible
