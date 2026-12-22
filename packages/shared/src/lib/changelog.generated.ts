@@ -3,6 +3,12 @@ import type { Change } from "./changelog";
 
 export const CHANGES: Change[] = [
 	{
+		date: "2026-12-22",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Use Invloo's new tool names when billing time",
+	},
+	{
 		date: "2026-12-17",
 		kind: "fixed",
 		area: "everywhere",
@@ -1693,5 +1699,2090 @@ export const CHANGES: Change[] = [
 		area: "everywhere",
 		title:
 			"Two-way sync between a linked project's tasks and its repo's issues, through the GitHub App",
+	},
+	{
+		date: "2026-11-04",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"The repo list reloads when you come back to the tab, so repos you just gave the app show without a refresh",
+	},
+	{
+		date: "2026-11-04",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"List every repo, not just the first 100, so accounts with many repos can pick any of them",
+	},
+	{
+		date: "2026-11-04",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Expiring GitHub App sign-ins renew with their refresh token, so the repo list doesn't go empty after 8 hours",
+	},
+	{
+		date: "2026-11-01",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"An app installed on no repos yet says so, with Install and Check again, instead of an empty list",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Send feedback in the sidebar and command menu emails a bug, idea or anything else to support",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Archiving, deleting or restoring a project refreshes every task list, so its tasks leave Home at once",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Say maskedErrors outright, so an upgrade can't quietly show crash details to browsers",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A sign-in GitHub refuses asks you to reconnect, instead of showing no repos",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Every page and settings section, create actions, Ask Zad, Connect GitHub and AI agents; pages and sections come from nav.ts",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Yoga 6 works on the Node dev server again, and logs only problems, not every request",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Link private repos through the Zadaci GitHub App, whose one webhook brings their pull requests",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Drop drizzle-kit's removed strict option so the config type-checks",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Disconnecting an agent ends its refresh tokens too, so its app asks you to sign in again",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"The window names who merges complete tasks as and warns when they've left; failed completions are logged",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Crashes behind Zad, agents and GitHub are logged and read as a plain line, with no database details",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"The approval page shows where approving really sends you, not the website an app claims",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Returning from GitHub can't be pointed at another site with a backslash path",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Disconnecting GitHub unlinks your projects and removes their webhooks",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Disconnecting an app says what changes first; linked projects show their repo",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title: "Pick the repo from a shadcn combobox with search",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Connect your GitHub account once, then pick a repo and we add its webhook",
+	},
+	{
+		date: "2026-10-31",
+		kind: "fixed",
+		area: "everywhere",
+		title: "The connect window asks which repo, and its button waits for one",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title: "The project menu says Connect with GitHub",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title: "Connect with GitHub adds the repo's webhook for you",
+	},
+	{
+		date: "2026-10-31",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Link a repo from the project menu; tasks show their pull requests; copy a branch name",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Link a repo to a project; PRs that mention a task's key show on it and merging completes it",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Pick your agent (Claude, Claude Code, Codex, Cursor, VS Code, Gemini CLI) and copy its setup",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title: "The server tells agents its name, website and logo",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title: "Connected apps show their real logos and refresh without reloading",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title: "Copy the connect-an-agent command with one click",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"AI agents use Zadaci through /API/MCP as you, with your role; disconnect them in Settings; README, terms and privacy updated",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"AI agents sign in as you over OAuth (discovery, self-registration, consent page), the first step to a Zadaci MCP server",
+	},
+	{
+		date: "2026-10-30",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Edit puts your message back in the box, files, shares and mentions included, in threads too",
+	},
+	{
+		date: "2026-10-30",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A retried message isn't posted twice, and two people opening a DM at once get one",
+	},
+	{
+		date: "2026-10-30",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Checking AI keys is capped at 10 an hour per person",
+	},
+	{
+		date: "2026-10-30",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A message no model answered is refunded even when the panel is closed mid-try",
+	},
+	{
+		date: "2026-10-30",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Deleting tasks keeps everyone's stars, so Undo brings them back too",
+	},
+	{
+		date: "2026-10-30",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Moving a project up or down swaps it with the next one you can see, not a hidden private one",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"File blocks only accept files uploaded to our own Cloudinary under a note's folder",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"One person's failed reminders no longer lose their day or stop the run for everyone after them",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title: "A notification shows once after its task moves to another project",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Profile due dates are plain days, so they don't show a day early in the Americas",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Bulk assigning compares each task's whole set of assignees, so co-assigned tasks end up like a single edit",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A comment notifies every assignee of the task, not one of them at random",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"An approval answer that adds a new question counts against the daily limit",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"At most 5 sign-in links an hour per email address, sharing one counter helper with invite emails",
+	},
+	{
+		date: "2026-10-29",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"A busy chat refreshes everyone's channel list at most every 10 seconds, not once per message",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Emails and pushes wait in a queue per request and go out only for notifications whose change was saved",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A project's or task's chat can be listened to only by who can see the project, not whoever once opened it",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Sharing a project with someone already invited adds the project to their invite instead of a newer guest invite that took over",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A project's or task's own chat can't be deleted, since a deleted one could never be started again",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title: "Assignees show as avatars only, names on hover",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A project's and task's chat lists, mentions and notifies whoever is on the project now, not whoever opened it",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Pick several use cases, resume setup where you left off; pointer on the theme toggle and an active Terms/Privacy tab",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Chat channel joins were refused: the access check read the channel's topic column instead of the topic asked for",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Fetch the signed-in token before joining private channels, so live updates, presence and typing actually connect",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title: "The Chat button keeps its name on phones, where its label hides",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Open a project's or task's chat in a side panel from the project page or the task, and let a local server use private Realtime",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Every project and task can have its own chat, open to whoever can see the project",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Details and threads slide in and out, and the people in a conversation are a list with profiles and a menu",
+	},
+	{
+		date: "2026-10-29",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A DM's welcome and typing tell people apart by who they are, not their name",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title: "A Share button to send live task, project, note or bookmark cards",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Share tasks, projects, notes and bookmarks you can see; each reader's card follows their own access",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"See who's online, with counts in the header and dots on people, and mentions open the person's page",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Messages save in the order sent, and chat notifications open at their message from the Inbox, email or push",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"An @ list in the message box, mentions marked in messages, and your mentions stand out",
+	},
+	{
+		date: "2026-10-29",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"@mentions notify exactly the people picked, if they can see the conversation",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Messages show the moment you send them and files upload only then, the pinned bar takes you to its message, and your own DM is you (You)",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Pinned conversations, one pinned message shown under the header, menus to star, pin, mark read or delete, and placeholders only where data loads",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Attach files, paste or drop them, record voice notes, and see messages load",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Send files and voice notes, uploaded into the conversation's own folder",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Pick a channel's project or task from a list, and no tab bar under the chat on phones",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Sidebar with favourites, teams and everyone to message, threads, pins, a phone drawer, and earlier messages as you scroll",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Team channels that follow the team, notes to yourself, threads, pins and favourites",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Conversation list sits beside the chat, and Chat reopens where you left off",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title: "Teams section always shows, with an add button",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Conversations in their own sidebar, a details panel, and a roomier composer",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Everyone joins #general, and channels can be about a project or a task",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Chat page with channels, DMs, reactions, typing and who's here, live over Realtime",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"API for channels, DMs, messages, reactions and unread counts, with live nudges over Realtime",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Tables for channels, members and messages, and Realtime rules for chat topics",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Log a refused broadcast instead of failing silently",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Signed-in tokens and membership rules for private Realtime channels, behind REALTIME_PRIVATE",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A closed modal's empty wrapper no longer blocks taps, so modals reopen on phones without a refresh",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Go back to refreshing pages from the server on open; cache-only left phones stuck on loading skeletons",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"After a deploy, an open tab reloads instead of silently failing to open pages and modals; load Zad, the task panel, the emoji picker and live updates only when needed",
+	},
+	{
+		date: "2026-10-28",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Pages read from the cache and live updates keep them fresh, instead of refetching on every visit",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Closing an upload's toast cancels it; audio and files get a card and captions",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Loading skeletons for pictures, videos, embeds and audio, and shaped upload skeletons",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title: "The upload placeholder is a plain loading skeleton, no text",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title: "A loading placeholder in the page while a file uploads",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"One emoji picker (frimousse) for icons, reactions, comments and notes; callouts get kinds instead of an emoji",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"@mention teammates in a page, and they're notified if they can see it",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"No light strip around themed code blocks, and readable plain code in dark mode",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title: "A code block's colour theme brings its own background",
+	},
+	{
+		date: "2026-10-28",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Opening a page no longer saves it, and a tab skips live updates it caused, so the editor stops flickering",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Math, emoji by typing ':', table of contents, word count and smart punctuation",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Text and background colours; pages with colours, code themes and files now save",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title: "Paste or drop files to upload them, and File and Audio blocks",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Shiki colour themes per code block, and the code bar sits above the code on phones",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title: "Captions under images, videos and embeds",
+	},
+	{
+		date: "2026-10-28",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"A block toolbar to resize, align, move and delete media, and move blocks on phones",
+	},
+	{
+		date: "2026-10-27",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"A join page to accept or decline, and declining turns the invite down",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Announce a join so new members show up without a reload",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Refresh at most every 3 seconds however many change messages arrive",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title: "A resume is free only while the saved chat waits on an approval",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"One daily email budget per person across workspaces, resends and project invites",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Clear all lint warnings, including hooks after an early return on the project page",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Tap under a page to keep writing, and an add-block button on touch screens",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Turn on RLS and remove Supabase API access to app tables",
+	},
+	{
+		date: "2026-10-27",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Live updates through Supabase Realtime, so changes by you, teammates or Zad show on every open page without a reload",
+	},
+	{
+		date: "2026-10-27",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Zad's changes show everywhere as they happen, and pages refresh from the server when you open them",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Reply-to on every email and an unsubscribe header on notifications and digests, to stay out of spam",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Check an attachment's real size on the server and delete it from Cloudinary when it's over the limit",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Profile pictures only from our Cloudinary, generated avatars, Unsplash or Google",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Count rate limits in Postgres so the sign-in email limit holds across server instances",
+	},
+	{
+		date: "2026-10-27",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Every chat request counts toward the free daily limit, and the whole history is size-capped",
+	},
+	{
+		date: "2026-10-26",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Tighter sign-in buttons, Zad refreshes the app after each answer, account data moved into Profile settings",
+	},
+	{
+		date: "2026-10-25",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Sign in with an emailed link (single use, keeps two-step), email as its own step on sign-in; the assistant is now Zad and never mentions its model",
+	},
+	{
+		date: "2026-10-25",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Self-host Bricolage Grotesque and IBM Plex Mono instead of Google Fonts; the offline page uses them too",
+	},
+	{
+		date: "2026-10-25",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Offline page in the app's error style with the Zadaci logo, Terms of Service and Privacy Policy pages, sign-in links to them and a new-here note",
+	},
+	{
+		date: "2026-10-25",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Show the × on removable pictures and mention chips (icon name didn't exist)",
+	},
+	{
+		date: "2026-10-25",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Upload or choose (generated or Unsplash) profile and workspace pictures, compressed with sharp; remove with a corner ×; image 5 MB, video 20 MB limits",
+	},
+	{
+		date: "2026-10-25",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Download your data as JSON and delete your account (erases your identity, leaves workspaces, hand over shared ones first)",
+	},
+	{
+		date: "2026-10-25",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Bring your own key for Claude, ChatGPT, Gemini or OpenRouter, encrypted per person; 2 free messages a day without one; guided connect dialog in Settings",
+	},
+	{
+		date: "2026-10-24",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant can do what the user can (people, projects, notes, bookmarks, timers), stays on work topics; drawers close on outside click and slide out, modals ease out; docs and env updated",
+	},
+	{
+		date: "2026-10-24",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant in a side drawer with one saved chat and clear history, thinking steps with found items, clickable task/project/note lists, @mentions",
+	},
+	{
+		date: "2026-10-24",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Send notifications from assistant actions, brief pause for busy models, refund unanswered messages, back off failed model discovery, finish slow emails after the response",
+	},
+	{
+		date: "2026-10-23",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Board follows the chosen sort, deleting the open task closes the drawer, no-results state, same new-task defaults, description edits in activity, labelled timeline bars with due-only markers",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant milestone 6: per-person daily limit, 2000 character cap on the server, errors shown in the chat with retry",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant milestone 5: free models discovered and ranked, rotation with cooldowns in Postgres, account limit stop, model shown per message",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant milestone 4: chats saved in Postgres through TanStack AI persistence, saved-chat list, new chat and delete",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant milestone 3: write tools (create, update, tag, move, comment, note, bulk, delete) with approval for deletes and bulk changes, logged as via assistant",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant milestone 2: read-only tools (search, list tasks, list projects, get item) running as the signed-in user",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assistant milestone 1: streaming chat with OpenRouter for signed-in users, assistant page and Cmd+J",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Assign a task to several people; the picker selects many, cards and cells show everyone, each new assignee is notified",
+	},
+	{
+		date: "2026-10-23",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Time tracking: a timer per person in the task drawer, totals per task, forgotten timers capped at 12h",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Public link in project Share and the page menu, and a read-only public page for pages and boards",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Drawer closes after any link or menu action; unscheduled chips keep their names; calendar edges and active tab stay in view",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Public read-only links for pages and boards, honouring the workspace's public-links setting",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Tasks to CSV, pages to Markdown, and bookmark import from a browser export",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title: "Project cards and web link preview cards from the / menu",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title: "Save to Zadaci bookmarklet opens a small save window from any page",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Google Maps view, place and short links embed (short links are followed server-side, Google only)",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Pasting a task link in the Task picker picks that task",
+	},
+	{
+		date: "2026-10-22",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Index foreign keys that are cleared on delete (activity, notifications, collections)",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title: "Put tasks and bookmarks in a page as live cards from the / menu",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Cmd+K searches notes, bookmarks, task comments and descriptions, hiding private items; trigram indexes",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Due-today reminders and a one-time overdue alert, alongside due-tomorrow",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Comment on pages; only the author or full access resolves a comment",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Install from the account menu, offline page, service worker on every visit",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Log unexpected server errors and browser crashes to the server logs",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Use a mailto contact so push also starts on a local http site",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Planning gets its own violet colour instead of grey",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title: "The test message tells people where to look if it doesn't pop up",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"The service worker shows a notification even when a message isn't JSON",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Log why a push service refused a message; settings re-saves this device when opened",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title: "The push key is only handed to signed-in people",
+	},
+	{
+		date: "2026-10-22",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Push choices stay off and greyed out until push is turned on for this device",
+	},
+	{
+		date: "2026-10-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Web push on desktop and phone, turned on per device in Settings → Push; due-date reminders push too",
+	},
+	{
+		date: "2026-10-21",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Choose the morning hour for the digest and reminders; Automatic time zone uses the browser's zone",
+	},
+	{
+		date: "2026-10-21",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Hourly GitHub Action sends due-tomorrow inbox reminders and a weekday 8:00 email digest in each person's time zone",
+	},
+	{
+		date: "2026-10-21",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Email mentions, assignments and comments to people who turned them on; push settings say coming soon",
+	},
+	{
+		date: "2026-10-21",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Every tooltip uses the sidebar's tooltip component, drawn above the page so nothing clips it",
+	},
+	{
+		date: "2026-10-21",
+		kind: "fixed",
+		area: "app",
+		title:
+			"Board columns fill the phone screen and snap as you swipe; toolbars push content down instead of covering it",
+	},
+	{
+		date: "2026-10-21",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Select cards (checkbox, or Ctrl/⌘/Shift-click) and change or delete them in bulk",
+	},
+	{
+		date: "2026-10-21",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Undo deletes from the toast, and Ctrl/⌘+Z undoes your last task change",
+	},
+	{
+		date: "2026-10-19",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Pages you've visited open from cache and refresh in the background; comments and subtasks show the moment you add them",
+	},
+	{
+		date: "2026-10-19",
+		kind: "faster",
+		area: "everywhere",
+		title: "Run Vercel functions in Frankfurt, next to the database",
+	},
+	{
+		date: "2026-10-19",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Warn before completing a task with open subtasks, subtask counts update at once, typed **bold** formats, the board scrolls past the task panel, graphite reads in dark mode, quick add stays open, and undated tasks show in an Unscheduled tray",
+	},
+	{
+		date: "2026-10-19",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Onboarding needs a choice, accented URLs keep their letters, renames read old → new, bad project links say not found, no default project date, activity opens the task, and counts say 1 person",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Pages only offer what the viewer can do: new tasks, collections and teams, adding project members, and picking tasks for bulk edits",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Notes, Bookmarks and Collections sections, with who can add, archived bookmarks and each collection's sharing",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Notes and collections show as icons when collapsed; a collection's loading page no longer says Projects",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Admins set custom role permissions per workspace; the server, every page and the invite note follow them",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Notes and bookmarks rules in the roles table, a project access table, and tests that both match the server",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"An edit saves fields and collections in one transaction; permissions are worked out once per change",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Dropdowns open above dialogs; the bookmarks page loads with its own title",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title: "Collections show placeholder rows while they load",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Tags that differ only by case filter as one",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Deleting a collection keeps other people's private bookmarks",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Moves check only the collections that change, and only the author can unfile a bookmark",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title: "An open collection is the only highlighted item, not Bookmarks too",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Private bookmarks only their author sees; typed titles survive the link preview",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title: "Starred bookmarks on Favorites and a Go to Bookmarks command",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Bookmarks page with grid and list, filters, add and edit, collections in the sidebar",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"API for bookmarks and collections with sharing, moves, archive and stars",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title: "Safe link previews with title, description, image and type",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title: "Tables for bookmarks and collections",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Tasks added on My Tasks are assigned to you, so they stay on the page",
+	},
+	{
+		date: "2026-10-18",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Bulk edits run as a few set-based statements in one transaction, with the same feed lines, notices and repeats",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Deleted notes show not found, deleted projects go to Projects, deleted tasks go to Tasks",
+	},
+	{
+		date: "2026-10-18",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Project duplicate inserts tasks in bulk; team counts come with the team list; Unsplash ping only for download links",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Reactions toggle in one statement; dependencies replace atomically and can't form a loop",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"A repeating task hands its repeat to the next copy, so re-completing makes no duplicate",
+	},
+	{
+		date: "2026-10-18",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Notes sidebar skips page bodies; index activity by task and project",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Cap aliases, depth and cost per GraphQL request",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"One resend a minute, 100 new invites a day, and members can't revive member or admin invites",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Bulk edits check the assignee before changing anything and run in pool-sized batches",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Privacy and project changes need the right access; atomic save conflicts; autosave keeps failed edits",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Shiki-highlighted code blocks with a language picker, copy and wrap",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title: "Unsplash tab only shows when the server has a key",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Upload, link and Unsplash in every image picker (covers and image blocks)",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Images, YouTube, embeds (Vimeo, Loom, Figma, CodePen, Spotify, Maps), tables, callouts and toggles; / menu fits the screen",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Credits dialog padding and logos for the open-source stack",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Contact support, copy support email, source code on GitHub and credits",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Novel-style drag handle, loading placeholders for the page body and the notes sidebar",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Click the block handle for turn into, move up/down, duplicate and delete",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Cover reposition saves and cancels; phone top bar folds actions into the page menu",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Page covers from a gallery, an upload or a link, with reposition; no forced empty last line",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Block handle to add and drag blocks, private pages, stars and edited time in the top bar",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"/ menu for blocks, the page trail and actions in the top bar, no notes list page",
+	},
+	{
+		date: "2026-10-18",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Only the open page is highlighted in the sidebar, without a focus ring",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Notes sidebar tree, notes list and a Tiptap page editor that saves as you type",
+	},
+	{
+		date: "2026-10-18",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Pages that nest like Notion, with a checked editor body and comments on passages",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Exit setup always shows; theme toggle picks its icon in JS and confirms with a toast",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Toggle uses the house icon button; sign-in no longer claims two-step is required",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "Theme toggle on the homepage, sign-in and onboarding",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Two-step verification is optional; sign-in only asks when it's set up",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Sessions show browser logos; a stale sign-in asks to sign in again instead of an empty list",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Quick add closes at once with no toast; the card shows optimistically",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "Actions across the app show progress, then success or failure",
+	},
+	{
+		date: "2026-10-17",
+		kind: "faster",
+		area: "everywhere",
+		title: "Optimistic create, archive and delete; favorites update the cache",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Task actions show progress; the board composer closes once the task is on screen",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "A modal stays open while its action runs",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "Project menu actions show progress, then success or failure",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Access denied offers Back to projects like the reference",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "404 and 500 pages like the reference",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Workspace tab titles use the workspace name instead of the app name",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Attachment tiles with type badge open a preview window like the reference",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Og:url and twitter:url for every page",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Twitter title, description and image tags",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Descriptive landing h1 and crawlable sign-in pages so their noindex is seen",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Status in the project header is one pill like the reference",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Full-width task rows, grid stops at the last row, phone rules apply",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "Page and panel skeletons instead of loading text",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Add tasks from the Tasks page board, touch-visible card actions, centred full drawer",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "My tasks and archive counts in the sidebar",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Sidebar skeleton while a workspace loads; first click reuses the server's session check",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Inbox with categories, unread filter and a task preview to reply from",
+	},
+	{
+		date: "2026-10-17",
+		kind: "faster",
+		area: "everywhere",
+		title:
+			"Linear task enrichment and a bounded activity scan for project stats",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Match task lists, count overdue on the viewer's day, fix member due dates",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Check bulk access once and make delete and move all-or-nothing",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"No double repeats, assignees or star errors on simultaneous clicks; unique key for project copies",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Keep notifications to project viewers, strict upload URLs, edit right to duplicate",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Per-invite join links, admin-only workspace code, expired invites rejected",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Cap connections and add idle and connect timeouts",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Workspace overview with portfolio, status mix, workload and milestones",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "Archive page to restore or delete archived tasks and projects",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title: "Favorites page with starred projects and tasks",
+	},
+	{
+		date: "2026-10-17",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Workspace home with stats, my tasks, project progress, deadlines and activity",
+	},
+	{
+		date: "2026-10-17",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Give the cron jobs schema a .ts extension and add its migration",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title: "Saved views as project tabs",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title: "Workspace tasks, my tasks, calendar and timeline pages",
+	},
+	{
+		date: "2026-10-16",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Keep project tab pages full width",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title: "Files tab with project uploads, rename and delete",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title: "Table, calendar and timeline views and the new task modal",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Task drawer with description, subtasks, attachments, comments and activity",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title: "Board view with drag and drop between columns",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"List view with drag and drop, pickers, filters, sorting, grouping and bulk actions",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Task schema and API with subtasks, dependencies, comments, attachments and saved views",
+	},
+	{
+		date: "2026-10-16",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Show the selected label in dropdowns before they are opened",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Projects page, project page with overview and activity, create and edit projects",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title: "Share modal, private project lock and menu gated by project rights",
+	},
+	{
+		date: "2026-10-16",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Project sharing with private projects, per-person rights and project invites",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Gate the ui by permission and show one generated roles table",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Guest role, shared permission rules and server enforcement",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Teams pages and modal, member profiles, role submenu and invite team",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Team management, invite roles and teams applied on join, member cleanup on removal",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add member directory, invite resend and shared member controls",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Send workspace invites with resend and react email",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add workspace activity feed and notifications",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add meta, open graph, json-ld, icons, robots and sitemap",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title:
+			"Phone drawer layout, settings scrolling and overlays above the drawer",
+	},
+	{
+		date: "2026-10-15",
+		kind: "faster",
+		area: "everywhere",
+		title: "Load project favorites in the projects query",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Don't create duplicate pending invites",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Prevent duplicate workspace memberships on concurrent joins",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Respect member project-creation permission on duplicate",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Rotate invite code when a member is removed",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Disable google id-token sign-in so it can't skip 2fa",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Pick a random DiceBear avatar as the workspace icon",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "More space between nav items",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add guest and public link permissions, space nav items",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Widen the settings nav so labels fit",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Keep the account avatar round in the collapsed sidebar",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Use shadcn select and switch",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Show collapsed projects as plain icons",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Animate sidebar collapse and keep project icons visible",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Keep form fields and theme cards at readable widths",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add tooltips to the sidebar",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Use full content width",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add favorites, project menu and archive",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Keep icons visible in the collapsed sidebar",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port settings page with real preferences, members and security",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port reference sidebar, topbar and bottom nav",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add settings preferences, workspace admin and logo uploads",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port command palette, shortcuts and workspace search",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port reference design tokens, type scale and components",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Block removing the last second step",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add command menu, shortcuts and help menu",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Keep sidebar icons visible when collapsed",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add sidebar, topbar and mobile nav",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Ignore extension attributes during hydration",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Allow passkey as the second step",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Use get started style for buttons",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add passkey sign-in and remove auth background",
+	},
+	{
+		date: "2026-10-15",
+		kind: "fixed",
+		area: "everywhere",
+		title: "Hero hydration mismatch and add default 404 page",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add workspace setup wizard and invite links",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add graphql yoga server and apollo client",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port zadaci-old toast and drop sonner",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port hero with blueprint frame and multiplayer text",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Google sign-in with mandatory totp 2fa",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Add otp, 2fa and passkey plugins",
+	},
+	{
+		date: "2026-10-15",
+		kind: "new",
+		area: "everywhere",
+		title: "Port zadaci schema to drizzle rc",
 	},
 ];
