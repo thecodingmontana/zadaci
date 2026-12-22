@@ -8,7 +8,7 @@ catalog:
   "@apollo/client": "^4.3.11"
   "@better-auth/passkey": "1.7.18"
   "@t3-oss/env-core": "^0.13.11"
-  "@tanstack/ai": "^1.13.1"
+  "@tanstack/ai": "^1.15.0"
   "@types/node": "^24.19.5"
   "@types/react": "^19.2.0"
   "better-auth": "1.7.18"
@@ -101,7 +101,7 @@ overrides:
   # Expo's config plugins → xcode → simple-plist pins 3.x, which has a high advisory (GHSA-rwwr-mcmf-whxp)
   plist: "^5.0.1"
   # one copy, so the chat client and our tool definitions share the same types
-  "@tanstack/ai": "^1.13.1"
+  "@tanstack/ai": "^1.15.0"
   # Firebase pins 1.9.1, which splits @tanstack/ai into two copies; the 1.x API is backward compatible
   "@opentelemetry/api": "1.10.0"
 peerDependencyRules:
