@@ -8,7 +8,7 @@ import {
 	ID,
 } from "@zadaci/shared/lib/ai/approval-tools";
 import { type AiContext, run } from "./gql.server";
-import { patchTasks, textToDoc } from "./write-tools.server";
+import { textToDoc } from "./write-tools.server";
 
 // The rest of what a person can do in the app, as assistant tools: people, projects, notes,
 // bookmarks, timers. Each one is a GraphQL call made as the signed-in person, so the app's own
@@ -34,56 +34,6 @@ export const listMembers = toolDefinition({
 	return { members: res.data.workspace?.members ?? [] };
 });
 
-export const assignTasks = toolDefinition({
-	name: "assignTasks",
-	description:
-		"Set who is assigned to up to 3 tasks (replaces the current people). Get member ids from listMembers; an empty list unassigns.",
-	inputSchema: z.object({
-		taskIds: z.array(ID).min(1).max(3),
-		memberIds: z.array(ID).max(20),
-	}),
-}).server<AiContext>(async ({ taskIds, memberIds }, { context }) =>
-	patchTasks(context, taskIds, { assigneeIds: memberIds }),
-);
-
-export const addSubtask = toolDefinition({
-	name: "addSubtask",
-	description: "Add a subtask under an existing task.",
-	inputSchema: z.object({
-		parentTaskId: ID,
-		title: z.string().min(1).max(200),
-		dueDate: DAY.optional(),
-	}),
-}).server<AiContext>(async ({ parentTaskId, title, dueDate }, { context }) => {
-	const parent = await run<{
-		workspace: { task: { projectId: string } | null } | null;
-	}>(
-		context,
-		`query($slug: String!, $id: ID!) { workspace(slug: $slug) { task(id: $id) { projectId } } }`,
-		{ id: parentTaskId },
-	);
-	if ("error" in parent) return { error: parent.error };
-	const projectId = parent.data.workspace?.task?.projectId;
-	if (!projectId) return { error: "No task with that id, or you can't see it" };
-	const res = await run<{
-		createTask: { id: string; key: string; name: string };
-	}>(
-		context,
-		`mutation($slug: String!, $input: TaskInput!) { createTask(slug: $slug, input: $input) { id key name } }`,
-		{
-			input: {
-				projectId,
-				parentId: parentTaskId,
-				title,
-				...(dueDate && { dueDate }),
-			},
-		},
-	);
-	return "error" in res
-		? { error: res.error }
-		: { created: res.data.createTask };
-});
-
 export const restoreTasks = toolDefinition({
 	name: "restoreTasks",
 	description: "Bring back tasks that were deleted (undo a delete).",
@@ -99,45 +49,30 @@ export const restoreTasks = toolDefinition({
 		: { restored: res.data.restoreTasks };
 });
 
-export const duplicateTask = toolDefinition({
-	name: "duplicateTask",
-	description: "Make a copy of a task in the same project.",
+export const startTimer = toolDefinition({
+	name: "startTimer",
+	description:
+		"Start the time tracker on a task (stops one already running). The time is added to the task when stopped.",
 	inputSchema: z.object({ taskId: ID }),
 }).server<AiContext>(async ({ taskId }, { context }) => {
-	const res = await run<{
-		duplicateTask: { id: string; key: string; name: string };
-	}>(
+	const res = await run(
 		context,
-		`mutation($slug: String!, $id: ID!) { duplicateTask(slug: $slug, id: $id) { id key name } }`,
-		{ id: taskId },
+		`mutation($slug: String!, $t: ID!) { startTimer(slug: $slug, taskId: $t) }`,
+		{ t: taskId },
 	);
-	return "error" in res
-		? { error: res.error }
-		: { created: res.data.duplicateTask };
+	return "error" in res ? { error: res.error } : { started: true };
 });
 
-export const timer = toolDefinition({
-	name: "timer",
-	description:
-		"Start the time tracker on a task, or stop the running one (time is added to the task).",
-	inputSchema: z.object({
-		action: z.enum(["start", "stop"]),
-		taskId: ID.optional().describe("needed to start"),
-	}),
-}).server<AiContext>(async ({ action, taskId }, { context }) => {
-	if (action === "start" && !taskId) return { error: "Say which task to time" };
-	const res =
-		action === "start"
-			? await run(
-					context,
-					`mutation($slug: String!, $t: ID!) { startTimer(slug: $slug, taskId: $t) }`,
-					{ t: taskId },
-				)
-			: await run(
-					context,
-					`mutation($slug: String!) { stopTimer(slug: $slug) }`,
-				);
-	return "error" in res ? { error: res.error } : { ok: true, action };
+export const stopTimer = toolDefinition({
+	name: "stopTimer",
+	description: "Stop your running time tracker; its time is added to the task.",
+	inputSchema: z.object({}),
+}).server<AiContext>(async (_input, { context }) => {
+	const res = await run(
+		context,
+		`mutation($slug: String!) { stopTimer(slug: $slug) }`,
+	);
+	return "error" in res ? { error: res.error } : { stopped: true };
 });
 
 type ProjectRow = { id: string; title: string };
@@ -269,19 +204,6 @@ export const editNote = toolDefinition({
 		: { notes: [res.data.updateNote] };
 });
 
-export const commentOnNote = toolDefinition({
-	name: "commentOnNote",
-	description: "Add a comment to a note page, written as the user.",
-	inputSchema: z.object({ noteId: ID, text: z.string().min(1).max(2000) }),
-}).server<AiContext>(async ({ noteId, text }, { context }) => {
-	const res = await run(
-		context,
-		`mutation($slug: String!, $n: ID!, $x: String!) { addNoteComment(slug: $slug, noteId: $n, text: $x) { id } }`,
-		{ n: noteId, x: text },
-	);
-	return "error" in res ? { error: res.error } : { commented: true };
-});
-
 export const saveBookmark = toolDefinition({
 	name: "saveBookmark",
 	description: "Save a link as a bookmark.",
@@ -303,16 +225,13 @@ export const saveBookmark = toolDefinition({
 
 export const MORE_TOOLS = [
 	listMembers,
-	assignTasks,
-	addSubtask,
 	restoreTasks,
-	duplicateTask,
-	timer,
+	startTimer,
+	stopTimer,
 	createProject,
 	updateProject,
 	archiveProject,
 	addMilestone,
 	editNote,
-	commentOnNote,
 	saveBookmark,
 ];

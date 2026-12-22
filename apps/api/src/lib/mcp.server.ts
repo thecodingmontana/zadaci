@@ -16,6 +16,7 @@ import {
 import { WRITE_TOOLS } from "./ai/write-tools.server";
 import { MCP_RESOURCE } from "./auth";
 import { takeAllowance } from "./rate-limit.server";
+import { requestLog } from "../evlog";
 
 // Zadaci as an MCP server: an AI agent (Claude Code, Cursor, Codex…) that signed in as a person
 // over OAuth uses Zad's own tools, as that person, with their role in each workspace. Every
@@ -33,9 +34,23 @@ What it has:
 - Tasks with subtasks, assignees, priorities, labels, due and start dates, estimates, dependencies, repeating tasks, comments with @mentions and reactions, attachments, favorites, bulk edits and time tracking.
 - My Tasks, Inbox and Notifications, a workspace activity feed, reminders, a morning email digest and web push.
 - Notes (Notion-style pages with blocks, embeds and covers), Bookmarks (links filed in collections) and team Chat (channels, direct messages, threads, project and task chats).
-- Zad, the built-in assistant; and this MCP server, so outside AI agents can work in Zadaci too.
+- Zad, the built-in assistant; and this MCP server, so outside AI agents can work in Zadaci too.`;
 
-How to work here: you act as the signed-in person, with exactly their role in each workspace (you can't do anything they can't). Start with listWorkspaces to get a workspace slug; every other tool takes it as "workspace". Use listProjects and searchItems to find ids before changing anything. Your changes are the person's own and show up live for their team.`;
+/** The server's instructions, naming only what this connection lists. */
+function instructions(scope: {
+	readOnly: boolean;
+	toolsets: Set<string> | null;
+}) {
+	const how = scope.readOnly
+		? "This connection is read-only: you can look things up, not change them."
+		: "Use listProjects and searchItems to find ids before changing anything. Your changes are the person's own and show up live for their team.";
+	const sets = scope.toolsets
+		? ` Tool groups here: ${[...scope.toolsets].join(", ")}.`
+		: "";
+	return `${ABOUT}
+
+How to work here: you act as the signed-in person, with exactly their role in each workspace (you can't do anything they can't). Start with listWorkspaces to get a workspace slug; every other tool takes it as "workspace". ${how}${sets}`;
+}
 const CALLS_PER_MINUTE = 120;
 const b64 = (s: string) => Buffer.from(s, "base64url");
 
@@ -96,7 +111,6 @@ type AnyTool = {
 	name: string;
 	description: string;
 	inputSchema?: unknown;
-	needsApproval?: unknown;
 	execute?: (args: unknown, options: { context: AiContext }) => unknown;
 };
 const TOOLS = [
@@ -104,15 +118,95 @@ const TOOLS = [
 	...WRITE_TOOLS,
 	...MORE_TOOLS,
 ] as unknown as AnyTool[];
-const READ_ONLY = new Set([...READ_TOOLS.map((t) => t.name), "listMembers"]);
+const READ_ONLY = new Set([
+	...READ_TOOLS.map((t) => t.name),
+	"listMembers",
+	"listWorkspaces",
+	"getTrackedTime",
+]);
+// hard to undo; archiving and bulk edits can be reversed in the app, so they aren't
+const DESTRUCTIVE = new Set(["deleteTasks", "unlinkInvoice"]);
+const IDEMPOTENT = new Set(["linkInvoice", "unlinkInvoice", "stopTimer"]);
+// the reads every connection gets; the rest come in groups a client can narrow to (?toolsets=)
+const CORE = new Set([
+	"listWorkspaces",
+	"listProjects",
+	"listMembers",
+	"listTasks",
+	"searchItems",
+	"getItem",
+]);
+export const TOOLSETS: Record<string, string[]> = {
+	tasks: [
+		"createTask",
+		"updateTask",
+		"bulkUpdateTasks",
+		"deleteTasks",
+		"restoreTasks",
+		"startTimer",
+		"stopTimer",
+		"addComment",
+	],
+	projects: [
+		"createProject",
+		"updateProject",
+		"archiveProject",
+		"addMilestone",
+	],
+	notes: ["createNote", "editNote", "addComment", "saveBookmark"],
+	billing: ["getTrackedTime", "linkInvoice", "unlinkInvoice"],
+};
+type Scope = { readOnly: boolean; toolsets: Set<string> | null };
+const listed = (name: string, scope: Scope) =>
+	(!scope.readOnly || READ_ONLY.has(name)) &&
+	(!scope.toolsets ||
+		CORE.has(name) ||
+		[...scope.toolsets].some((t) => TOOLSETS[t]?.includes(name)));
+const annotations = (name: string) => ({
+	readOnlyHint: READ_ONLY.has(name),
+	...(!READ_ONLY.has(name) && { destructiveHint: DESTRUCTIVE.has(name) }),
+	...(IDEMPOTENT.has(name) && { idempotentHint: true }),
+	// everything stays inside Zadaci
+	openWorldHint: false,
+});
+// one answer can't flood the agent's context (lists are capped too; this is the backstop)
+const MAX_REPLY = 60_000;
 const workspaceArg = z
 	.string()
 	.min(1)
 	.max(64)
 	.describe("the workspace's slug, from listWorkspaces");
 
+type Reply = { content: { type: "text"; text: string }[]; isError: boolean };
+const reply = (result: unknown): Reply => {
+	const text = JSON.stringify(result);
+	const big = text.length > MAX_REPLY;
+	return {
+		content: [
+			{
+				type: "text",
+				text: big
+					? JSON.stringify({
+							error:
+								"That answer is too big. Narrow it: a project, fewer ids or a limit.",
+						})
+					: text,
+			},
+		],
+		isError:
+			big || !!(result && typeof result === "object" && "error" in result),
+	};
+};
+type Add = (
+	name: string,
+	description: string,
+	shape: z.ZodRawShape,
+	// oxlint-disable-next-line typescript/no-explicit-any -- the schema above types these
+	handler: (args: any) => Promise<Reply>,
+) => void;
+
 /** One MCP server for this person's request (stateless: Vercel functions keep no sessions). */
-function serverFor(user: AiContext["user"], today: string) {
+function serverFor(user: AiContext["user"], today: string, scope: Scope) {
 	const server = new McpServer(
 		{
 			name: "zadaci",
@@ -133,7 +227,7 @@ function serverFor(user: AiContext["user"], today: string) {
 				},
 			],
 		},
-		{ instructions: ABOUT },
+		{ instructions: instructions(scope) },
 	);
 	const ctx = (slug: string): AiContext => ({
 		user,
@@ -142,18 +236,28 @@ function serverFor(user: AiContext["user"], today: string) {
 		edited: new Set(),
 		asYou: true,
 	});
-	const reply = (result: unknown) => ({
-		content: [{ type: "text" as const, text: JSON.stringify(result) }],
-		isError: !!(result && typeof result === "object" && "error" in result),
-	});
+	// registers a tool only if this connection lists it; its schema refuses unknown keys
+	const add: Add = (name, description, shape, handler) => {
+		if (!listed(name, scope)) return;
+		server.registerTool(
+			name,
+			{
+				description,
+				inputSchema: z.object(shape).strict(),
+				annotations: annotations(name),
+			},
+			async (args: Record<string, unknown>) => {
+				// which tools agents use, for the logs (never the arguments)
+				requestLog()?.set?.({ mcp: { tool: name } });
+				return handler(args);
+			},
+		);
+	};
 
-	server.registerTool(
+	add(
 		"listWorkspaces",
-		{
-			description:
-				"List the Zadaci workspaces you belong to, with their slugs and your role. Every other tool needs a workspace slug.",
-			annotations: { readOnlyHint: true },
-		},
+		"List the Zadaci workspaces you belong to, with their slugs, your role and links. Every other tool needs a workspace slug.",
+		{},
 		async () => {
 			const res = await run<{
 				workspaces: { slug: string; name: string; role: string }[];
@@ -172,23 +276,18 @@ function serverFor(user: AiContext["user"], today: string) {
 			);
 		},
 	);
-	for (const tool of TOOLS) {
-		const schema = tool.inputSchema as z.ZodObject<z.ZodRawShape>;
-		server.registerTool(
+	for (const tool of TOOLS)
+		add(
 			tool.name,
+			tool.description,
 			{
-				description: tool.description,
-				inputSchema: schema.extend({ workspace: workspaceArg }),
-				annotations: READ_ONLY.has(tool.name)
-					? { readOnlyHint: true }
-					: // the ones Zad asks about first: the agent's app asks you instead
-						{ readOnlyHint: false, destructiveHint: !!tool.needsApproval },
+				...(tool.inputSchema as z.ZodObject<z.ZodRawShape>).shape,
+				workspace: workspaceArg,
 			},
-			async ({ workspace, ...args }) =>
-				reply(await tool.execute?.(args, { context: ctx(String(workspace)) })),
+			async ({ workspace, ...args }: { workspace: string }) =>
+				reply(await tool.execute?.(args, { context: ctx(workspace) })),
 		);
-	}
-	registerInvoiceTools(server, ctx, reply);
+	invoiceTools(add, ctx);
 	return server;
 }
 
@@ -201,29 +300,30 @@ const dayArg = z
 	.describe("YYYY-MM-DD, in your time zone, inclusive");
 const LINK_FIELDS = "number url status totalMinor currency taskIds updatedAt";
 
-function registerInvoiceTools(
-	server: McpServer,
-	ctx: (slug: string) => AiContext,
-	reply: (result: unknown) => {
-		content: { type: "text"; text: string }[];
-		isError: boolean;
-	},
-) {
-	server.registerTool(
+function invoiceTools(add: Add, ctx: (slug: string) => AiContext) {
+	add(
 		"getTrackedTime",
+		"Logged time on a project's tasks, per task with a total, to bill. Finished entries only; from/to filter by the day an entry started.",
 		{
-			description:
-				"The time logged on a project's tasks, per task, with a total: finished time entries only (running timers aren't counted). Optionally only some tasks, and only entries started between from and to.",
-			inputSchema: {
-				workspace: workspaceArg,
-				projectId: idArg,
-				taskIds: z.array(idArg).max(200).optional(),
-				from: dayArg.optional(),
-				to: dayArg.optional(),
-			},
-			annotations: { readOnlyHint: true },
+			workspace: workspaceArg,
+			projectId: idArg,
+			taskIds: z.array(idArg).max(200).optional(),
+			from: dayArg.optional(),
+			to: dayArg.optional(),
 		},
-		async ({ workspace, projectId, taskIds, from, to }) => {
+		async ({
+			workspace,
+			projectId,
+			taskIds,
+			from,
+			to,
+		}: {
+			workspace: string;
+			projectId: string;
+			taskIds?: string[];
+			from?: string;
+			to?: string;
+		}) => {
 			const res = await run<{
 				trackedTime: {
 					tasks: { taskId: string; title: string; seconds: number }[];
@@ -249,22 +349,21 @@ function registerInvoiceTools(
 			});
 		},
 	);
-	server.registerTool(
+	add(
 		"linkInvoice",
+		'Show an Invloo invoice on a project (and some of its tasks) as "Invoiced: INV-0012" with a link. The same url again updates it. Needs edit rights.',
 		{
-			description:
-				'Note an invoice made in Invloo on a project, and on some of its tasks, so they show "Invoiced: INV-0012" with a link to it. Sending the same invoice url again updates the link. Needs edit rights on the project.',
-			inputSchema: {
-				workspace: workspaceArg,
-				projectId: idArg,
-				taskIds: z
-					.array(idArg)
-					.max(200)
-					.optional()
-					.describe(
-						"tasks of this project it covers; leave out for the whole project",
-					),
-				invoice: z.object({
+			workspace: workspaceArg,
+			projectId: idArg,
+			taskIds: z
+				.array(idArg)
+				.max(200)
+				.optional()
+				.describe(
+					"tasks of this project it covers; leave out for the whole project",
+				),
+			invoice: z
+				.object({
 					number: z.string().min(1).max(40).describe("e.g. INV-0012"),
 					url: z
 						.string()
@@ -278,11 +377,20 @@ function registerInvoiceTools(
 						.min(0)
 						.describe("whole minor units (cents)"),
 					currency: z.string().length(3).describe("e.g. KES"),
-				}),
-			},
-			annotations: { readOnlyHint: false, idempotentHint: true },
+				})
+				.strict(),
 		},
-		async ({ workspace, projectId, taskIds, invoice }) => {
+		async ({
+			workspace,
+			projectId,
+			taskIds,
+			invoice,
+		}: {
+			workspace: string;
+			projectId: string;
+			taskIds?: string[];
+			invoice: Record<string, unknown>;
+		}) => {
 			const res = await run<{ linkInvoice: Record<string, unknown> }>(
 				ctx(workspace),
 				`mutation($slug: String!, $p: ID!, $t: [ID!], $i: InvoiceLinkInput!) {
@@ -301,27 +409,23 @@ function registerInvoiceTools(
 			);
 		},
 	);
-	server.registerTool(
+	add(
 		"unlinkInvoice",
+		"Take an Invloo invoice's link off a project and its tasks, by the url it was linked with. Needs edit rights.",
 		{
-			description:
-				"Remove an Invloo invoice's link from a project and its tasks, by the invoice's url. Needs edit rights on the project.",
-			inputSchema: {
-				workspace: workspaceArg,
-				projectId: idArg,
-				url: z
-					.string()
-					.min(1)
-					.max(500)
-					.describe("the invoice url it was linked with"),
-			},
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: true,
-			},
+			workspace: workspaceArg,
+			projectId: idArg,
+			url: z.string().min(1).max(500),
 		},
-		async ({ workspace, projectId, url }) => {
+		async ({
+			workspace,
+			projectId,
+			url,
+		}: {
+			workspace: string;
+			projectId: string;
+			url: string;
+		}) => {
 			const res = await run<{ unlinkInvoice: boolean }>(
 				ctx(workspace),
 				`mutation($slug: String!, $p: ID!, $u: String!) {
@@ -350,6 +454,25 @@ export async function mcpResponse(request: Request) {
 		?.match(/^Bearer (.+)$/i)?.[1];
 	const who = token ? await verifyAgentToken(token) : null;
 	if (!who) return challenge(401, "Sign in to Zadaci first");
+	// opt-in narrowing: ?read_only=true lists only reads, ?toolsets=tasks,billing only those groups
+	const query = new URL(request.url).searchParams;
+	const sets = query
+		.get("toolsets")
+		?.split(",")
+		.map((t) => t.trim())
+		.filter(Boolean);
+	const unknown = sets?.filter((t) => !TOOLSETS[t]);
+	if (unknown?.length)
+		return Response.json(
+			{
+				error: `Unknown toolset ${unknown.join(", ")}. Toolsets: ${Object.keys(TOOLSETS).join(", ")}`,
+			},
+			{ status: 400 },
+		);
+	const scope = {
+		readOnly: query.get("read_only") === "true",
+		toolsets: sets?.length ? new Set(sets) : null,
+	};
 	// the allowance, the person and their day in one round trip (the reads cost nothing if refused)
 	const [allowed, [user], clock] = await Promise.all([
 		takeAllowance(`mcp:${who.userId}`, 1, CALLS_PER_MINUTE, 60_000),
@@ -366,7 +489,7 @@ export async function mcpResponse(request: Request) {
 	if (!allowed)
 		return challenge(429, "Too many requests. Slow down for a minute.");
 	if (!user) return challenge(401, "That account is gone");
-	const server = serverFor(user, clock.today);
+	const server = serverFor(user, clock.today, scope);
 	const transport = new WebStandardStreamableHTTPServerTransport({
 		sessionIdGenerator: undefined,
 		enableJsonResponse: true,

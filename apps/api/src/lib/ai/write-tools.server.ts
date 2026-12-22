@@ -127,10 +127,17 @@ export async function patchTasks(
 export const createTask = toolDefinition({
 	name: "createTask",
 	description:
-		"Create a task in a project. Get the project id from listProjects first.",
+		"Create a task in a project (ids from listProjects), a subtask (parentId), or a copy of a task (copyOf, which ignores the other fields).",
 	inputSchema: z.object({
-		title: z.string().min(1).max(200),
-		projectId: ID,
+		title: z
+			.string()
+			.min(1)
+			.max(200)
+			.optional()
+			.describe("needed unless copyOf"),
+		projectId: ID.optional().describe("needed unless parentId or copyOf"),
+		parentId: ID.optional().describe("make it a subtask of this task"),
+		copyOf: ID.optional().describe("copy this task in its own project"),
 		dueDate: DAY.optional(),
 		priority: PRIORITY.optional(),
 		tags: z
@@ -152,6 +159,35 @@ export const createTask = toolDefinition({
 			.describe("assign it to the user (default true)"),
 	}),
 }).server<AiContext>(async (input, { context }) => {
+	if (input.copyOf) {
+		const res = await run<{
+			duplicateTask: { id: string; key: string; name: string };
+		}>(
+			context,
+			`mutation($slug: String!, $id: ID!) { duplicateTask(slug: $slug, id: $id) { id key name } }`,
+			{ id: input.copyOf },
+		);
+		return "error" in res
+			? { error: res.error }
+			: { created: res.data.duplicateTask };
+	}
+	if (!input.title) return { error: "Give the task a title" };
+	let projectId = input.projectId;
+	if (input.parentId) {
+		// a subtask lives in its parent's project
+		const parent = await run<{
+			workspace: { task: { projectId: string } | null } | null;
+		}>(
+			context,
+			`query($slug: String!, $id: ID!) { workspace(slug: $slug) { task(id: $id) { projectId } } }`,
+			{ id: input.parentId },
+		);
+		if ("error" in parent) return { error: parent.error };
+		projectId = parent.data.workspace?.task?.projectId;
+		if (!projectId)
+			return { error: "No parent task with that id, or you can't see it" };
+	}
+	if (!projectId) return { error: "Say which project (projectId)" };
 	const tags = await tagIds(context, input.tags);
 	if ("error" in tags) return { error: tags.error };
 	const me = input.assignToMe === false ? null : await myMemberId(context);
@@ -167,7 +203,8 @@ export const createTask = toolDefinition({
 		`mutation($slug: String!, $input: TaskInput!) { createTask(slug: $slug, input: $input) { id key name } }`,
 		{
 			input: {
-				projectId: input.projectId,
+				projectId,
+				...(input.parentId && { parentId: input.parentId }),
 				title: input.title,
 				...(input.dueDate && { dueDate: input.dueDate }),
 				...(input.priority && { priority: input.priority }),
@@ -184,7 +221,7 @@ export const createTask = toolDefinition({
 export const updateTask = toolDefinition({
 	name: "updateTask",
 	description:
-		"Change up to 3 tasks: status, priority, due date, title, tags. For more than 3 tasks use bulkUpdateTasks.",
+		"Change 1 to 3 tasks: title, status, priority, due date, tags, assignees, or move them to another project. For more than 3 tasks use bulkUpdateTasks.",
 	inputSchema: z.object({
 		taskIds: z.array(ID).min(1).max(3),
 		title: z
@@ -194,6 +231,9 @@ export const updateTask = toolDefinition({
 			.optional()
 			.describe("only with a single task"),
 		removeTags: z.array(z.string()).max(5).optional(),
+		projectId: ID.optional().describe(
+			"move them to this project (listProjects)",
+		),
 		...TASK_CHANGES,
 	}),
 }).server<AiContext>(async (input, { context }) => {
@@ -211,23 +251,12 @@ export const updateTask = toolDefinition({
 			...(input.status && { status: input.status }),
 			...(input.priority && { priority: input.priority }),
 			...(input.dueDate !== undefined && { dueDate: input.dueDate }),
+			...(input.assigneeIds && { assigneeIds: input.assigneeIds }),
+			...(input.projectId && { projectId: input.projectId }),
 		},
 		add.ids,
 		remove.ids,
 	);
-});
-
-export const addTag = toolDefinition({
-	name: "addTag",
-	description: "Add a tag to up to 3 tasks.",
-	inputSchema: z.object({
-		taskIds: z.array(ID).min(1).max(3),
-		tag: z.string().min(1).max(40).describe(`one of: ${TAG_LIST}`),
-	}),
-}).server<AiContext>(async ({ taskIds, tag }, { context }) => {
-	const ids = await tagIds(context, [tag]);
-	if ("error" in ids) return { error: ids.error };
-	return patchTasks(context, taskIds, {}, ids.ids);
 });
 
 export const bulkUpdateTasks = bulkUpdateTasksTool.server<AiContext>(
@@ -241,6 +270,7 @@ export const bulkUpdateTasks = bulkUpdateTasksTool.server<AiContext>(
 				...(input.status && { status: input.status }),
 				...(input.priority && { priority: input.priority }),
 				...(input.dueDate !== undefined && { dueDate: input.dueDate }),
+				...(input.assigneeIds && { assigneeIds: input.assigneeIds }),
 			},
 			add.ids,
 			[],
@@ -249,25 +279,28 @@ export const bulkUpdateTasks = bulkUpdateTasksTool.server<AiContext>(
 	},
 );
 
-export const moveTask = toolDefinition({
-	name: "moveTask",
-	description:
-		"Move one task to another project. Get project ids from listProjects.",
-	inputSchema: z.object({ taskId: ID, projectId: ID }),
-}).server<AiContext>(async ({ taskId, projectId }, { context }) =>
-	patchTasks(context, [taskId], { projectId }),
-);
-
 export const addComment = toolDefinition({
 	name: "addComment",
-	description: "Add a comment to a task, written as the user.",
-	inputSchema: z.object({ taskId: ID, text: z.string().min(1).max(2000) }),
-}).server<AiContext>(async ({ taskId, text }, { context }) => {
-	const res = await run(
-		context,
-		`mutation($slug: String!, $t: ID!, $x: String!) { addComment(slug: $slug, taskId: $t, text: $x) { id } }`,
-		{ t: taskId, x: text },
-	);
+	description:
+		"Comment on a task (taskId) or a note page (noteId), written as the user. Give exactly one of the two.",
+	inputSchema: z.object({
+		taskId: ID.optional(),
+		noteId: ID.optional(),
+		text: z.string().min(1).max(2000),
+	}),
+}).server<AiContext>(async ({ taskId, noteId, text }, { context }) => {
+	if (!taskId === !noteId) return { error: "Give a taskId or a noteId" };
+	const res = taskId
+		? await run(
+				context,
+				`mutation($slug: String!, $t: ID!, $x: String!) { addComment(slug: $slug, taskId: $t, text: $x) { id } }`,
+				{ t: taskId, x: text },
+			)
+		: await run(
+				context,
+				`mutation($slug: String!, $n: ID!, $x: String!) { addNoteComment(slug: $slug, noteId: $n, text: $x) { id } }`,
+				{ n: noteId, x: text },
+			);
 	return "error" in res ? { error: res.error } : { commented: true };
 });
 
@@ -345,9 +378,7 @@ export const deleteTasks = deleteTasksTool.server<AiContext>(
 export const WRITE_TOOLS = [
 	createTask,
 	updateTask,
-	addTag,
 	bulkUpdateTasks,
-	moveTask,
 	addComment,
 	createNote,
 	deleteTasks,
