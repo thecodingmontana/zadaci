@@ -1323,8 +1323,12 @@ export type SavedView = {
 	filters: import("../lib/view-engine").Filter[];
 };
 
+/** An invoice in Invloo made from this work (Invloo notes it over MCP). */
+export type InvoiceLink = { number: string; url: string; status: string };
+
 export type ProjectDetail = ProjectSummary & {
 	githubRepo: string | null;
+	invoiceLinks: InvoiceLink[];
 	savedViews: SavedView[];
 	milestones: { id: string; name: string; date: string }[];
 	members: ProjectMember[];
@@ -1354,6 +1358,11 @@ export const PROJECT_PAGE: TypedDocumentNode<
 			project(id: $projectId) {
 				...ProjectFields
 				githubRepo
+				invoiceLinks {
+					number
+					url
+					status
+				}
 				savedViews {
 					id
 					name
@@ -1828,6 +1837,7 @@ export type TaskDetail = TaskItem & {
 		url: string;
 		state: string;
 	}[];
+	invoiceLinks: InvoiceLink[];
 	timeSpent: number;
 	myTimerStartedAt: string | null;
 	subtasks: TaskItem[];
@@ -1866,6 +1876,11 @@ export const TASK_DETAIL: TypedDocumentNode<
 					title
 					url
 					state
+				}
+				invoiceLinks {
+					number
+					url
+					status
 				}
 				subtasks {
 					...TaskFields

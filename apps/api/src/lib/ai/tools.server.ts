@@ -8,6 +8,7 @@ import {
 	taskStatus,
 } from "@zadaci/shared/lib/tasks";
 import { dueBucket } from "@zadaci/shared/lib/view-engine";
+import { MCP_RESOURCE } from "../auth";
 import { type AiContext, run } from "./gql.server";
 
 // The assistant's read-only tools. Each one runs a GraphQL operation as the signed-in person,
@@ -15,6 +16,14 @@ import { type AiContext, run } from "./gql.server";
 
 const trim = (text: string | null | undefined, max = 280) =>
 	!text ? "" : text.length > max ? `${text.slice(0, max)}…` : text;
+
+// full links into the app, so whoever reads a result (an agent, Invloo) can open the page
+const SITE = new URL(MCP_RESOURCE).origin;
+export const workspaceUrl = (slug: string) => `${SITE}/w/${slug}`;
+export const projectUrl = (slug: string, projectId: string) =>
+	`${workspaceUrl(slug)}/p/${projectId}`;
+export const taskUrl = (slug: string, projectId: string, taskId: string) =>
+	`${projectUrl(slug, projectId)}?task=${taskId}`;
 
 const STATUS_IDS = TASK_STATUSES.map((s) => s.id) as [string, ...string[]];
 
@@ -51,6 +60,7 @@ async function workspaceTasks(ctx: AiContext) {
 
 /** A task as the model sees it: names instead of ids where it helps. */
 export function taskView(
+	slug: string,
 	t: TaskRow,
 	people: Map<string, string>,
 	projects: Map<string, string>,
@@ -67,6 +77,7 @@ export function taskView(
 		assignees: t.assigneeIds.map((id) => people.get(id) ?? "someone"),
 		tags: t.labels.map((l) => labels.get(l) ?? l),
 		project: projects.get(t.projectId) ?? "",
+		url: taskUrl(slug, t.projectId, t.id),
 	};
 }
 
@@ -88,6 +99,7 @@ export const searchItems = toolDefinition({
 				id: string;
 				name: string;
 				status: string;
+				projectId: string;
 				projectTitle: string;
 			}[];
 			notes: { id: string; title: string; snippet: string | null }[];
@@ -102,7 +114,7 @@ export const searchItems = toolDefinition({
 	}>(
 		context,
 		`query($slug: String!, $q: String!) { search(slug: $slug, q: $q) {
-			tasks { id name status projectTitle } notes { id title snippet }
+			tasks { id name status projectId projectTitle } notes { id title snippet }
 			bookmarks { id title url } comments { id snippet taskId taskName } } }`,
 		{ q: query },
 	);
@@ -116,6 +128,7 @@ export const searchItems = toolDefinition({
 					title: t.name,
 					status: taskStatus(t.status).name,
 					project: t.projectTitle,
+					url: taskUrl(context.slug, t.projectId, t.id),
 				}))
 			: [],
 		notes: want("note")
@@ -156,7 +169,13 @@ export const listTasks = toolDefinition({
 			.boolean()
 			.optional()
 			.describe("completed tasks are left out unless true"),
-		limit: z.number().int().min(1).max(25).optional(),
+		limit: z
+			.number()
+			.int()
+			.min(1)
+			.max(100)
+			.optional()
+			.describe("up to 25, or up to 100 with a projectId"),
 	}),
 }).server<AiContext>(async (input, { context }) => {
 	const res = await workspaceTasks(context);
@@ -186,13 +205,15 @@ export const listTasks = toolDefinition({
 		if (input.projectId && t.projectId !== input.projectId) return false;
 		return !bucket || dueBucket(t, bucket, day);
 	});
-	const limit = input.limit ?? 15;
+	// one project's tasks fit in one go (Invloo's task picker); the whole workspace stays short
+	const limit = Math.min(input.limit ?? 15, input.projectId ? 100 : 25);
 	return {
 		total: rows.length,
 		tasks: rows
 			.slice(0, limit)
 			.map((t) =>
 				taskView(
+					context.slug,
 					t,
 					people,
 					projects,
@@ -225,7 +246,12 @@ export const listProjects = toolDefinition({
 		`query($slug: String!) { workspace(slug: $slug) { projects { id title key status } } }`,
 	);
 	if ("error" in res) return { error: res.error };
-	return { projects: res.data.workspace?.projects ?? [] };
+	return {
+		projects: (res.data.workspace?.projects ?? []).map((p) => ({
+			...p,
+			url: projectUrl(context.slug, p.id),
+		})),
+	};
 });
 
 export const getItem = toolDefinition({
@@ -265,6 +291,7 @@ export const getItem = toolDefinition({
 			return { error: "No task with that id, or you can't see it" };
 		return {
 			...taskView(
+				context.slug,
 				t,
 				new Map(ws.members.map((m) => [m.id, m.name])),
 				new Map(ws.projects.map((p) => [p.id, p.title])),

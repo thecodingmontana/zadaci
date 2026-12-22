@@ -209,3 +209,235 @@ test("mcp: Disconnect in Settings also ends the agent's refresh token, so it ask
 		"a disconnected agent can't refresh",
 	);
 });
+
+test("mcp: links to the work, the time to bill and noting an Invloo invoice on it", async () => {
+	const owner = await makeUser("mcp-bill-owner", false);
+	const guest = await makeUser("mcp-bill-guest", false);
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await gql(
+		owner,
+		`mutation($s: String!, $e: [String!]!) { inviteMembers(slug: $s, emails: $e, role: "guest") { id } }`,
+		{ s: slug, e: [guest.email] },
+	);
+	await join(guest, inviteCode);
+	const agent = (await connectAgent(owner.cookie)).token;
+	const guestAgent = (await connectAgent(guest.cookie)).token;
+
+	// every workspace, project and task comes with the full link to its page
+	const spaces = await callTool(agent, "listWorkspaces", {});
+	const space = (
+		spaces.data.data.workspaces as { slug: string; url: string }[]
+	).find((w) => w.slug === slug);
+	assert.match(space?.url ?? "", new RegExp(`^https?://[^/]+/w/${slug}$`));
+	const projects = await callTool(agent, "listProjects", { workspace: slug });
+	const project = projects.data.projects[0] as { id: string; url: string };
+	assert.equal(project.url, `${space?.url}/p/${project.id}`);
+	const made: string[] = [];
+	for (const title of ["Design the invoice", "Wire the totals"]) {
+		await callTool(agent, "createTask", {
+			workspace: slug,
+			projectId: project.id,
+			title,
+		});
+		const [t] = await db
+			.select({ id: tables.task.id })
+			.from(tables.task)
+			.where(
+				and(
+					eq(tables.task.project_id, project.id),
+					eq(tables.task.name, title),
+				),
+			);
+		made.push(t?.id ?? "");
+	}
+	const [design = "", totals = ""] = made;
+	const listed = await callTool(agent, "listTasks", {
+		workspace: slug,
+		projectId: project.id,
+		limit: 100,
+	});
+	assert.equal(listed.isError, false, JSON.stringify(listed.data));
+	const designRow = (listed.data.tasks as { id: string; url: string }[]).find(
+		(t) => t.id === design,
+	);
+	assert.equal(designRow?.url, `${project.url}?task=${design}`);
+	const found = await callTool(agent, "searchItems", {
+		workspace: slug,
+		query: "invoice",
+	});
+	assert.equal(found.data.tasks[0]?.url, `${project.url}?task=${design}`);
+	const item = await callTool(agent, "getItem", {
+		workspace: slug,
+		kind: "task",
+		id: totals,
+	});
+	assert.equal(item.data.url, `${project.url}?task=${totals}`);
+	// without a project the list stays short
+	const wide = await callTool(agent, "listTasks", {
+		workspace: slug,
+		limit: 100,
+	});
+	assert.equal(wide.isError, false);
+
+	// tracked time: finished entries only, per task, by the day they started
+	const [member] = await db
+		.select({ id: tables.workspace_members.id })
+		.from(tables.workspace_members)
+		.innerJoin(
+			tables.workspace,
+			eq(tables.workspace.id, tables.workspace_members.workspace_id),
+		)
+		.where(
+			and(
+				eq(tables.workspace.slug, slug),
+				eq(tables.workspace_members.user_id, owner.id),
+			),
+		);
+	const entry = (task: string, start: string, minutes: number | null) => ({
+		task_id: task,
+		member_id: member?.id ?? "",
+		started_at: new Date(start),
+		ended_at:
+			minutes === null
+				? null
+				: new Date(new Date(start).getTime() + minutes * 60_000),
+	});
+	await db
+		.insert(tables.time_entry)
+		.values([
+			entry(design, "2026-12-01T09:00:00Z", 60),
+			entry(design, "2026-12-02T09:00:00Z", 30),
+			entry(totals, "2026-12-10T09:00:00Z", 10),
+			entry(totals, "2026-12-11T09:00:00Z", null),
+		]);
+	const tools = (await rpc(agent, "tools/list")).body?.result?.tools as {
+		name: string;
+		annotations?: { readOnlyHint?: boolean };
+	}[];
+	assert.equal(
+		tools.find((t) => t.name === "getTrackedTime")?.annotations?.readOnlyHint,
+		true,
+	);
+	const all = await callTool(agent, "getTrackedTime", {
+		workspace: slug,
+		projectId: project.id,
+	});
+	assert.deepEqual(all.data, {
+		tasks: [
+			{
+				taskId: design,
+				title: "Design the invoice",
+				url: `${project.url}?task=${design}`,
+				seconds: 5400,
+			},
+			{
+				taskId: totals,
+				title: "Wire the totals",
+				url: `${project.url}?task=${totals}`,
+				seconds: 600,
+			},
+		],
+		totalSeconds: 6000,
+	});
+	const early = await callTool(agent, "getTrackedTime", {
+		workspace: slug,
+		projectId: project.id,
+		from: "2026-12-01",
+		to: "2026-12-01",
+	});
+	assert.deepEqual(
+		early.data.tasks.map((t: { seconds: number }) => t.seconds),
+		[3600],
+	);
+	const one = await callTool(agent, "getTrackedTime", {
+		workspace: slug,
+		projectId: project.id,
+		taskIds: [totals],
+	});
+	assert.equal(one.data.totalSeconds, 600);
+	const stranger = await callTool(agent, "getTrackedTime", {
+		workspace: slug,
+		projectId: project.id,
+		taskIds: ["notmytask"],
+	});
+	assert.equal(stranger.isError, true, "only this project's tasks");
+
+	// linking an invoice: shown on the project and its tasks; the same url again updates it
+	const invoice = {
+		number: "INV-0012",
+		url: "https://invloo.thegoodslab.tech/w/kamau/invoices/inv_12",
+		status: "draft",
+		totalMinor: 1_500_000,
+		currency: "kes",
+	};
+	const linked = await callTool(agent, "linkInvoice", {
+		workspace: slug,
+		projectId: project.id,
+		taskIds: [design],
+		invoice,
+	});
+	assert.equal(linked.isError, false, JSON.stringify(linked.data));
+	assert.equal(linked.data.linked.currency, "KES");
+	assert.equal(linked.data.linked.projectUrl, project.url);
+	await callTool(agent, "linkInvoice", {
+		workspace: slug,
+		projectId: project.id,
+		taskIds: [design, totals],
+		invoice: { ...invoice, status: "paid" },
+	});
+	const shown = await gql(
+		owner,
+		`query($s: String!, $p: ID!, $t: ID!) { workspace(slug: $s) {
+			project(id: $p) { invoiceLinks { number status taskIds } }
+			task(id: $t) { invoiceLinks { number url } } } }`,
+		{ s: slug, p: project.id, t: totals },
+	);
+	const ws = shown.data?.workspace as {
+		project: {
+			invoiceLinks: { number: string; status: string; taskIds: string[] }[];
+		};
+		task: { invoiceLinks: { number: string; url: string }[] };
+	};
+	assert.deepEqual(ws.project.invoiceLinks, [
+		{ number: "INV-0012", status: "paid", taskIds: [design, totals] },
+	]);
+	assert.deepEqual(ws.task.invoiceLinks, [
+		{ number: "INV-0012", url: invoice.url },
+	]);
+
+	// only a real https page is shown as a link, and only editors link or unlink
+	const script = await callTool(agent, "linkInvoice", {
+		workspace: slug,
+		projectId: project.id,
+		invoice: { ...invoice, url: "javascript:alert(1)" },
+	});
+	assert.equal(script.isError, true);
+	const sneaky = await callTool(guestAgent, "linkInvoice", {
+		workspace: slug,
+		projectId: project.id,
+		invoice,
+	});
+	assert.equal(sneaky.isError, true);
+	const peek = await callTool(guestAgent, "unlinkInvoice", {
+		workspace: slug,
+		projectId: project.id,
+		url: invoice.url,
+	});
+	assert.equal(peek.isError, true);
+
+	const removed = await callTool(agent, "unlinkInvoice", {
+		workspace: slug,
+		projectId: project.id,
+		url: invoice.url,
+	});
+	assert.deepEqual(removed.data, { removed: true });
+	assert.equal(
+		(
+			await db
+				.select()
+				.from(tables.invoice_link)
+				.where(eq(tables.invoice_link.project_id, project.id))
+		).length,
+		0,
+	);
+});

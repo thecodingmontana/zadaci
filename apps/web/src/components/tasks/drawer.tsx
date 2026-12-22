@@ -457,6 +457,7 @@ function DrawerBody({
 				{!t.parentId && <Subtasks t={t} editable={editable} onOpen={onOpen} />}
 				<Attachments t={t} editable={editable} />
 				{t.githubPrs?.length > 0 && <PullRequests prs={t.githubPrs} />}
+				{t.invoiceLinks?.length > 0 && <Invoices links={t.invoiceLinks} />}
 				<DrawerConversation t={t} activity={activity} />
 			</div>
 		</>
@@ -966,6 +967,39 @@ const PR_STATE: Record<string, [string, string]> = {
 	merged: ["Merged", "violet"],
 	closed: ["Closed", "red"],
 };
+
+/** Invoices in Invloo made from this task's time (Invloo notes them over MCP). */
+function Invoices({ links }: { links: TaskDetail["invoiceLinks"] }) {
+	return (
+		<div className="dsec">
+			<div className="dsec-h">
+				<h3>Invoices</h3>
+			</div>
+			{links.map((i) => (
+				<a
+					key={i.url}
+					href={i.url}
+					target="_blank"
+					rel="noopener noreferrer"
+					className="row"
+					style={{ gap: 8, padding: "6px 0", alignItems: "center" }}
+				>
+					<span
+						className="icon-[solar--bill-list-linear] size-4 shrink-0"
+						aria-hidden="true"
+					/>
+					<span className="trunc grow">Invoiced: {i.number}</span>
+					<span
+						className="faint"
+						style={{ fontSize: 12, textTransform: "capitalize" }}
+					>
+						{i.status}
+					</span>
+				</a>
+			))}
+		</div>
+	);
+}
 
 /** Pull requests on GitHub that mention this task (from the project's linked repo). */
 function PullRequests({ prs }: { prs: TaskDetail["githubPrs"] }) {

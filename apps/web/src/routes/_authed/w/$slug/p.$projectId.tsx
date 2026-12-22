@@ -228,6 +228,20 @@ function ProjectPage() {
 							/>
 						)}
 					</StatusMenu>
+					{/* invoices Invloo made from this project (it notes them over MCP) */}
+					{project.invoiceLinks?.map((i) => (
+						<a
+							key={i.url}
+							href={i.url}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="faint hide-m"
+							style={{ fontSize: 12.5 }}
+							data-tip={`Open in Invloo (${i.status})`}
+						>
+							Invoiced: {i.number}
+						</a>
+					))}
 					<span className="sp" />
 					<div className="row" style={{ gap: 4 }}>
 						<button
