@@ -7,7 +7,9 @@ import { db, tables } from "@zadaci/db";
 import { type AiContext, run } from "./ai/gql.server";
 import { userClock } from "./ai/limits.server";
 import { MORE_TOOLS } from "./ai/more-tools.server";
+import { INVLOO_TOOLS } from "./ai/invloo-tools.server";
 import { READ_TOOLS } from "./ai/tools.server";
+import { SITE_URL } from "@zadaci/shared/lib/seo";
 import { WRITE_TOOLS } from "./ai/write-tools.server";
 import { MCP_RESOURCE } from "./auth";
 import { takeAllowance } from "./rate-limit.server";
@@ -98,8 +100,13 @@ const TOOLS = [
 	...READ_TOOLS,
 	...WRITE_TOOLS,
 	...MORE_TOOLS,
+	...INVLOO_TOOLS,
 ] as unknown as AnyTool[];
-const READ_ONLY = new Set([...READ_TOOLS.map((t) => t.name), "listMembers"]);
+const READ_ONLY = new Set([
+	...READ_TOOLS.map((t) => t.name),
+	"listMembers",
+	"getTrackedTime",
+]);
 const workspaceArg = z
 	.string()
 	.min(1)
@@ -149,8 +156,23 @@ function serverFor(user: AiContext["user"], today: string) {
 				"List the Zadaci workspaces you belong to, with their slugs and your role. Every other tool needs a workspace slug.",
 			annotations: { readOnlyHint: true },
 		},
-		async () =>
-			reply(await run(ctx(""), `query { workspaces { slug name role } }`)),
+		async () => {
+			const res = await run<{
+				workspaces: { slug: string; name: string; role: string }[];
+			}>(ctx(""), `query { workspaces { slug name role } }`);
+			return reply(
+				"error" in res
+					? res
+					: {
+							data: {
+								workspaces: res.data.workspaces.map((w) => ({
+									...w,
+									url: `${SITE_URL}/w/${w.slug}`,
+								})),
+							},
+						},
+			);
+		},
 	);
 	for (const tool of TOOLS) {
 		const schema = tool.inputSchema as z.ZodObject<z.ZodRawShape>;

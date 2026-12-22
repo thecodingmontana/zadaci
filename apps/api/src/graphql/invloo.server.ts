@@ -101,7 +101,20 @@ export const invlooTypeDefs = /* GraphQL */ `
 		invoices: [ProjectInvoice!]!
 	}
 
+	"a task's finished tracked time that no invoice has billed yet"
+	type UnbilledTask {
+		taskId: ID!
+		title: String!
+		seconds: Int!
+	}
+
 	extend type Query {
+		"a project's tracked time not on any invoice yet, per task (never per person), for Invloo to bill"
+		unbilledTime(
+			slug: String!
+			projectId: ID!
+			taskIds: [ID!]
+		): [UnbilledTask!]!
 		"true when Connect Invloo is turned on on this server"
 		invlooReady: Boolean!
 		invlooAccount: InvlooAccount
@@ -127,6 +140,22 @@ export const invlooTypeDefs = /* GraphQL */ `
 			currency: String!
 			rateMinor: Int!
 		): ProjectBilling!
+		"record an invoice Invloo made for this project (Invloo calls this when an invoice is linked to the project), so the project shows it. Sent again, it updates the same one"
+		linkInvlooInvoice(
+			slug: String!
+			projectId: ID!
+			workspace: String!
+			invoiceId: String!
+			link: String!
+			totalMinor: Float!
+			currency: String!
+		): ProjectInvoice!
+		"take an invoice Invloo linked off the project. Drafts made here from tracked time stay"
+		unlinkInvlooInvoice(
+			slug: String!
+			projectId: ID!
+			invoiceId: String!
+		): Boolean!
 		"a draft invoice in Invloo of what's ready to bill, as you. Invloo sends it, never Zadaci"
 		createInvlooInvoice(slug: String!, projectId: ID!): ProjectInvoice!
 	}
@@ -190,6 +219,21 @@ type Invoice = { number?: string; status?: string };
 
 export const invlooResolvers = {
 	Query: {
+		unbilledTime: async (
+			_: unknown,
+			args: { slug: string; projectId: string; taskIds?: string[] | null },
+			ctx: GraphQLContext,
+		) => {
+			const { project } = await requireProject(ctx, args.slug, args.projectId);
+			const only = args.taskIds?.length ? new Set(args.taskIds) : null;
+			return (await projectTime(project.id)).rows
+				.filter((r) => !only || only.has(r.key))
+				.map((r) => ({
+					taskId: r.key,
+					title: r.label,
+					seconds: Math.round(r.seconds),
+				}));
+		},
 		invlooReady: (_: unknown, __: unknown, ctx: GraphQLContext) => {
 			requireUser(ctx);
 			return invlooReady();
@@ -317,6 +361,90 @@ export const invlooResolvers = {
 				rateMinor: values.rate_minor,
 			});
 			return row;
+		},
+		linkInvlooInvoice: async (
+			_: unknown,
+			args: {
+				slug: string;
+				projectId: string;
+				workspace: string;
+				invoiceId: string;
+				link: string;
+				totalMinor: number;
+				currency: string;
+			},
+			ctx: GraphQLContext,
+		) => {
+			const { user, project } = await requireProject(
+				ctx,
+				args.slug,
+				args.projectId,
+				{ right: "edit" },
+			);
+			if (!args.link.startsWith("https://") || args.link.length > 500)
+				badInput("The invoice link must be an https address");
+			if (!Number.isSafeInteger(args.totalMinor) || args.totalMinor < 0)
+				badInput("The total must be a whole number of cents");
+			if (!/^[A-Z]{3}$/.test(args.currency))
+				badInput("The currency must be a code like KES");
+			const values = {
+				workspace: text(args.workspace, "The Invloo workspace"),
+				link: args.link,
+				total_minor: args.totalMinor,
+				currency: args.currency,
+			};
+			const inv = tables.project_invoice;
+			const [row] = await db
+				.insert(inv)
+				.values({
+					project_id: project.id,
+					invoice_id: text(args.invoiceId, "The invoice"),
+					created_by: user.id,
+					...values,
+				})
+				.onConflictDoUpdate({
+					target: [inv.project_id, inv.invoice_id],
+					set: values,
+				})
+				.returning();
+			audit("invloo.invoice.link", user.id, "success", {
+				type: "project",
+				id: project.id,
+				invoiceId: args.invoiceId,
+			});
+			return row;
+		},
+		unlinkInvlooInvoice: async (
+			_: unknown,
+			args: { slug: string; projectId: string; invoiceId: string },
+			ctx: GraphQLContext,
+		) => {
+			const { user, project } = await requireProject(
+				ctx,
+				args.slug,
+				args.projectId,
+				{ right: "edit" },
+			);
+			const inv = tables.project_invoice;
+			const entry = tables.project_invoice_entry;
+			// a draft made here holds the time it billed: removing it would bill that time twice
+			const gone = await db
+				.delete(inv)
+				.where(
+					and(
+						eq(inv.project_id, project.id),
+						eq(inv.invoice_id, args.invoiceId),
+						sql`not exists (select 1 from ${entry} where ${entry.invoice_id} = ${inv.id})`,
+					),
+				)
+				.returning({ id: inv.id });
+			if (gone.length)
+				audit("invloo.invoice.unlink", user.id, "success", {
+					type: "project",
+					id: project.id,
+					invoiceId: args.invoiceId,
+				});
+			return gone.length > 0;
 		},
 		createInvlooInvoice: async (
 			_: unknown,

@@ -209,3 +209,105 @@ test("mcp: Disconnect in Settings also ends the agent's refresh token, so it ask
 		"a disconnected agent can't refresh",
 	);
 });
+
+test("mcp: Invloo links an invoice to a project and reads its unbilled time, with links back", async () => {
+	const owner = await makeUser("mcp-invloo", false);
+	const guest = await makeUser("mcp-invloo-guest", false);
+	const { slug, inviteCode } = await makeWorkspace(owner);
+	await gql(
+		owner,
+		`mutation($s: String!, $e: [String!]!) { inviteMembers(slug: $s, emails: $e, role: "guest") { id } }`,
+		{ s: slug, e: [guest.email] },
+	);
+	await join(guest, inviteCode);
+	const agent = (await connectAgent(owner.cookie)).token;
+	const guestAgent = (await connectAgent(guest.cookie)).token;
+
+	const { projects } = (
+		await callTool(agent, "listProjects", { workspace: slug })
+	).data as { projects: { id: string; url: string }[] };
+	const projectId = projects[0]?.id ?? "";
+	assert.match(
+		projects[0]?.url ?? "",
+		new RegExp(`/w/${slug}/p/${projectId}$`),
+	);
+
+	const made = await callTool(agent, "createTask", {
+		workspace: slug,
+		projectId,
+		title: "Logo",
+	});
+	assert.equal(made.isError, false);
+	const [task] = await db
+		.select({ id: tables.task.id })
+		.from(tables.task)
+		.where(
+			and(eq(tables.task.project_id, projectId), eq(tables.task.name, "Logo")),
+		);
+	const [member] = await db
+		.select({ id: tables.workspace_members.id })
+		.from(tables.workspace_members)
+		.where(eq(tables.workspace_members.user_id, owner.id));
+	const started = new Date(Date.now() - 3 * 3600_000);
+	await db.insert(tables.time_entry).values({
+		task_id: task?.id ?? "",
+		member_id: member?.id ?? "",
+		started_at: started,
+		ended_at: new Date(started.getTime() + 5400_000),
+	});
+
+	const listed = await callTool(agent, "listTasks", {
+		workspace: slug,
+		projectId,
+		limit: 100,
+	});
+	assert.equal(listed.isError, false, JSON.stringify(listed.data));
+	assert.match(listed.data.tasks[0].url, /\?task=/);
+
+	const time = await callTool(agent, "getTrackedTime", {
+		workspace: slug,
+		projectId,
+	});
+	assert.equal(time.data.seconds, 5400);
+	assert.equal(time.data.tasks[0].title, "Logo");
+
+	const invoice = {
+		workspace: "kamau",
+		id: "inv_abc",
+		url: "https://invloo.example/w/kamau/invoices/inv_abc",
+		totalMinor: 150_000,
+		currency: "KES",
+	};
+	const linked = await callTool(agent, "linkInvoice", {
+		workspace: slug,
+		projectId,
+		invoice,
+	});
+	assert.equal(linked.isError, false, JSON.stringify(linked.data));
+	// sent again it updates the same one
+	await callTool(agent, "linkInvoice", {
+		workspace: slug,
+		projectId,
+		invoice: { ...invoice, totalMinor: 200_000 },
+	});
+	const rows = await db
+		.select({ total: tables.project_invoice.total_minor })
+		.from(tables.project_invoice)
+		.where(eq(tables.project_invoice.project_id, projectId));
+	assert.deepEqual(rows, [{ total: 200_000 }]);
+
+	// a guest can't edit the project, so can't link to it
+	const blocked = await callTool(guestAgent, "linkInvoice", {
+		workspace: slug,
+		projectId,
+		invoice,
+	});
+	assert.equal(blocked.isError, true);
+
+	const unlinked = await callTool(agent, "unlinkInvoice", {
+		workspace: slug,
+		projectId,
+		invoiceId: "inv_abc",
+	});
+	assert.equal(unlinked.data.unlinked, true);
+});

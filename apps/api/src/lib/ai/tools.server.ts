@@ -1,6 +1,7 @@
 import { toolDefinition } from "@tanstack/ai";
 import { z } from "zod";
 import { docToMarkdown } from "@zadaci/shared/lib/export";
+import { SITE_URL } from "@zadaci/shared/lib/seo";
 import {
 	LABELS,
 	PRIORITIES,
@@ -50,15 +51,21 @@ async function workspaceTasks(ctx: AiContext) {
 }
 
 /** A task as the model sees it: names instead of ids where it helps. */
+/** The page in Zadaci an outside app can link to, e.g. a task on an Invloo invoice. */
+export const pageUrl = (slug: string, projectId: string, taskId?: string) =>
+	`${SITE_URL}/w/${slug}/p/${projectId}${taskId ? `?task=${taskId}` : ""}`;
+
 export function taskView(
 	t: TaskRow,
 	people: Map<string, string>,
 	projects: Map<string, string>,
 	// the workspace's labels by id; built-ins only when not given
 	labels = new Map<string, string>(LABELS.map((l) => [l.id, l.name])),
+	slug?: string,
 ) {
 	return {
 		id: t.id,
+		...(slug && { url: pageUrl(slug, t.projectId, t.id) }),
 		key: t.key,
 		title: t.name,
 		status: taskStatus(t.status).name,
@@ -88,6 +95,7 @@ export const searchItems = toolDefinition({
 				id: string;
 				name: string;
 				status: string;
+				projectId: string;
 				projectTitle: string;
 			}[];
 			notes: { id: string; title: string; snippet: string | null }[];
@@ -102,7 +110,7 @@ export const searchItems = toolDefinition({
 	}>(
 		context,
 		`query($slug: String!, $q: String!) { search(slug: $slug, q: $q) {
-			tasks { id name status projectTitle } notes { id title snippet }
+			tasks { id name status projectId projectTitle } notes { id title snippet }
 			bookmarks { id title url } comments { id snippet taskId taskName } } }`,
 		{ q: query },
 	);
@@ -116,6 +124,7 @@ export const searchItems = toolDefinition({
 					title: t.name,
 					status: taskStatus(t.status).name,
 					project: t.projectTitle,
+					url: pageUrl(context.slug, t.projectId, t.id),
 				}))
 			: [],
 		notes: want("note")
@@ -156,7 +165,13 @@ export const listTasks = toolDefinition({
 			.boolean()
 			.optional()
 			.describe("completed tasks are left out unless true"),
-		limit: z.number().int().min(1).max(25).optional(),
+		limit: z
+			.number()
+			.int()
+			.min(1)
+			.max(100)
+			.optional()
+			.describe("up to 100 with a projectId, otherwise up to 25"),
 	}),
 }).server<AiContext>(async (input, { context }) => {
 	const res = await workspaceTasks(context);
@@ -186,7 +201,7 @@ export const listTasks = toolDefinition({
 		if (input.projectId && t.projectId !== input.projectId) return false;
 		return !bucket || dueBucket(t, bucket, day);
 	});
-	const limit = input.limit ?? 15;
+	const limit = Math.min(input.limit ?? 15, input.projectId ? 100 : 25);
 	return {
 		total: rows.length,
 		tasks: rows
@@ -197,6 +212,7 @@ export const listTasks = toolDefinition({
 					people,
 					projects,
 					new Map(ws.labels.map((l) => [l.id, l.name])),
+					context.slug,
 				),
 			),
 		...(rows.length > limit && { note: `Showing ${limit} of ${rows.length}` }),
@@ -225,7 +241,12 @@ export const listProjects = toolDefinition({
 		`query($slug: String!) { workspace(slug: $slug) { projects { id title key status } } }`,
 	);
 	if ("error" in res) return { error: res.error };
-	return { projects: res.data.workspace?.projects ?? [] };
+	return {
+		projects: (res.data.workspace?.projects ?? []).map((p) => ({
+			...p,
+			url: pageUrl(context.slug, p.id),
+		})),
+	};
 });
 
 export const getItem = toolDefinition({
@@ -269,6 +290,7 @@ export const getItem = toolDefinition({
 				new Map(ws.members.map((m) => [m.id, m.name])),
 				new Map(ws.projects.map((p) => [p.id, p.title])),
 				new Map(ws.labels.map((l) => [l.id, l.name])),
+				context.slug,
 			),
 			description: trim(t.description?.replace(/<[^>]+>/g, " "), 800),
 			subtasks: t.subtasks
