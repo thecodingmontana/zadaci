@@ -34,12 +34,19 @@ export const TASK_CHANGES = {
 		.max(5)
 		.optional()
 		.describe(`tag names: ${TAG_LIST}`),
+	assigneeIds: z
+		.array(ID)
+		.max(20)
+		.optional()
+		.describe(
+			"member ids from listMembers; replaces who's assigned, [] unassigns",
+		),
 };
 
 export const bulkUpdateTasksTool = toolDefinition({
 	name: "bulkUpdateTasks",
 	description:
-		"Change more than 3 tasks at once (status, priority, due date, add tags). The user approves it first.",
+		"Change more than 3 tasks at once (status, priority, due date, tags, assignees). The user approves it first. For 1 to 3 tasks use updateTask.",
 	inputSchema: z.object({
 		taskIds: z.array(ID).min(1).max(50),
 		...TASK_CHANGES,

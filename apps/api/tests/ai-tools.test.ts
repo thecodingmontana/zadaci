@@ -8,7 +8,6 @@ import {
 	bulkUpdateTasks,
 	createTask,
 	deleteTasks,
-	moveTask,
 	updateTask,
 } from "../src/lib/ai/write-tools.server";
 import {
@@ -116,8 +115,8 @@ test("another person's ids and workspace give nothing back", async () => {
 	assert.ok(
 		(
 			await call(
-				moveTask,
-				{ taskId: a.tasks[0].id, projectId: b.projectId },
+				updateTask,
+				{ taskIds: [a.tasks[0].id], projectId: b.projectId },
 				a.ctx(),
 			)
 		).failed,
@@ -212,13 +211,13 @@ test("tasks the assistant creates go to the person and are logged as via assista
 test("the extra tools reach people, projects and notes, within the person's own permissions", async () => {
 	const {
 		archiveProject,
-		assignTasks,
 		createProject,
 		editNote,
 		listMembers,
 		updateProject,
 	} = await import("../src/lib/ai/more-tools.server");
-	const { createNote } = await import("../src/lib/ai/write-tools.server");
+	const { createNote, updateTask } =
+		await import("../src/lib/ai/write-tools.server");
 	const a = await person("amina");
 	const b = await person("brian");
 	const me = (await call(listMembers, {}, a.ctx())).members.find(
@@ -227,8 +226,8 @@ test("the extra tools reach people, projects and notes, within the person's own 
 	assert.equal(
 		(
 			await call(
-				assignTasks,
-				{ taskIds: [a.tasks[0].id], memberIds: [me.id] },
+				updateTask,
+				{ taskIds: [a.tasks[0].id], assigneeIds: [me.id] },
 				a.ctx(),
 			)
 		).changed.length,

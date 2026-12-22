@@ -14,9 +14,10 @@ async function rpc(
 	token: string | null,
 	method: string,
 	params: Record<string, unknown> = {},
+	query = "",
 ) {
 	const res = await mcpResponse(
-		new Request("http://localhost:3000/api/mcp", {
+		new Request(`http://localhost:3000/api/mcp${query}`, {
 			method: "POST",
 			headers: {
 				"content-type": "application/json",
@@ -45,7 +46,15 @@ const callTool = async (
 	};
 	return {
 		isError: !!result?.isError,
-		data: JSON.parse(result?.content?.[0]?.text ?? "null"),
+		// a refused call (bad arguments) answers in plain words, not JSON
+		data: (() => {
+			const text = result?.content?.[0]?.text ?? "null";
+			try {
+				return JSON.parse(text);
+			} catch {
+				return text;
+			}
+		})(),
 	};
 };
 
@@ -439,5 +448,262 @@ test("mcp: links to the work, the time to bill and noting an Invloo invoice on i
 				.where(eq(tables.invoice_link.project_id, project.id))
 		).length,
 		0,
+	);
+});
+
+type Listed = {
+	name: string;
+	description: string;
+	inputSchema: {
+		type: string;
+		additionalProperties?: boolean;
+		anyOf?: unknown;
+	};
+	annotations: {
+		readOnlyHint: boolean;
+		destructiveHint?: boolean;
+		openWorldHint: boolean;
+	};
+};
+const listTools = async (token: string, query = "") =>
+	((await rpc(token, "tools/list", {}, query)).body?.result?.tools ??
+		[]) as Listed[];
+
+test("mcp: every listed tool works end to end, the filters narrow the list, and unknown arguments are refused", async () => {
+	const owner = await makeUser("mcp-all", false);
+	const { slug } = await makeWorkspace(owner);
+	const agent = (await connectAgent(owner.cookie)).token;
+	const tools = await listTools(agent);
+
+	// a small, clean list: flat strict schemas, honest annotations, short descriptions
+	assert.ok(tools.length <= 24, `${tools.length} tools`);
+	for (const t of tools) {
+		assert.equal(t.inputSchema.type, "object", t.name);
+		assert.equal(t.inputSchema.anyOf, undefined, t.name);
+		assert.equal(t.inputSchema.additionalProperties, false, t.name);
+		assert.equal(t.annotations.openWorldHint, false, t.name);
+		assert.ok(t.description.length <= 250, t.name);
+	}
+	assert.deepEqual(
+		tools
+			.filter((t) => t.annotations.destructiveHint)
+			.map((t) => t.name)
+			.sort(),
+		["deleteTasks", "unlinkInvoice"],
+	);
+
+	// one call per tool, in an order that makes the ids the next ones need
+	const st: Record<string, string> = {};
+	const w = { workspace: slug };
+	const CASES: [string, () => Record<string, unknown>, (d: never) => void][] = [
+		["listWorkspaces", () => ({}), () => {}],
+		[
+			"listProjects",
+			() => w,
+			(d: { projects: { id: string }[] }) => {
+				st.project = d.projects[0]?.id ?? "";
+			},
+		],
+		[
+			"listMembers",
+			() => w,
+			(d: { members: { id: string; isMe: boolean }[] }) => {
+				st.me = d.members.find((m) => m.isMe)?.id ?? "";
+			},
+		],
+		[
+			"createTask",
+			() => ({ ...w, projectId: st.project, title: "Ship the tree" }),
+			(d: { created: { id: string } }) => {
+				st.task = d.created.id;
+			},
+		],
+		[
+			"listTasks",
+			() => ({ ...w, projectId: st.project, limit: 100 }),
+			() => {},
+		],
+		["searchItems", () => ({ ...w, query: "tree" }), () => {}],
+		["getItem", () => ({ ...w, kind: "task", id: st.task }), () => {}],
+		[
+			"updateTask",
+			() => ({ ...w, taskIds: [st.task], assigneeIds: [st.me] }),
+			() => {},
+		],
+		[
+			"bulkUpdateTasks",
+			() => ({ ...w, taskIds: [st.task], priority: "high" }),
+			() => {},
+		],
+		["startTimer", () => ({ ...w, taskId: st.task }), () => {}],
+		["stopTimer", () => w, () => {}],
+		["getTrackedTime", () => ({ ...w, projectId: st.project }), () => {}],
+		[
+			"addComment",
+			() => ({ ...w, taskId: st.task, text: "Looks good" }),
+			() => {},
+		],
+		[
+			"createNote",
+			() => ({ ...w, title: "Plan", text: "- one" }),
+			(d: { created: { id: string } }) => {
+				st.note = d.created.id;
+			},
+		],
+		[
+			"editNote",
+			() => ({ ...w, noteId: st.note, appendText: "- two" }),
+			() => {},
+		],
+		[
+			"saveBookmark",
+			() => ({ ...w, url: "https://example.com/tree", title: "Tree" }),
+			() => {},
+		],
+		[
+			"createProject",
+			() => ({ ...w, title: "Second" }),
+			(d: { projects: { id: string }[] }) => {
+				st.second = d.projects[0]?.id ?? "";
+			},
+		],
+		[
+			"updateProject",
+			() => ({ ...w, projectId: st.second, status: "risk" }),
+			() => {},
+		],
+		[
+			"addMilestone",
+			() => ({ ...w, projectId: st.second, name: "Beta", date: "2027-01-15" }),
+			() => {},
+		],
+		[
+			"updateTask",
+			() => ({ ...w, taskIds: [st.task], projectId: st.second }),
+			() => {},
+		],
+		[
+			"linkInvoice",
+			() => ({
+				...w,
+				projectId: st.second,
+				taskIds: [st.task],
+				invoice: {
+					number: "INV-0001",
+					url: "https://invloo.thegoodslab.tech/i/1",
+					status: "draft",
+					totalMinor: 100,
+					currency: "KES",
+				},
+			}),
+			() => {},
+		],
+		[
+			"unlinkInvoice",
+			() => ({
+				...w,
+				projectId: st.second,
+				url: "https://invloo.thegoodslab.tech/i/1",
+			}),
+			() => {},
+		],
+		["archiveProject", () => ({ ...w, projectId: st.second }), () => {}],
+		["deleteTasks", () => ({ ...w, taskIds: [st.task] }), () => {}],
+		["restoreTasks", () => ({ ...w, taskIds: [st.task] }), () => {}],
+	];
+	const covered = new Set(CASES.map(([n]) => n));
+	const missing = tools.map((t) => t.name).filter((n) => !covered.has(n));
+	assert.deepEqual(missing, [], "every listed tool has a case here");
+	for (const [name, args, keep] of CASES) {
+		const r = await callTool(agent, name, args());
+		assert.equal(r.isError, false, `${name}: ${JSON.stringify(r.data)}`);
+		keep(r.data as never);
+	}
+	// the new shapes did what they say
+	const [sub] = (
+		await Promise.all([
+			callTool(agent, "createTask", { ...w, parentId: st.task, title: "Sub" }),
+			callTool(agent, "createTask", { ...w, copyOf: st.task }),
+			callTool(agent, "addComment", { ...w, noteId: st.note, text: "Nice" }),
+		])
+	).map((r) => {
+		assert.equal(r.isError, false, JSON.stringify(r.data));
+		return r.data;
+	});
+	const [child] = await db
+		.select({ parent: tables.task.parent_task_id })
+		.from(tables.task)
+		.where(eq(tables.task.id, sub.created.id));
+	assert.equal(child?.parent, st.task);
+
+	// an unknown argument is refused before anything runs
+	const before = (await db.select({ id: tables.task.id }).from(tables.task))
+		.length;
+	const extra = await callTool(agent, "createTask", {
+		...w,
+		projectId: st.project,
+		title: "Sneaky",
+		bogus: true,
+	});
+	assert.equal(extra.isError, true);
+	assert.equal(
+		(await db.select({ id: tables.task.id }).from(tables.task)).length,
+		before,
+		"nothing was written",
+	);
+
+	// ?read_only=true lists the reads alone, and the instructions say so
+	const reads = await listTools(agent, "?read_only=true");
+	assert.deepEqual(reads.map((t) => t.name).sort(), [
+		"getItem",
+		"getTrackedTime",
+		"listMembers",
+		"listProjects",
+		"listTasks",
+		"listWorkspaces",
+		"searchItems",
+	]);
+	const ro = await rpc(
+		agent,
+		"initialize",
+		{
+			protocolVersion: "2025-06-18",
+			capabilities: {},
+			clientInfo: { name: "t", version: "1" },
+		},
+		"?read_only=true",
+	);
+	assert.match(ro.body?.result?.instructions ?? "", /read-only/);
+	assert.doesNotMatch(ro.body?.result?.instructions ?? "", /changing anything/);
+	// a hidden tool can't be called either
+	const hidden = await rpc(
+		agent,
+		"tools/call",
+		{
+			name: "createTask",
+			arguments: { ...w, projectId: st.project, title: "x" },
+		},
+		"?read_only=true",
+	);
+	assert.ok(hidden.body?.error || hidden.body?.result?.isError);
+
+	// ?toolsets=billing: the core reads plus billing, what Invloo needs
+	const billing = await listTools(agent, "?toolsets=billing");
+	assert.deepEqual(billing.map((t) => t.name).sort(), [
+		"getItem",
+		"getTrackedTime",
+		"linkInvoice",
+		"listMembers",
+		"listProjects",
+		"listTasks",
+		"listWorkspaces",
+		"searchItems",
+		"unlinkInvoice",
+	]);
+	const both = await listTools(agent, "?toolsets=billing&read_only=true");
+	assert.ok(both.every((t) => t.annotations.readOnlyHint));
+	assert.equal(
+		(await rpc(agent, "tools/list", {}, "?toolsets=nope")).status,
+		400,
 	);
 });
