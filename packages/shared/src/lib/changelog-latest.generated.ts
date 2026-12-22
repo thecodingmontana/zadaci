@@ -3,6 +3,12 @@ import type { Change } from "./changelog";
 
 export const LATEST_FEATURES: Change[] = [
 	{
+		date: "2026-12-22",
+		kind: "new",
+		area: "everywhere",
+		title: "Let Invloo link invoices to projects and bill tracked time",
+	},
+	{
 		date: "2026-12-17",
 		kind: "new",
 		area: "everywhere",
@@ -20,12 +26,5 @@ export const LATEST_FEATURES: Change[] = [
 		kind: "new",
 		area: "everywhere",
 		title: "Coin shop adds avatar frames, confetti, Zad voices and app icons",
-	},
-	{
-		date: "2026-12-15",
-		kind: "new",
-		area: "everywhere",
-		title:
-			"Task templates: save a task as a template and start New task from it",
 	},
 ];
