@@ -20,7 +20,7 @@
 	},
 	"dependencies": {
 		"@apollo/client": "catalog:",
-		"@floating-ui/dom": "^1.8.0",
+		"@floating-ui/dom": "^1.8.1",
 		"@tanstack/ai": "catalog:",
 		"@tiptap/extension-details": "catalog:tiptap",
 		"@tiptap/extension-highlight": "catalog:tiptap",

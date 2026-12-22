@@ -63,14 +63,14 @@
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
 		"@commitlint/types": "^21.3.0",
-		"@evlog/cli": "^0.13.1",
+		"@evlog/cli": "^0.14.0",
 		"@types/node": "catalog:",
-		"knip": "^6.55.0",
+		"knip": "^6.56.2",
 		"lefthook": "^2.3.2",
-		"oxfmt": "^0.82.0",
+		"oxfmt": "^0.83.0",
 		"oxlint": "^1.97.0",
-		"turbo": "^2.11.14",
-		"typescript": "^7.0.2"
+		"turbo": "^2.11.17",
+		"typescript": "^7.1.2"
 	},
 	"engines": {
 		"node": ">=22"

@@ -5,44 +5,44 @@ packages:
   - packages/*
 # one version of each dependency more than one package uses: packages refer to it as `catalog:`
 catalog:
-  "@apollo/client": "^4.3.11"
+  "@apollo/client": "^4.3.12"
   "@better-auth/passkey": "1.7.18"
   "@t3-oss/env-core": "^0.13.11"
-  "@tanstack/ai": "^1.13.1"
+  "@tanstack/ai": "^1.15.0"
   "@types/node": "^24.19.5"
-  "@types/react": "^19.2.0"
+  "@types/react": "^19.3.4"
   "better-auth": "1.7.18"
   "date-fns": "^4.4.0"
   "drizzle-orm": "1.0.0-rc.6"
-  "evlog": "^2.40.1"
+  "evlog": "^2.41.0"
   "nanoid": "^6.0.2"
   "postgres": "^4.3.0"
   "react": "^19.3.1"
   "rxjs": "^7.8.2"
-  "@supabase/realtime-js": "2.120.0"
+  "@supabase/realtime-js": "2.120.1"
   "tsx": "^4.23.16"
   "zod": "^4.6.7"
 catalogs:
   # the editor's packages move together, at the version production runs
   tiptap:
-    "@tiptap/extension-details": "3.35.2"
-    "@tiptap/extension-emoji": "3.35.2"
-    "@tiptap/extension-file-handler": "3.35.2"
-    "@tiptap/extension-highlight": "3.35.2"
-    "@tiptap/extension-image": "3.35.2"
-    "@tiptap/extension-list": "3.35.2"
-    "@tiptap/extension-mathematics": "3.35.2"
-    "@tiptap/extension-mention": "3.35.2"
-    "@tiptap/extension-table": "3.35.2"
-    "@tiptap/extension-text-align": "3.35.2"
-    "@tiptap/extension-text-style": "3.35.2"
-    "@tiptap/extension-typography": "3.35.2"
-    "@tiptap/extension-youtube": "3.35.2"
-    "@tiptap/extensions": "3.35.2"
-    "@tiptap/pm": "3.35.2"
-    "@tiptap/react": "3.35.2"
-    "@tiptap/starter-kit": "3.35.2"
-    "@tiptap/suggestion": "3.35.2"
+    "@tiptap/extension-details": "3.35.3"
+    "@tiptap/extension-emoji": "3.35.3"
+    "@tiptap/extension-file-handler": "3.35.3"
+    "@tiptap/extension-highlight": "3.35.3"
+    "@tiptap/extension-image": "3.35.3"
+    "@tiptap/extension-list": "3.35.3"
+    "@tiptap/extension-mathematics": "3.35.3"
+    "@tiptap/extension-mention": "3.35.3"
+    "@tiptap/extension-table": "3.35.3"
+    "@tiptap/extension-text-align": "3.35.3"
+    "@tiptap/extension-text-style": "3.35.3"
+    "@tiptap/extension-typography": "3.35.3"
+    "@tiptap/extension-youtube": "3.35.3"
+    "@tiptap/extensions": "3.35.3"
+    "@tiptap/pm": "3.35.3"
+    "@tiptap/react": "3.35.3"
+    "@tiptap/starter-kit": "3.35.3"
+    "@tiptap/suggestion": "3.35.3"
 allowBuilds:
   # optional setup scripts the app doesn't need
   "@google/genai": false
@@ -101,7 +101,7 @@ overrides:
   # Expo's config plugins → xcode → simple-plist pins 3.x, which has a high advisory (GHSA-rwwr-mcmf-whxp)
   plist: "^5.0.1"
   # one copy, so the chat client and our tool definitions share the same types
-  "@tanstack/ai": "^1.13.1"
+  "@tanstack/ai": "^1.15.0"
   # Firebase pins 1.9.1, which splits @tanstack/ai into two copies; the 1.x API is backward compatible
   "@opentelemetry/api": "1.10.0"
 peerDependencyRules:
