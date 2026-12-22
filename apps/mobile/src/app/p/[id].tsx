@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useThemeColor } from "heroui-native";
 import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
@@ -186,6 +187,19 @@ export default function ProjectPage() {
 					) : (
 						<View className="h-4 w-1/2 rounded-md bg-default" />
 					)}
+					{/* invoices Invloo made from this project (it notes them over MCP) */}
+					{project?.invoiceLinks?.map((i) => (
+						<Text
+							key={i.url}
+							accessibilityRole="link"
+							numberOfLines={1}
+							onPress={() => void WebBrowser.openBrowserAsync(i.url)}
+							className="font-normal text-xs"
+							style={{ color: q.text3 }}
+						>
+							Invoiced: {i.number}
+						</Text>
+					))}
 				</View>
 				{project && (
 					<>

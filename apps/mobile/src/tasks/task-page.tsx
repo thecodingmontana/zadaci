@@ -37,6 +37,7 @@ import { openChatFor } from "@/chat/open-for";
 import {
 	Attachments,
 	Description,
+	Invoices,
 	PullRequests,
 	SectionHead,
 	Subtasks,
@@ -353,6 +354,7 @@ export function TaskPage({ id }: { id: string }) {
 						{!ctx.t.parentId && <Subtasks {...ctx} />}
 						<Attachments {...ctx} />
 						<PullRequests t={ctx.t} />
+						<Invoices t={ctx.t} />
 						<Conversation
 							{...ctx}
 							activity={workspace?.activity ?? []}
