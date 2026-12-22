@@ -3,6 +3,13 @@ import type { Change } from "./changelog";
 
 export const CHANGES: Change[] = [
 	{
+		date: "2026-12-22",
+		kind: "new",
+		area: "everywhere",
+		title:
+			"Links, tracked time and Invloo invoice links for Connect Zadaci (#276)",
+	},
+	{
 		date: "2026-12-17",
 		kind: "fixed",
 		area: "everywhere",
